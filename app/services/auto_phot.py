@@ -7,8 +7,8 @@ Every morning (bot ``auto_phot``, after the reduction pipeline has calibrated th
 2. For each group, a Pipeline workspace AUTO_<target>_<TEL>_<yyyymmdd> (owner ``auto-photometry``; not in anyone's
    workspace list, admins can open it) gets copies of the frames and runs AutoPhOT with template subtraction (TS)
    against a downloaded survey template (Pan-STARRS where it covers the target, else Legacy, else SDSS), frames
-   stacked in time order so a night with several visits gives several points (STACK_SIZE: u two frames per stack,
-   the other filters one frame each, never across visits; if that gives nothing, the single frames), PSF photometry,
+   stacked by the night's plan (plan_stack_size: one point per filter, or one per repeat for a repeat target; nights
+   before PLAN_STACKS_FROM used STACK_SIZE; if that gives nothing, the single frames), PSF photometry,
    calibration catalog from the coverage check (Pan-STARRS where it covers the target); a band that catalog does
    not have (u in Pan-STARRS) is calibrated against one that does: SDSS where it covers the target, else Gaia XP.
    Each image's subtraction is checked (ts_ok): AutoPhOT subtracted it, its alignment did not fail, the flux scale
@@ -65,6 +65,11 @@ ALIGN_FAIL_NOTE = 'AutoPhOT could not align'
 # per point. Stacks never span two visits (a gap > STACK_VISIT_GAP_MIN between frames of a filter).
 STACK_SIZE = {'u': 2, '*': 1}
 STACK_VISIT_GAP_MIN = 30
+# From this night on the stacks follow the night's plan (plan_stack_size): a target without repeat gives one point per
+# filter (all its frames of the night stacked); a repeat target one point per repeat (that filter's planned frames).
+# Earlier nights keep STACK_SIZE, so re-running them does not merge points that were measured apart.
+PLAN_STACKS_FROM = date(2026, 11, 30)
+PLAN_MAX_FRAMES = 200               # per filter per repeat; more is a typo, not a plan
 ALT_SURVEY = {'panstarrs': 'legacy', 'legacy': 'panstarrs', 'sdss': 'skymapper', 'skymapper': 'sdss'}
 TEMPLATE_MARKER = 'kinder_template.json'   # written by scripts/pipeline/autophot_templates.py per band
 
@@ -336,6 +341,51 @@ def band_catalogs(ra, dec, main, bands):
     return out
 
 
+def _norm_name(name):
+    return re.sub(r'\s+', '', str(name or '')).lower()
+
+
+def plan_stack_size(night, target, telescope):
+    """The stack_size map (scripts/pipeline/autophot_web_run.group_frames) that night's plan asks for: with a repeat,
+    {band: the frames planned per repeat in that filter} (each repeat its own point); without one, {'*': 0} (each
+    filter's frames of the night stacked into one point). The plan is the trigger logged for that night (obs.logs),
+    else the target's own filters and repeat (obs.targets); nothing found → no repeat."""
+    rows = []
+    try:
+        from app.db import get_db_connection
+        with get_db_connection() as conn:
+            cur = conn.cursor()
+            cur.execute('SELECT name, repeat, trigger_filter, trigger_count FROM obs.logs WHERE date = %s AND telescope = %s',
+                        (night.isoformat(), telescope))
+            rows = [(r[1], list(zip(r[2] or [], r[3] or []))) for r in cur.fetchall() if _norm_name(r[0]) == _norm_name(target)]
+            if not rows or not rows[0][1]:
+                cur.execute('SELECT name, repeat, plan_filter, plan_count FROM obs.targets WHERE telescope = %s', (telescope,))
+                for name, rep, pf, pc in cur.fetchall():
+                    if _norm_name(name) == _norm_name(target):
+                        rows = [(rep if not rows else rows[0][0], list(zip(pf or [], pc or [])))]
+                        break
+    except Exception:
+        logger.exception('auto_phot: the plan of %s %s %s', night, target, telescope)
+    repeat, plan = rows[0] if rows else (0, [])
+    if not repeat or int(repeat or 0) <= 0:
+        return {'*': 0}
+    sizes = {}
+    for f, n in plan:
+        m = re.match(r'\s*([A-Za-z])', str(f or ''))
+        if m:
+            k = int(n or 1)
+            if not 1 <= k <= PLAN_MAX_FRAMES:      # a count no plan has (AT2026afqt's log: gp ×48763): one per point
+                logger.warning('auto_phot: %s %s %s: planned %r frames in %s; one frame per point', night, target, telescope, n, f)
+                k = 1
+            sizes[m.group(1).lower()] = k
+    sizes.setdefault('*', 1)
+    return sizes
+
+
+def stack_sizes(night, target, telescope):
+    return plan_stack_size(night, target, telescope) if night >= PLAN_STACKS_FROM else dict(STACK_SIZE)
+
+
 def workspace_name(night, target, telescope, suffix=''):
     from app.services.pipeline import autophot as ap
     return ap.clean_name(f'AUTO_{target}_{telescope}_{night.strftime("%Y%m%d")}{suffix}')
@@ -368,7 +418,7 @@ def ensure_workspace(night, target, telescope, ra, dec, catalog, stack=True, ban
     cfg['auto'] = {'night': night.isoformat(), 'target': target, 'telescope': telescope}
     cfg['catalog_bands'] = dict(bands or {})      # per band, where the main catalog has none (the runner maps them)
     cfg['ts_force'] = dict(force or {})
-    cfg['stack_size'] = dict(STACK_SIZE) if stack else None
+    cfg['stack_size'] = stack_sizes(night, target, telescope) if stack else None
     cfg['stack_visit_gap_min'] = STACK_VISIT_GAP_MIN
     ov = {k: v for k, v in (cfg.get('overrides') or {}).items() if k not in RELAX_OVERRIDES}
     if relax:
@@ -856,8 +906,8 @@ def run_target(night, target, telescope, frames, stop=None, stack_only=False):
         progress = lambda p: db.upsert(night, target, telescope, n_done=p['done'])   # noqa: E731
         outer = stop
         stop = lambda: bool(outer and outer()) or stop_requested(night, target, telescope)   # noqa: E731
-        # frames are stacked in time order within each visit (STACK_SIZE), so a repeat target or a second visit gives
-        # its own points; the page's Rerun / Retry / Measure now measure those groups only, and the daily run falls
+        # frames are stacked by the night's plan (stack_sizes: one point per filter, or per repeat for a repeat
+        # target; STACK_SIZE before PLAN_STACKS_FROM); the page's Rerun / Retry / Measure now measure those groups only, and the daily run falls
         # back to the single frames when the groups give nothing
         template = choose_template(ra, dec)
         if not template:

@@ -557,3 +557,47 @@ def test_a_second_try_with_the_same_survey_counts(tmp_path, fake, monkeypatch):
     svc.run_night(NIGHT, root=tmp_path)
     r = fake.rows[(NIGHT, 'AT2026aifu', 'SLT')]
     assert r['phot'][0]['ts'] is True and r['phot'][0]['snr'] == 12.5 and r['phot'][0]['template'] == 'skymapper'
+
+
+def test_stacks_follow_the_plan_from_plan_stacks_from(monkeypatch):
+    """No repeat: one point per filter (the night's frames stacked); a repeat: one point per repeat; earlier nights
+    keep the old per-frame stacks; an impossible planned count gives one frame per point."""
+    from datetime import date as _d
+    from app.services import auto_phot as a
+    plans = {}
+    monkeypatch.setattr(a, 'plan_stack_size', lambda night, t, tel: plans[t])
+    plans['AT2026agvs'] = {'*': 0}
+    assert a.stack_sizes(_d(2026, 11, 30), 'AT2026agvs', 'SLT') == {'*': 0}
+    assert a.stack_sizes(_d(2026, 11, 29), 'AT2026agvs', 'SLT') == a.STACK_SIZE
+
+
+def test_plan_stack_size_reads_repeat_and_counts(monkeypatch):
+    from datetime import date as _d
+    from app.services import auto_phot as a
+
+    class Cur:
+        def __init__(self, logs, targets): self.logs, self.targets, self.q = logs, targets, ''
+        def execute(self, q, args): self.q = q
+        def fetchall(self): return self.logs if 'obs.logs' in self.q else self.targets
+
+    class Conn:
+        def __init__(self, cur): self.c = cur
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def cursor(self): return self.c
+
+    import app.db as dbm
+
+    def use(logs, targets=()):
+        monkeypatch.setattr(dbm, 'get_db_connection', lambda: Conn(Cur(list(logs), list(targets))))
+    n = _d(2026, 11, 30)
+    use([('AT2026agvs', 0, ['gp', 'zp'], [2, 2])])
+    assert a.plan_stack_size(n, 'AT2026agvs', 'SLT') == {'*': 0}
+    use([('AT 2026afqt', 99, ['gp'], [1])])
+    assert a.plan_stack_size(n, 'AT2026afqt', 'SLT') == {'g': 1, '*': 1}
+    use([('AT2026afqt', 99, ['gp'], [48763])])
+    assert a.plan_stack_size(n, 'AT2026afqt', 'SLT')['g'] == 1
+    use([('AT2026x', 3, [], [])], [('AT2026x', 3, ['up', 'rp'], [2, 1])])        # auto exposure trigger: the target's plan
+    assert a.plan_stack_size(n, 'AT2026x', 'SLT') == {'u': 2, 'r': 1, '*': 1}
+    use([])
+    assert a.plan_stack_size(n, 'nobody', 'SLT') == {'*': 0}
