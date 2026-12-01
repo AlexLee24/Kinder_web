@@ -251,3 +251,7 @@ dialog.dta-dlg[open] { display: flex; flex-direction: column; gap: 14px; }
 .dta-nighttable { min-height: 0; flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; }
 .dta-nighttable:focus-visible { outline: 2px solid var(--kw-accent); outline-offset: 2px; }
 .dta-nighttable .dta-visits thead th { position: sticky; top: 0; background: #100f1a; z-index: 1; }
+.dta-seg { display: inline-flex; gap: 2px; padding: 2px; margin-bottom: 4px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
+.dta-seg button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--kw-text-secondary); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.dta-seg button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.dta-seg button:focus-visible { outline: 2px solid var(--kw-accent); outline-offset: 1px; }

@@ -348,6 +348,13 @@
         const toggle = el('button', { type: 'button', class: 'dta-link', 'aria-haspopup': 'dialog', text: `Table of ${ps.length} points`,
                                       onclick: () => openNightTable(r) });
         const bands = pointsPerFilter(r).map(g => `${band(g[0].filter)} ${g.length}`).join(' · ');
+        const seg = el('div', { class: 'dta-seg', role: 'group', 'aria-label': 'Show points' },
+            [['all', 'All'], ['ts', 'TS'], ['nots', 'w/o TS']].map(([k, label]) => el('button', { type: 'button', 'data-k': k, 'aria-pressed': String(k === 'all'), text: label,
+                onclick: e => {
+                    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+                    if (plot.data) Plotly.restyle(plot, { visible: plot.data.map(t => k === 'all' || t.meta === k) });
+                } })));
+        box.prepend(seg);
         box.append(el('div', { class: 'dta-nightlc-sum dtw-small' },
             el('span', { class: 'dta-muted', text: `${bands} · ${nTs} of ${ps.length} TS` }), toggle), ...noTsNotes(r.phot || []));
         drawNightLc(r, plot, ps);
@@ -372,10 +379,12 @@
         const traces = [];
         for (const g of pointsPerFilter({ phot: ps })) {
             const f = g[0].filter, c = col(f);
-            for (const [kind, sel] of [['det', p => p.det && p.mag != null], ['lim', p => !(p.det && p.mag != null) && p.lim != null]]) {
-                const q = g.filter(sel);
+            let shown = false;
+            for (const [kind, sel] of [['det', p => p.det && p.mag != null], ['lim', p => !(p.det && p.mag != null) && p.lim != null]])
+            for (const ts of [true, false]) {
+                const q = g.filter(p => sel(p) && !!p.ts === ts);
                 if (!q.length) continue;
-                traces.push({ type: 'scatter', mode: 'markers', name: band(f), legendgroup: band(f), showlegend: kind === 'det' || !g.some(p => p.det && p.mag != null),
+                traces.push({ type: 'scatter', mode: 'markers', name: band(f), legendgroup: band(f), meta: ts ? 'ts' : 'nots', showlegend: !shown && (shown = true),
                     x: q.map(p => new Date((p.mjd - 40587) * 864e5).toISOString().slice(0, 23).replace('T', ' ')), y: q.map(p => kind === 'det' ? p.mag : p.lim), customdata: q.map(p => ps.indexOf(p)),
                     error_y: kind === 'det' ? { type: 'data', array: q.map(p => p.err != null && p.err <= MAX_BAR ? p.err : 0), color: c, thickness: 1, width: 0 } : undefined,
                     marker: { color: q.map(p => p.ts ? c : 'rgba(0,0,0,0)'), size: kind === 'det' ? 8 : 9, symbol: kind === 'det' ? 'circle' : 'triangle-down', line: { color: c, width: 1.5 } },
