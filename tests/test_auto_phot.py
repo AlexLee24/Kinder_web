@@ -596,3 +596,17 @@ def test_the_key_api_needs_a_key_and_a_lab_member(client, monkeypatch):
     assert client.get('/api/v1/auto_phot', headers={'X-API-Key': 'bad'}).status_code == 401
     assert client.get('/api/v1/auto_phot', headers={'X-API-Key': 'k'}).status_code == 403
     assert client.get('/api/daily_trigger/auto_phot/1/point?image=a').status_code == 401
+
+
+def test_a_temporary_key_reads_and_reruns_only_when_allowed(client, monkeypatch):
+    from app.db import temp_keys
+    from app.db import auto_phot as db
+    keys = {'ktmp_read': {'id': 1, 'created_by': 'a@b', 'rerun': False}, 'ktmp_run': {'id': 2, 'created_by': 'a@b', 'rerun': True}}
+    monkeypatch.setattr(temp_keys, 'lookup', lambda k: keys.get(k))
+    monkeypatch.setattr(db, 'for_night', lambda n: [])
+    monkeypatch.setattr(db, 'nights', lambda n=60: [])
+    monkeypatch.setattr(db, 'get', lambda i: None)
+    assert client.get('/api/v1/auto_phot?night=2026-12-01', headers={'X-API-Key': 'ktmp_read'}).status_code == 200
+    assert client.get('/api/v1/auto_phot', headers={'X-API-Key': 'ktmp_gone'}).status_code == 401
+    assert client.post('/api/v1/auto_phot/9/rerun', headers={'X-API-Key': 'ktmp_read'}).status_code == 403
+    assert client.post('/api/v1/auto_phot/9/rerun', headers={'X-API-Key': 'ktmp_run'}).status_code == 404   # allowed; no such row

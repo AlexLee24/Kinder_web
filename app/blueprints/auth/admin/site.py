@@ -30,3 +30,41 @@ def site_aladin_save():
         return jsonify({'ok': False, 'error': 'Could not save the setting (database).'}), 500
     audit('site_aladin_server', key, f'from={before}')
     return jsonify({'ok': True, 'config': aladin_source.config()})
+
+
+# ── Temporary API keys for the auto photometry API (app/db/temp_keys.py) ──
+TEMP_KEY_HOURS = (1, 6, 24, 168)
+
+
+@admin_bp.route('/admin/site/temp_keys')
+@admin_required
+def site_temp_keys():
+    from app.db import temp_keys
+    return jsonify({'ok': True, 'keys': temp_keys.recent()})
+
+
+@admin_bp.route('/admin/site/temp_keys', methods=['POST'])
+@admin_required
+def site_temp_key_create():
+    from flask import session
+    from app.db import temp_keys
+    data = request.get_json(silent=True) or {}
+    try:
+        hours = int(data.get('hours') or 0)
+    except (TypeError, ValueError):
+        hours = 0
+    if hours not in TEMP_KEY_HOURS:
+        return jsonify({'ok': False, 'error': 'Pick 1 h, 6 h, 24 h or 7 days.'}), 400
+    key, row = temp_keys.create(session['user']['email'], hours, str(data.get('label') or '').strip(), bool(data.get('rerun')))
+    audit('temp_api_key_create', row['id'], f"hours={hours} rerun={row['rerun']} hint={row['hint']}")
+    return jsonify({'ok': True, 'key': key, 'row': row})
+
+
+@admin_bp.route('/admin/site/temp_keys/<int:key_id>/revoke', methods=['POST'])
+@admin_required
+def site_temp_key_revoke(key_id):
+    from app.db import temp_keys
+    if not temp_keys.revoke(key_id):
+        return jsonify({'ok': False, 'error': 'No such key, or already revoked.'}), 404
+    audit('temp_api_key_revoke', key_id)
+    return jsonify({'ok': True})
