@@ -222,3 +222,36 @@ dialog.dta-dlg[open] { display: flex; flex-direction: column; gap: 14px; }
 .dta-stop { color: #ff8a80; border-color: rgba(255, 120, 110, 0.4); }
 .dta-stop:hover:not(:disabled) { background: rgba(255, 120, 110, 0.12); color: #ffb3ab; }
 .dta-tsnote { margin-top: 4px; }
+
+/* A point of the night: opens its frame, template and difference */
+.dta-pt { display: inline-flex; align-items: center; gap: 0; padding: 0; margin: 0; border: 0; border-radius: 4px; background: none;
+          color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dta-pt:hover .dta-mag, .dta-pt:hover .dta-lim { text-decoration: underline; text-decoration-color: var(--kw-text-muted); text-underline-offset: 3px; }
+.dta-pt:focus-visible { outline: 2px solid var(--kw-accent); outline-offset: 2px; }
+.dta-reason.is-ok { border-color: rgba(10, 132, 255, 0.3); background: rgba(10, 132, 255, 0.06); }
+.dta-cuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.dta-cut { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.dta-cut-img { aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; overflow: hidden; background: #000;
+               border: 1px solid var(--dta-line); }
+.dta-cut-img img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.dta-cut figcaption { font-size: 0.8125rem; color: var(--kw-text-secondary); }
+.dta-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; font-size: 0.8125rem; }
+.dta-facts dt { color: var(--kw-text-muted); }
+.dta-facts dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+    .dta-cuts { gap: 6px; }
+    .dta-facts { grid-template-columns: max-content minmax(0, 1fr); }
+}
+
+/* A night with many points: its light curve */
+.dta-nightlc { width: min(520px, 100%); height: 200px; }
+.dta-nightlc-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 2px; }
+.dta-link { padding: 0; border: 0; background: none; color: var(--kw-link); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.dta-link:focus-visible { outline: 2px solid var(--kw-accent); outline-offset: 2px; }
+.dta-nighttable { min-height: 0; flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; }
+.dta-nighttable:focus-visible { outline: 2px solid var(--kw-accent); outline-offset: 2px; }
+.dta-nighttable .dta-visits thead th { position: sticky; top: 0; background: #100f1a; z-index: 1; }
+.dta-seg { display: inline-flex; gap: 2px; padding: 2px; margin-bottom: 4px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
+.dta-seg button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--kw-text-secondary); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.dta-seg button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.dta-seg button:focus-visible { outline: 2px solid var(--kw-accent); outline-offset: 1px; }

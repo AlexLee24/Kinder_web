@@ -249,7 +249,7 @@ def test_points_from_the_photometry_table(monkeypatch):
                  {'filter': 'g', 'mjd': 61360.7, 'psf': 21.3, 'psf_err': 0.4, 'det': False, 'limits': [20.9, 20.5], 'snr': 1.2, 'veto': 'S/N 1.2 < 3.0', 'name': 'b'}]})
     pts = svc._points('t')
     assert pts[0] == {'filter': 'r', 'mjd': 61360.7, 'mag': 19.57, 'err': 0.09, 'lim': 21.1, 'snr': 12.3, 'det': True, 'veto': '',
-                      'image': 'a', 'ts': False, 'ts_note': 'not subtracted', 'fscale_disc': None}
+                      'image': 'a', 'ts': False, 'ts_note': 'not subtracted', 'fscale_disc': None, 'ws': 't', 'zp': None}
     assert pts[1]['mag'] is None and pts[1]['lim'] == 20.9 and pts[1]['veto'].startswith('S/N')
 
 
@@ -601,3 +601,66 @@ def test_plan_stack_size_reads_repeat_and_counts(monkeypatch):
     assert a.plan_stack_size(n, 'AT2026x', 'SLT') == {'u': 2, 'r': 1, '*': 1}
     use([])
     assert a.plan_stack_size(n, 'nobody', 'SLT') == {'*': 0}
+
+def test_a_point_opens_its_frame_template_and_difference(tmp_path, monkeypatch):
+    """A w/o TS point is looked up in the TS run it failed in (ts_ws), so its dialog shows that subtraction."""
+    import app.services.pipeline.autophot as ap
+    from app.services.pipeline import previews
+    ts_ws = svc.workspace_name(NIGHT, 'AT2026afqt', 'SLT', svc.RELAX_SUFFIX)
+    folder = tmp_path / ts_ws / 'reduced' / 'stack_g'
+    folder.mkdir(parents=True)
+    (tmp_path / ts_ws / 'target.json').write_text('{}')
+    for n in ('stack_g_APT.fits', 'panstarrs_g_band_template.fits', 'diff_stack_g.fits'):
+        (folder / n).write_text('x')
+    monkeypatch.setattr(ap, 'runs_root', lambda: tmp_path)
+    monkeypatch.setattr(ap, 'tdir', lambda tid, must=True: tmp_path / tid)
+    monkeypatch.setattr(ap, 'photometry', lambda tid, run=None: {'rows': [
+        {'name': 'stack_g', 'filter': 'g', 'fwhm': 3.1, 'airmass': 4.6, 'fscale_disc': 38.0, 'align_q': 'relaxed'}]})
+    monkeypatch.setattr(previews, '_sources', lambda tid, name, run: (folder, folder / 'stack_g_APT.fits', folder / 'diff_stack_g.fits'))
+    monkeypatch.setattr(previews, 'zoom_png', lambda path, coord, arcsec=60, px=240: f'png:{path.name}'.encode())
+    pt = {'image': 'stack_g', 'filter': 'g', 'ts': False, 'ts_note': 'kernel flux scale off by 38%', 'relaxed': True,
+          'ws': svc.workspace_name(NIGHT, 'AT2026afqt', 'SLT', svc.NO_TS_SUFFIX), 'ts_ws': ts_ws}
+    row = {'id': 1, 'night': NIGHT, 'target': 'AT2026afqt', 'telescope': 'SLT', 'ra': 10.0, 'dec': 20.0, 'phot': [pt]}
+    d = svc.point_detail(row, 'stack_g')
+    assert d['workspace'] == ts_ws and d['images'] == ['sci', 'tmpl', 'diff']
+    assert d['autophot']['airmass'] == 4.6 and d['autophot']['fscale_disc'] == 38.0
+    assert svc.point_png(row, 'stack_g', 'tmpl').read_bytes() == b'png:panstarrs_g_band_template.fits'
+    assert svc.point_png(row, 'stack_g', 'bogus') is None and svc.point_detail(row, 'nope') is None
+    api = svc.api_row(row)
+    assert api['night'] == NIGHT.isoformat() and api['points'][0]['ts_note'].endswith('38%')
+    assert api['limits']['relaxed_max_fscale_disc_pct'] == svc.RELAX_MAX_FSCALE_DISC_PCT
+
+
+def test_the_key_api_needs_a_key_and_a_lab_member(client, monkeypatch):
+    import app.blueprints.web_api.observation_v1 as v1
+    assert client.get('/api/v1/auto_phot').status_code == 401
+    assert client.post('/api/v1/auto_phot/1/rerun').status_code in (401, 403)
+    monkeypatch.setattr(v1, 'get_user_by_api_key', lambda k: {'email': 'x@y', 'is_admin': False} if k == 'k' else None)
+    assert client.get('/api/v1/auto_phot', headers={'X-API-Key': 'bad'}).status_code == 401
+    assert client.get('/api/v1/auto_phot', headers={'X-API-Key': 'k'}).status_code == 403
+    assert client.get('/api/daily_trigger/auto_phot/1/point?image=a').status_code == 401
+
+
+def test_a_temporary_key_reads_and_reruns_only_when_allowed(client, monkeypatch):
+    from app.db import temp_keys
+    from app.db import auto_phot as db
+    keys = {'ktmp_read': {'id': 1, 'created_by': 'a@b', 'rerun': False}, 'ktmp_run': {'id': 2, 'created_by': 'a@b', 'rerun': True}}
+    monkeypatch.setattr(temp_keys, 'lookup', lambda k: keys.get(k))
+    monkeypatch.setattr(db, 'for_night', lambda n: [])
+    monkeypatch.setattr(db, 'nights', lambda n=60: [])
+    monkeypatch.setattr(db, 'get', lambda i: None)
+    assert client.get('/api/v1/auto_phot?night=2026-12-01', headers={'X-API-Key': 'ktmp_read'}).status_code == 200
+    assert client.get('/api/v1/auto_phot', headers={'X-API-Key': 'ktmp_gone'}).status_code == 401
+    assert client.post('/api/v1/auto_phot/9/rerun', headers={'X-API-Key': 'ktmp_read'}).status_code == 403
+    assert client.post('/api/v1/auto_phot/9/rerun', headers={'X-API-Key': 'ktmp_run'}).status_code == 404   # allowed; no such row
+
+
+def test_a_failed_fit_or_an_odd_zero_point_is_not_a_measurement():
+    pts = [{'filter': 'g', 'mjd': 1 + i, 'mag': 17.2, 'err': 0.05, 'lim': 20, 'det': True, 'veto': '', 'zp': 21.85} for i in range(6)]
+    pts[2].update(mag=16.32, err=6e6, zp=21.03)          # AT2026afqt 2026-11-30 12:39
+    pts[4].update(zp=21.4)
+    out = svc.flag_bad(pts)
+    assert out[2]['bad'] and out[2]['mag'] is None and 'PSF fit failed' in out[2]['veto']
+    assert out[4]['bad'] and 'zero point 21.40' in out[4]['veto']
+    assert not out[0].get('bad')
+    assert len(svc.import_points(out, 'SLT')) == 4
