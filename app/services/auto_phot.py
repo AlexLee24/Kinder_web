@@ -563,8 +563,33 @@ def _points(tid):
         out.append({'filter': r['filter'], 'mjd': r['mjd'], 'mag': r['psf'] if r['det'] else None,
                     'err': r['psf_err'] if r['det'] else None, 'lim': lim, 'snr': r['snr'], 'det': bool(r['det']),
                     'veto': r.get('veto') or '', 'image': r['name'], 'ts': ok, 'ts_note': why,
-                    'fscale_disc': r.get('fscale_disc'), 'ws': tid})
-    return out
+                    'fscale_disc': r.get('fscale_disc'), 'ws': tid, 'zp': r.get('zp')})
+    return flag_bad(out)
+
+
+MAX_ERR = 1.0          # mag: a larger PSF error is a failed fit, not a measurement (AT2026afqt 2026-11-30: ±6×10⁶)
+ZP_MAX_OFF = 0.3       # mag: a frame's zero point this far from the night's median in its filter is not trusted
+ZP_MIN_FRAMES = 5      # frames of a filter needed for that median
+
+
+def flag_bad(points):
+    """Points whose fit or zero point failed: no magnitude, no limit, the reason as veto, bad=True (not imported).
+    AT2026afqt 2026-11-30 12:39: ZP 21.03 against 21.85 for the frames around it, 0.9 mag too bright."""
+    import statistics
+    zps = {}
+    for p in points:
+        if p.get('zp') is not None:
+            zps.setdefault(p['filter'], []).append(p['zp'])
+    med = {f: statistics.median(v) for f, v in zps.items() if len(v) >= ZP_MIN_FRAMES}
+    for p in points:
+        why = None
+        if p.get('err') is not None and p['err'] > MAX_ERR:
+            why = f"PSF fit failed (error ±{p['err']:.3g} mag)"
+        elif p.get('zp') is not None and p['filter'] in med and abs(p['zp'] - med[p['filter']]) > ZP_MAX_OFF:
+            why = f"zero point {p['zp']:.2f}, {p['zp'] - med[p['filter']]:+.2f} from the night's {med[p['filter']]:.2f}"
+        if why:
+            p.update(det=False, mag=None, err=None, lim=None, veto=why, bad=True)
+    return points
 
 
 def merge_fallback(phot, fallback):
@@ -921,7 +946,7 @@ def import_points(phot, telescope):
     (what ap.export_rows gives for PSF at 3σ), each labelled TS or w/o TS."""
     pts = []
     for p in phot:
-        if p.get('mjd') is None:
+        if p.get('mjd') is None or p.get('bad'):
             continue
         if p.get('det') and p.get('mag') is not None:
             mag, err = round(p['mag'], 3), (round(p['err'], 3) if p.get('err') is not None else None)
