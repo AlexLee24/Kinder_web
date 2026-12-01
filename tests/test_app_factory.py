@@ -62,7 +62,9 @@ def test_route_count_is_stable(app):
     # 444 with the target form's live S/N for frames typed by hand (/api/auto_exposure/snr).
     # 449 with Docs as a feed: /documents/new, /documents/<f>/edit, /api/documents/save, …/delete, …/pin.
     # 451 with /privacy and /terms.
-    assert sum(1 for _ in app.url_map.iter_rules()) == 451
+    # 458 with a point's dialog (/api/daily_trigger/auto_phot/<id>/point, …/point.png) and the key API /api/v1/auto_phot
+    # (rows, one row, a point, its cutouts, rerun).
+    assert sum(1 for _ in app.url_map.iter_rules()) == 458
 
 
 def test_duplicate_rules_keep_precedence(app):

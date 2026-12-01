@@ -459,6 +459,42 @@ def daily_trigger_auto_phot_survey(row_id):
     return resp
 
 
+@private_area_bp.route('/api/daily_trigger/auto_phot/<int:row_id>/point')
+def daily_trigger_auto_phot_point(row_id):
+    """One point (?image=) for its dialog: the stored point, AutoPhOT's numbers, which cutouts exist."""
+    g = _dt_guard()
+    if g:
+        return g
+    from app.db import auto_phot as db
+    from app.services import auto_phot
+    r = db.get(row_id)
+    try:
+        d = auto_phot.point_detail(r, request.args.get('image') or '') if r else None
+    except Exception:
+        logger.exception('auto_phot: point of row %s', row_id)
+        return jsonify({'success': False, 'error': 'Could not read the point.'}), 500
+    if d is None:
+        return jsonify({'success': False, 'error': 'No such point.'}), 404
+    return jsonify({'success': True, **d})
+
+
+@private_area_bp.route('/api/daily_trigger/auto_phot/<int:row_id>/point.png')
+def daily_trigger_auto_phot_point_png(row_id):
+    g = _dt_guard()
+    if g:
+        return g
+    from flask import abort, send_file
+    from app.db import auto_phot as db
+    from app.services import auto_phot
+    r = db.get(row_id)
+    p = auto_phot.point_png(r, request.args.get('image') or '', request.args.get('kind') or '') if r else None
+    if not p:
+        abort(404)
+    resp = send_file(p, mimetype='image/png', max_age=3600)
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
+    return resp
+
+
 @private_area_bp.route('/api/daily_trigger/auto_phot/<int:row_id>/details')
 def daily_trigger_auto_phot_details(row_id):
     """Why a target failed, or how its run is going: the reason, failed images, AutoPhOT's errors, the log tail."""
