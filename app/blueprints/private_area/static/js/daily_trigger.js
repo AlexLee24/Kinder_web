@@ -355,6 +355,8 @@ function openTargetModal(telescope) {
     autoResult = null; autoSel = AUTO_ALL.slice(); autoPanelOpen = false;
     autoCamera = '';
     autoMags = {};
+    photStack = {};
+    { const c = document.getElementById('obs-phot-rescue'); if (c) c.checked = false; }
     autoNoMoon = false; _syncNoMoon();
     xpDraft = {}; xpSnr = {}; lastAutoKey = '';
     const ah = document.getElementById('auto-exp-hint'); if (ah) ah.innerText = '';
@@ -500,6 +502,7 @@ function _fillAutoCameras(telescope) {
 }
 // The MAG column: blank = the automatic magnitude (shown grey), a number = that filter's magnitude
 let autoMags = {};
+let photStack = {};              // auto photometry: frames per point per filter (obs.targets.phot_stack); missing = automatic
 let autoNoMoon = false;          // plan for a moonless sky (obs.targets.auto_no_moon)
 function _syncNoMoon() { const c = document.getElementById('obs-auto-nomoon'); if (c) c.checked = autoNoMoon; }
 function onAutoMoonChange() {
@@ -770,6 +773,20 @@ function _renderXpTotal() {
         : escapeHtml(tag || 'no filters yet');
 }
 
+// Auto photometry stack of one filter: blank = what the plan gives (Repeat > 0: each repeat's frames; else the night)
+function _stackInput(f, v) {
+    const rep = parseInt((document.getElementById('obs-count') || {}).value, 10) || 0;
+    const ph = rep > 0 ? String(v.count || 1) : 'all';
+    const b = f.charAt(0).toLowerCase();
+    return '<input type="number" class="pa-xp-n pa-xp-stack" min="0" max="200" step="1" inputmode="numeric" placeholder="' + ph + '" value="' +
+        (photStack[b] != null ? photStack[b] : '') + '" aria-label="' + f + ': frames per photometry point (blank: automatic, 0: the whole night)" ' +
+        'onchange="_stackSet(\'' + b + '\', this.value)">';
+}
+function _stackSet(b, val) {
+    const n = parseInt(val, 10);
+    if (val === '' || !isFinite(n) || n < 0) delete photStack[b]; else photStack[b] = Math.min(200, n);
+}
+
 function renderFilterRows() {
     const container = document.getElementById('filter-rows-container');
     if (!container) return;
@@ -790,6 +807,7 @@ function renderFilterRows() {
             '<td class="is-num"><input class="pa-auto-mag" type="number" step="0.01" min="5" max="30" inputmode="decimal" data-f="' + f + '" aria-label="' + f + ' magnitude (blank: automatic)"' +
                 (a ? ' title="' + escapeHtml(_autoFrom(a)) + '"' : '') + ' placeholder="' + escapeHtml(magPh) + '" value="' + (autoMags[f] != null ? autoMags[f] : '') + '" onchange="_autoMagChange(this)"></td>' +
             '<td class="pa-xp-fr">' + num(v.exp, f, 'exp', 'seconds per frame') + '<span>s ×</span>' + num(v.count, f, 'count', 'frames') + '</td>' +
+            '<td class="is-num">' + _stackInput(f, v) + '</td>' +
             '<td class="is-num">' + (a && !a.exp && a.status && !obsFilters.some(x => x.filter === f) ? '<span class="pa-xp-st" title="' + escapeHtml(a.status) + '">—</span>' : _xpSnrText(f, v, a)) + '</td>' +
             '<td class="is-num">' + mins(v.exp * v.count) + '</td></tr>';
     });
@@ -802,11 +820,11 @@ function renderFilterRows() {
             '<td class="is-num">—</td>' +
             '<td class="pa-xp-fr"><input type="number" class="pa-xp-n" min="0" value="' + escapeHtml(r.exp) + '" aria-label="Seconds per frame" onchange="updateFilterRow(' + idx + ', \'exp\', parseInt(this.value, 10) || 0)"><span>s ×</span>' +
                 '<input type="number" class="pa-xp-n" min="1" value="' + escapeHtml(r.count) + '" aria-label="Frames" onchange="updateFilterRow(' + idx + ', \'count\', parseInt(this.value, 10) || 1)"></td>' +
-            '<td class="is-num">—</td><td class="is-num">' + mins((r.exp || 0) * (r.count || 0)) + '</td></tr>';
+            '<td class="is-num">—</td><td class="is-num">—</td><td class="is-num">' + mins((r.exp || 0) * (r.count || 0)) + '</td></tr>';
     });
     XP_STD.forEach(f => { if (_xpSnrText(f, _xpShown(f), res && res.filters[f]) === '…') _xpQueueSnr(f); });
     container.innerHTML = '<table class="pa-xp"><thead><tr><th scope="col" aria-label="Observe"></th><th scope="col">Filter</th>' +
-        '<th scope="col" class="is-num">Mag</th><th scope="col">Frames</th><th scope="col" class="is-num">S/N</th><th scope="col" class="is-num">Time</th></tr></thead><tbody>' + rows + '</tbody></table>';
+        '<th scope="col" class="is-num">Mag</th><th scope="col">Frames</th><th scope="col" class="is-num" title="Auto photometry: frames stacked into one point. Blank follows Repeat (each repeat its own point; no repeat: all of the night). 0: all of the night">Stack</th><th scope="col" class="is-num">S/N</th><th scope="col" class="is-num">Time</th></tr></thead><tbody>' + rows + '</tbody></table>';
     _renderXpTotal();
 }
 
@@ -879,6 +897,7 @@ async function addObservationTarget(event) {
         auto_camera: autoCamera,
         auto_mags: autoMags,
         auto_no_moon: autoNoMoon,
+        phot_stack: photStack,
         filters: obsFilters,
         plan: plan,
         note_gl: note_gl,
@@ -1578,6 +1597,8 @@ async function editTarget(id) {
     autoCamera = t.auto_camera || '';
     autoMags = Object.assign({}, t.auto_mags || {});
     autoNoMoon = !!t.auto_no_moon; _syncNoMoon();
+    photStack = Object.assign({}, t.phot_stack || {});
+    { const c = document.getElementById('obs-phot-rescue'); if (c) c.checked = !!photStack.rescue; }
     const snrEl = document.getElementById('obs-auto-snr');
     if (snrEl) snrEl.value = t.auto_snr || '';
     autoSel = _autoParse(t.auto_plan);
@@ -3854,3 +3875,14 @@ async function confirmSingleTriggerSend() {
     }
 }
 
+
+// Repeat changes what a blank Stack means: show it without redrawing the table
+document.addEventListener('input', e => {
+    if (e.target && e.target.id === 'obs-count') {
+        const rep = parseInt(e.target.value, 10) || 0;
+        document.querySelectorAll('#filter-rows-container tr').forEach(tr => {
+            const st = tr.querySelector('.pa-xp-stack'), fr = tr.querySelectorAll('.pa-xp-fr .pa-xp-n');
+            if (st) st.placeholder = rep > 0 ? String((fr[1] && fr[1].value) || 1) : 'all';
+        });
+    }
+});

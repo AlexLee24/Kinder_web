@@ -80,6 +80,28 @@ def _store_auto_result(target_id, res):
         set_auto_exposure_result(target_id, res, filters=res['plan'] or None, mag=latest_mag(res))
 
 
+
+
+def phot_stack(data):
+    """The auto photometry stacking the target form asks for: {band letter: frames per point, 0 = the whole night};
+    bands left out follow the plan (app/services/auto_phot.plan_stack_size). None: all automatic."""
+    from app.services.auto_phot import PLAN_MAX_FRAMES
+    out = {}
+    raw = data.get('phot_stack') if isinstance(data.get('phot_stack'), dict) else {}
+    if raw.get('rescue'):
+        out['rescue'] = True          # TS failed: stack that frame with the ones before and after
+    for k, v in raw.items():
+        if k == 'rescue':
+            continue
+        b = str(k or '').strip()[:1].lower()
+        try:
+            n = int(v)
+        except (TypeError, ValueError):
+            continue
+        if b.isalpha() and 0 <= n <= PLAN_MAX_FRAMES:
+            out[b] = n
+    return out or None
+
 @private_area_bp.route('/api/targets', methods=['GET', 'POST'])
 @login_required
 def api_observation_targets():
@@ -121,6 +143,7 @@ def api_observation_targets():
             auto_camera=_cam,
             auto_mags=ae_mags(data),
             auto_no_moon=bool(data.get('auto_no_moon')),
+            phot_stack=phot_stack(data),
             filters=data.get('filters', []),
             plan=data.get('plan'),
             program=data.get('program'),
@@ -234,6 +257,7 @@ def api_observation_target_update(target_id):
         auto_camera=_cam,
         auto_mags=ae_mags(data),
         auto_no_moon=bool(data.get('auto_no_moon')),
+        phot_stack=phot_stack(data),
         filters=data.get('filters', []),
         plan=data.get('plan'),
         program=data.get('program'),

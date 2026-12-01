@@ -128,6 +128,16 @@ def make_stacks(cfg_in, tdir):
             entries.append((rel, filt, night, mjd))
     sizes = cfg_in.get('stack_size') or None
     groups = group_frames(entries, sizes, float(cfg_in.get('stack_visit_gap_min') or 30))
+    # 指定的組（auto photometry 的 _rescueTS：TS 失敗的影像連同前後各一張）：{tag: [檔名…]}，只疊這些
+    explicit = cfg_in.get('stack_groups') or None
+    if explicit:
+        by_base = {os.path.basename(e[0]): e for e in entries}
+        groups = {}
+        for tag, names in sorted(explicit.items()):
+            ms = sorted((by_base[n] for n in names if n in by_base), key=lambda e: e[3] if e[3] is not None else 0)
+            if len(ms) >= 2:
+                groups[(ms[0][1], ms[0][2], str(tag))] = [m[0] for m in ms]
+        print(f'[web] stacking the given groups: {len(groups)}', flush=True)
     if sizes:
         print('[web] stacking in time order: ' + ', '.join(f'{k} {v} per stack' for k, v in sorted(sizes.items())), flush=True)
 
