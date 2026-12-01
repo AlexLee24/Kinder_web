@@ -331,14 +331,27 @@
         const nTs = ps.filter(p => p.ts).length;
         const plot = el('div', { class: 'dta-nightlc', role: 'img', 'aria-label': `${r.target}: ${ps.length} points from this night, magnitude against time` });
         const box = el('div', {}, plot);
-        const tableBox = el('div', { hidden: true }, visitTable(r));
-        const toggle = el('button', { type: 'button', class: 'dta-link', 'aria-expanded': 'false', text: `Table of ${ps.length} points`,
-            onclick: e => { const open = tableBox.hidden; tableBox.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open)); } });
+        const toggle = el('button', { type: 'button', class: 'dta-link', 'aria-haspopup': 'dialog', text: `Table of ${ps.length} points`,
+                                      onclick: () => openNightTable(r) });
         const bands = pointsPerFilter(r).map(g => `${band(g[0].filter)} ${g.length}`).join(' · ');
         box.append(el('div', { class: 'dta-nightlc-sum dtw-small' },
-            el('span', { class: 'dta-muted', text: `${bands} · ${nTs} of ${ps.length} TS` }), toggle), tableBox, ...noTsNotes(r.phot || []));
+            el('span', { class: 'dta-muted', text: `${bands} · ${nTs} of ${ps.length} TS` }), toggle), ...noTsNotes(r.phot || []));
         drawNightLc(r, plot, ps);
         return box;
+    }
+    // Every point of the night in a popout (hundreds of points do not fit in the row); each opens its own dialog
+    function openNightTable(r) {
+        const dlg = $('dtAutoDlg');
+        clearTimeout(dlgTimer);
+        dlg.replaceChildren(
+            el('div', { class: 'dta-dlg-head' },
+                el('div', {}, el('h2', { id: 'dtAutoDlgTitle', text: `${r.target} · ${r.telescope}` }),
+                    el('div', { class: 'dta-sub', text: `${r.night} · ${(r.phot || []).length} points` })),
+                el('form', { method: 'dialog' }, el('button', { class: 'dta-iconbtn', value: 'close', 'aria-label': 'Close', html: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>' }))),
+            el('div', { class: 'dta-nighttable', tabindex: '0', 'aria-label': 'Points of the night' }, visitTable(r)),
+            ...noTsNotes(r.phot || []),
+            el('div', { class: 'dta-dlg-foot' }, el('form', { method: 'dialog' }, el('button', { class: 'kw-btn kw-btn-sm', value: 'close', autofocus: true, text: 'Close' }))));
+        if (!dlg.open) dlg.showModal();
     }
     async function drawNightLc(r, plot, ps) {
         try { await whenPlotly(); } catch (e) { plot.replaceChildren(el('p', { class: 'dta-muted dtw-small', text: 'Could not load the plotting library' })); return; }
