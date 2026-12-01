@@ -2233,9 +2233,9 @@ async function renderLogGrid(initialLoad = false, skipFetch = false, forceFetch 
                                 badge = filterBadgeHTML(f.filter || '?');
                             }
                             const expCount = [f.exp ? `${f.exp}s` : '', f.count ? `×${f.count}` : ''].filter(Boolean).join(' ');
-                            return `<div style="display:flex;align-items:center;white-space:nowrap;font-size:0.82rem;">` +
+                            return `<div style="display:flex;align-items:center;flex-wrap:wrap;justify-content:center;row-gap:2px;max-width:100%;font-size:0.82rem;">` +
                                    `<span style="display:inline-block;width:32px;text-align:center;">${badge}</span>` +
-                                   `<span style="margin-left:6px;color:#aaa;font-family:monospace;">${escapeHtml(expCount)}</span>` +
+                                   `<span style="margin-left:6px;color:#aaa;font-family:monospace;white-space:nowrap;">${escapeHtml(expCount)}</span>` +
                                    `</div>`;
                         }).join('');
                         return `<div style="display:flex;flex-direction:column;gap:3px;margin-top:3px;">${rows}</div>`;
@@ -2318,11 +2318,11 @@ async function renderLogGrid(initialLoad = false, skipFetch = false, forceFetch 
 
                                 <!-- Row 3: Trigger | Observed -->
                                 <div style="display:flex;gap:6px;width:100%;">
-                                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;">
+                                    <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;">
                                         <div style="display:flex;align-items:center;gap:4px;"><span style="font-size:12px;color:#aaa;">Trigger</span>${trigIcon}</div>
                                         ${trigDetail || (isFilterVisible ? '<div style="font-size:11px;color:#555;">--</div>' : '')}
                                     </div>
-                                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;">
+                                    <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;">
                                         <div style="display:flex;align-items:center;gap:4px;"><span style="font-size:12px;color:#aaa;">Observed</span>${obsIcon}</div>
                                         ${obsDetail || (isFilterVisible ? '<div style="font-size:11px;color:#555;">--</div>' : '')}
                                     </div>
