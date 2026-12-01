@@ -145,13 +145,26 @@
     }
     // Why the bands shown without template subtraction were not subtracted, one line per reason: "w/o TS · g r: why"
     function noTsNotes(best) {
+        // one line per reason; the same reason with different numbers ("off by 69%", "off by 12%") is one line with the range
         const by = new Map();
         for (const p of best) {
             if (p.ts) continue;
-            const why = p.ts_note || 'not subtracted', b = band(p.filter), list = by.get(why) || [];
-            if (!list.includes(b)) by.set(why, [...list, b]);
+            const why = p.ts_note || 'not subtracted', key = why.replace(/\d+(\.\d+)?/g, '#');
+            const g = by.get(key) || { why, nums: [], bands: [], n: 0 };
+            const num = why.match(/\d+(\.\d+)?/g);
+            if (num && num.length === 1) g.nums.push(+num[0]);
+            if (!g.bands.includes(band(p.filter))) g.bands.push(band(p.filter));
+            g.n++;
+            by.set(key, g);
         }
-        return [...by].map(([why, bands]) => el('div', { class: 'dta-note dta-tsnote', text: `w/o TS · ${bands.join(' ')}: ${why}` }));
+        return [...by.values()].map(g => {
+            let why = g.why;
+            if (g.nums.length === g.n && g.n > 1) {
+                const lo = Math.min(...g.nums), hi = Math.max(...g.nums);
+                why = why.replace(/\d+(\.\d+)?/, lo === hi ? String(lo) : `${lo}–${hi}`);
+            }
+            return el('div', { class: 'dta-note dta-tsnote', text: `w/o TS · ${g.bands.join(' ')}${g.n > 1 ? ` (${g.n} points)` : ''}: ${why}` });
+        });
     }
     function bestPerFilter(r) {
         const by = {};
@@ -325,7 +338,8 @@
     }
 
     // ── A night with many points: its light curve (click a point to open it), the table on request ──
-    const NIGHT_LC_MIN = 5;
+    const NIGHT_LC_MIN = 5;                 // more points than this in one filter: the light curve
+    const MAX_BAR = 1;                      // mag: a larger error is shown in the hover, not as a bar
     function nightView(r) {
         const ps = (r.phot || []).filter(p => p.mjd != null && (p.mag != null || p.lim != null));
         const nTs = ps.filter(p => p.ts).length;
@@ -355,7 +369,6 @@
     }
     async function drawNightLc(r, plot, ps) {
         try { await whenPlotly(); } catch (e) { plot.replaceChildren(el('p', { class: 'dta-muted dtw-small', text: 'Could not load the plotting library' })); return; }
-        const t0 = Math.floor(Math.min(...ps.map(p => p.mjd)));
         const traces = [];
         for (const g of pointsPerFilter({ phot: ps })) {
             const f = g[0].filter, c = col(f);
@@ -363,21 +376,23 @@
                 const q = g.filter(sel);
                 if (!q.length) continue;
                 traces.push({ type: 'scatter', mode: 'markers', name: band(f), legendgroup: band(f), showlegend: kind === 'det' || !g.some(p => p.det && p.mag != null),
-                    x: q.map(p => (p.mjd - t0) * 24), y: q.map(p => kind === 'det' ? p.mag : p.lim), customdata: q.map(p => ps.indexOf(p)),
-                    error_y: kind === 'det' ? { type: 'data', array: q.map(p => p.err || 0), color: c, thickness: 1, width: 0 } : undefined,
+                    x: q.map(p => new Date((p.mjd - 40587) * 864e5).toISOString().slice(0, 23).replace('T', ' ')), y: q.map(p => kind === 'det' ? p.mag : p.lim), customdata: q.map(p => ps.indexOf(p)),
+                    error_y: kind === 'det' ? { type: 'data', array: q.map(p => p.err != null && p.err <= MAX_BAR ? p.err : 0), color: c, thickness: 1, width: 0 } : undefined,
                     marker: { color: q.map(p => p.ts ? c : 'rgba(0,0,0,0)'), size: kind === 'det' ? 8 : 9, symbol: kind === 'det' ? 'circle' : 'triangle-down', line: { color: c, width: 1.5 } },
-                    hovertemplate: q.map(p => `${band(f)} ${kind === 'det' ? p.mag.toFixed(2) + ' ± ' + (p.err || 0).toFixed(2) : '> ' + p.lim.toFixed(2)} · ${p.ts ? 'TS' : 'w/o TS'}<br>${utOf(p.mjd)} · S/N ${p.snr != null ? p.snr.toFixed(1) : '—'}<extra></extra>`) });
+                    hovertemplate: q.map(p => `${band(f)} ${kind === 'det' ? p.mag.toFixed(2) + ' ± ' + (p.err == null ? '—' : p.err > MAX_BAR ? p.err.toExponential(1) : p.err.toFixed(2)) : '> ' + p.lim.toFixed(2)} · ${p.ts ? 'TS' : 'w/o TS'}<br>${utOf(p.mjd)} · S/N ${p.snr != null ? p.snr.toFixed(1) : '—'}<extra></extra>`) });
             }
         }
         const css = getComputedStyle(document.documentElement), muted = css.getPropertyValue('--kw-text-muted').trim() || '#9a9aa5';
-        const ticks = [];
-        const lo = Math.min(...traces.flatMap(t => t.x)), hi = Math.max(...traces.flatMap(t => t.x));
-        const nt = (plot.clientWidth || 520) < 440 ? 4 : 6;           // hour ticks that never collide, on a phone too
-        for (let h = Math.floor(lo); h <= Math.ceil(hi); h += Math.max(1, Math.ceil((hi - lo) / nt))) ticks.push(h);
+        // y from the magnitudes and limits only (a bogus error of millions of mag must not stretch it), ticks ≤ 1 mag apart
+        const ys = ps.map(p => p.det && p.mag != null ? p.mag : p.lim).filter(v => v != null && Number.isFinite(v));
+        const ylo = Math.min(...ys), yhi = Math.max(...ys), span = Math.max(yhi - ylo, 0.1), pad = Math.max(0.08, span * 0.08);
+        const dtick = span > 4 ? 1 : span > 2 ? 0.5 : span > 0.8 ? 0.2 : span > 0.3 ? 0.1 : 0.05;
+        const xs = ps.map(p => p.mjd), xpad = Math.max(0.004, (Math.max(...xs) - Math.min(...xs)) * 0.04);
+        const iso = mjd => new Date((mjd - 40587) * 864e5).toISOString().slice(0, 23).replace('T', ' ');
         const layout = { height: 200, margin: { l: 44, r: 8, t: 6, b: 30 }, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
             font: { color: muted, size: 11 }, showlegend: true, legend: { orientation: 'h', x: 1, xanchor: 'right', y: 1.02, yanchor: 'bottom', font: { size: 11 } },
-            xaxis: { tickvals: ticks, ticktext: ticks.map(h => String(Math.round(((h % 24) + 24) % 24)).padStart(2, '0') + ':00'), tickangle: 0, gridcolor: 'rgba(255,255,255,0.06)', zeroline: false, title: { text: 'UT', font: { size: 11 }, standoff: 2 }, automargin: true },
-            yaxis: { autorange: 'reversed', gridcolor: 'rgba(255,255,255,0.06)', zeroline: false, title: { text: 'mag', font: { size: 11 }, standoff: 4 } },
+            xaxis: { type: 'date', range: [iso(Math.min(...xs) - xpad), iso(Math.max(...xs) + xpad)], tickformat: '%H:%M', nticks: (plot.clientWidth || 520) < 440 ? 4 : 7, tickangle: 0, gridcolor: 'rgba(255,255,255,0.06)', zeroline: false, title: { text: 'UT', font: { size: 11 }, standoff: 2 }, automargin: true },
+            yaxis: { range: [yhi + pad, ylo - pad], dtick, tickformat: dtick < 0.1 ? '.2f' : dtick < 1 ? '.1f' : '.0f', gridcolor: 'rgba(255,255,255,0.06)', zeroline: false, title: { text: 'mag', font: { size: 11 }, standoff: 4 } },
             hoverlabel: { bgcolor: '#1c1c22', bordercolor: 'rgba(255,255,255,0.12)', font: { color: '#fff', size: 12 } } };
         try {
             await Plotly.newPlot(plot, traces, layout, { displayModeBar: false, responsive: true });
@@ -453,7 +468,7 @@
                 el('div', { class: 'dta-sub' }, r.telescope, pri ? el('span', { class: 'dta-pri is-' + pri.toLowerCase(), text: ' · ' + pri }) : null)),
             el('td', { 'data-l': 'Frame' }, r.frames && r.frames.length ? thumb(r, r.frames.includes('r') ? 'r' : r.frames[0]) : el('span', { class: 'dta-muted', text: '—' })),
             el('td', { 'data-l': 'Magnitudes' }, best.length
-                ? ((r.phot || []).length > NIGHT_LC_MIN ? nightView(r) : el('div', {}, visitTable(r), ...noTsNotes(r.phot || [])))
+                ? (pointsPerFilter(r).some(g => g.length > NIGHT_LC_MIN) ? nightView(r) : el('div', {}, visitTable(r), ...noTsNotes(r.phot || [])))
                 : s === 'failed' ? el('span', { class: 'dta-muted', text: r.reason || 'No measurement' }) : framesEl(r)),
             el('td', { 'data-l': 'Since last epoch', class: 'dta-nowrap' }, deltaEl(r)),
             el('td', { 'data-l': 'Status' }, stateBtn(r),
