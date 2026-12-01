@@ -1,4 +1,4 @@
-"""Auto photometry results for API-key clients (GREAT Lab members and admins): what each night's run measured, why a
+"""Auto photometry results for API-key clients (GREAT Lab members and admins, or a temporary key from Admin › Site): what each night's run measured, why a
 point is TS or w/o TS, a point's cutouts (frame, aligned template, difference), and a rerun of one night's target.
 
     GET  /api/v1/auto_phot?night=YYYY-MM-DD[&target=NAME]   rows of a night (default: last night), or a target's newest
@@ -18,7 +18,17 @@ from .observation_v1 import _FORBIDDEN, _authenticate_api_key, _is_great_lab_or_
 logger = logging.getLogger(__name__)
 
 
-def _user():
+def _user(rerun=False):
+    """A temporary key from Admin › Site (ktmp_…), else a user's key or session of a GREAT Lab member or admin."""
+    key = (request.headers.get('X-API-Key') or request.args.get('api_key') or '').strip()
+    from app.db import temp_keys
+    if key.startswith(temp_keys.PREFIX):
+        t = temp_keys.lookup(key)
+        if not t:
+            return None, (jsonify({'success': False, 'error': 'Temporary key unknown, expired or revoked.'}), 401)
+        if rerun and not t['rerun']:
+            return None, (jsonify({'success': False, 'error': 'This temporary key cannot rerun.'}), 403)
+        return {'email': f"temp-key:{t['id']}:{t['created_by']}", 'temp': True}, None
     user, err = _authenticate_api_key()
     if err:
         return None, err
@@ -98,7 +108,7 @@ def api_v1_auto_phot_point_png(row_id):
 
 @web_api_bp.route('/api/v1/auto_phot/<int:row_id>/rerun', methods=['POST'])
 def api_v1_auto_phot_rerun(row_id):
-    user, err = _user()
+    user, err = _user(rerun=True)
     if err:
         return err
     from app.core import rate_limit
