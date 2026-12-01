@@ -664,3 +664,18 @@ def test_a_failed_fit_or_an_odd_zero_point_is_not_a_measurement():
     assert out[4]['bad'] and 'zero point 21.40' in out[4]['veto']
     assert not out[0].get('bad')
     assert len(svc.import_points(out, 'SLT')) == 4
+
+
+def test_auto_runs_download_a_wide_template(tmp_path, monkeypatch):
+    import app.services.pipeline.autophot as ap
+    saved = {}
+    monkeypatch.setattr(ap, 'runs_root', lambda: tmp_path)
+    monkeypatch.setattr(ap, 'tdir', lambda tid, must=True: tmp_path / tid)
+    monkeypatch.setattr(ap, 'create_workspace', lambda *a, **k: None)
+    monkeypatch.setattr(ap, 'save_target', lambda tid, body, user=None: saved.update(body))
+    monkeypatch.setattr(ap, '_read_json', lambda p: {})
+    monkeypatch.setattr(ap, '_write_json', lambda p, d: None)
+    monkeypatch.setattr(svc, 'stack_sizes', lambda *a: {'*': 1})
+    svc.ensure_workspace(NIGHT, 'AT2026afqt', 'SLT', 1.0, 2.0, 'pan_starrs', template='auto')
+    assert saved['ts_size'] == svc.TS_SIZE_ARCMIN == 20.0
+    svc.ensure_workspace(NIGHT, 'AT2026afqt', 'SLT', 1.0, 2.0, 'pan_starrs', template=None)
