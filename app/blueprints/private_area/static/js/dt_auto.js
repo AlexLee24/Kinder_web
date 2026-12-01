@@ -200,7 +200,7 @@
                 bands.map(b => el('th', { scope: 'col' }, el('i', { class: 'dta-dot', style: `background:${col(fname(b))}` }), el('span', { class: 'dta-muted', text: ' ' + b }))))),
             el('tbody', {}, visits(r).map(v => el('tr', {},
                 el('th', { scope: 'row', class: 'mono dta-muted', title: utOf(v.mjd), text: v.mjd.toFixed(3) }),
-                bands.map(b => { const p = v.by[b]; return el('td', { title: p ? utOf(p.mjd) : null }, p ? [magEl(p), ' ', tsEl(p)] : el('span', { class: 'dta-muted', text: '—' })); })))));
+                bands.map(b => { const p = v.by[b]; return el('td', {}, p ? ptBtn(r, p, [magEl(p), ' ', tsEl(p)]) : el('span', { class: 'dta-muted', text: '—' })); })))));
     }
     function deltaEl(r) {
         const ds = bestPerFilter(r).filter(p => p.det && p.mag != null);
@@ -259,6 +259,117 @@
             if (!d.success) throw new Error(d.error || 'Failed');
             load(night);
         } catch (e) { btn.disabled = false; btn.textContent = label; alert(e.message); }
+    }
+
+    // ── One point: its frame before subtraction, the aligned template, the difference, and AutoPhOT's numbers ──
+    const fmt = (v, d) => v == null || Number.isNaN(+v) ? '—' : (+v).toFixed(d);
+    function ptBtn(r, p, kids) {
+        if (!r.id || !p.image) return el('span', {}, kids);
+        return el('button', { type: 'button', class: 'dta-pt', 'aria-haspopup': 'dialog',
+                              title: `${utOf(p.mjd)} · open this point (frame, template, difference)`, onclick: () => openPoint(r, p) }, kids);
+    }
+    const CUT = [['sci', 'Before TS', 'the frame'], ['tmpl', 'Template', 'the template aligned onto the frame'], ['diff', 'After TS', 'the difference image']];
+    async function openPoint(r, p) {
+        const dlg = $('dtAutoDlg');
+        clearTimeout(dlgTimer);
+        const src = TPL[p.template] || p.template || '';
+        const head = el('div', { class: 'dta-dlg-head' },
+            el('div', {}, el('h2', { id: 'dtAutoDlgTitle' }, `${r.target} · `, fchip(p.filter), ` · ${utOf(p.mjd)}`),
+                el('div', { class: 'dta-sub' }, `${r.telescope} · ${r.night} · MJD ${fmt(p.mjd, 4)}`)),
+            el('form', { method: 'dialog' }, el('button', { class: 'dta-iconbtn', value: 'close', 'aria-label': 'Close', html: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>' })));
+        const cuts = el('div', { class: 'dta-cuts' }, CUT.map(([k, label]) => el('figure', { class: 'dta-cut', 'data-k': k },
+            el('div', { class: 'dta-cut-img' }, el('span', { class: 'dta-muted dtw-small', text: 'Loading…' })), el('figcaption', { text: label }))));
+        const facts = el('dl', { class: 'dta-facts' });
+        const foot = el('div', { class: 'dta-dlg-foot' },
+            el('button', { type: 'button', class: 'kw-btn kw-btn-sm', text: 'Run details', onclick: () => openDetails(r) }),
+            el('form', { method: 'dialog' }, el('button', { class: 'kw-btn kw-btn-sm', value: 'close', autofocus: true, text: 'Close' })));
+        const verdict = el('div', { class: 'dta-reason' + (p.ts ? ' is-ok' : '') }, el('b', {}, tsEl(p, true)),
+            el('p', { text: p.ts ? 'Measured on the difference image' + (src ? ' (' + src + ' template)' : '') + (p.relaxed ? '; alignment relaxed, flux scale checked' : '')
+                                 : 'Without template subtraction: ' + (p.ts_note || 'not subtracted') }));
+        dlg.replaceChildren(head, verdict, cuts, facts, foot);
+        if (!dlg.open) dlg.showModal();
+        let d;
+        try {
+            const res = await fetch(`${API}/${r.id}/point?image=${encodeURIComponent(p.image)}`, { credentials: 'same-origin' });
+            d = await res.json();
+            if (!d.success) throw new Error(d.error || 'Could not load');
+        } catch (e) { d = { error: e.message, images: [] }; }
+        if (!dlg.contains(cuts)) return;                       // another point or the run details opened meanwhile
+        for (const fig of cuts.children) {
+            const k = fig.dataset.k, box = fig.firstChild, what = CUT.find(c => c[0] === k)[2];
+            if ((d.images || []).includes(k)) {
+                const img = el('img', { width: 240, height: 240, alt: `${r.target} ${p.filter}: ${what}, 60 arcsec around the target`,
+                                        src: `${API}/${r.id}/point.png?image=${encodeURIComponent(p.image)}&kind=${k}` });
+                img.addEventListener('error', () => box.replaceChildren(el('span', { class: 'dta-muted dtw-small', text: 'Could not draw it' })));
+                box.replaceChildren(img);
+            } else box.replaceChildren(el('span', { class: 'dta-muted dtw-small', text: d.error ? 'Not available' : k === 'sci' ? 'Frame no longer kept' : 'Not made in this run' }));
+        }
+        const a = d.autophot || {}, rows = [
+            ['Magnitude', p.det && p.mag != null ? `${fmt(p.mag, 2)} ± ${fmt(p.err, 2)}` : p.lim != null ? `> ${fmt(p.lim, 2)} (3σ)` : '—'],
+            ['S/N', fmt(p.snr ?? a.snr, 1)],
+            ['Flux scale vs stars', a.fscale_disc != null || p.fscale_disc != null ? `${fmt(a.fscale_disc ?? p.fscale_disc, 0)}% off (limit ${p.relaxed ? 10 : 20}%)` : '—'],
+            ['Subtraction artifacts', a.artifacts != null ? `${fmt(a.artifacts, 0)} regions (limit 10)` : '—'],
+            ['Alignment', a.align_q || (p.relaxed ? 'relaxed' : '—')],
+            ['Template', src || '—'],
+            ['Zero point', a.zp != null ? `${fmt(a.zp, 3)} ± ${fmt(a.zp_err, 3)}` + (a.zp_n != null ? ` · ${fmt(a.zp_n, 0)} stars` : '') + (a.zp_ok === false ? ' · unreliable' : '') : '—'],
+            ['FWHM', a.fwhm != null ? `${fmt(a.fwhm, 1)} px` : '—'],
+            ['Airmass', fmt(a.airmass, 2)],
+            ['Exposure', a.exptime != null ? `${fmt(a.exptime, 0)} s` : '—'],
+            ['Image', el('span', { class: 'mono', text: p.image })],
+            ['Run', el('span', { class: 'mono', text: d.workspace || p.ws || '—' })],
+        ];
+        if (p.veto) rows.splice(2, 0, ['Not a detection', p.veto]);
+        if ((a.zp_flags || []).length) rows.push(['ZP flags', a.zp_flags.join(', ')]);
+        facts.replaceChildren(...rows.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', {}, v)]));
+        if (d.error) facts.before(el('p', { class: 'dta-warn', text: d.error }));
+    }
+
+    // ── A night with many points: its light curve (click a point to open it), the table on request ──
+    const NIGHT_LC_MIN = 5;
+    function nightView(r) {
+        const ps = (r.phot || []).filter(p => p.mjd != null && (p.mag != null || p.lim != null));
+        const nTs = ps.filter(p => p.ts).length;
+        const plot = el('div', { class: 'dta-nightlc', role: 'img', 'aria-label': `${r.target}: ${ps.length} points from this night, magnitude against time` });
+        const box = el('div', {}, plot);
+        const tableBox = el('div', { hidden: true }, visitTable(r));
+        const toggle = el('button', { type: 'button', class: 'dta-link', 'aria-expanded': 'false', text: `Table of ${ps.length} points`,
+            onclick: e => { const open = tableBox.hidden; tableBox.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open)); } });
+        const bands = pointsPerFilter(r).map(g => `${band(g[0].filter)} ${g.length}`).join(' · ');
+        box.append(el('div', { class: 'dta-nightlc-sum dtw-small' },
+            el('span', { class: 'dta-muted', text: `${bands} · ${nTs} of ${ps.length} TS` }), toggle), tableBox, ...noTsNotes(r.phot || []));
+        drawNightLc(r, plot, ps);
+        return box;
+    }
+    async function drawNightLc(r, plot, ps) {
+        try { await whenPlotly(); } catch (e) { plot.replaceChildren(el('p', { class: 'dta-muted dtw-small', text: 'Could not load the plotting library' })); return; }
+        const t0 = Math.floor(Math.min(...ps.map(p => p.mjd)));
+        const traces = [];
+        for (const g of pointsPerFilter({ phot: ps })) {
+            const f = g[0].filter, c = col(f);
+            for (const [kind, sel] of [['det', p => p.det && p.mag != null], ['lim', p => !(p.det && p.mag != null) && p.lim != null]]) {
+                const q = g.filter(sel);
+                if (!q.length) continue;
+                traces.push({ type: 'scatter', mode: 'markers', name: band(f), legendgroup: band(f), showlegend: kind === 'det' || !g.some(p => p.det && p.mag != null),
+                    x: q.map(p => (p.mjd - t0) * 24), y: q.map(p => kind === 'det' ? p.mag : p.lim), customdata: q.map(p => ps.indexOf(p)),
+                    error_y: kind === 'det' ? { type: 'data', array: q.map(p => p.err || 0), color: c, thickness: 1, width: 0 } : undefined,
+                    marker: { color: q.map(p => p.ts ? c : 'rgba(0,0,0,0)'), size: kind === 'det' ? 8 : 9, symbol: kind === 'det' ? 'circle' : 'triangle-down', line: { color: c, width: 1.5 } },
+                    hovertemplate: q.map(p => `${band(f)} ${kind === 'det' ? p.mag.toFixed(2) + ' ± ' + (p.err || 0).toFixed(2) : '> ' + p.lim.toFixed(2)} · ${p.ts ? 'TS' : 'w/o TS'}<br>${utOf(p.mjd)} · S/N ${p.snr != null ? p.snr.toFixed(1) : '—'}<extra></extra>`) });
+            }
+        }
+        const css = getComputedStyle(document.documentElement), muted = css.getPropertyValue('--kw-text-muted').trim() || '#9a9aa5';
+        const ticks = [];
+        const lo = Math.min(...traces.flatMap(t => t.x)), hi = Math.max(...traces.flatMap(t => t.x));
+        const nt = (plot.clientWidth || 520) < 440 ? 4 : 6;           // hour ticks that never collide, on a phone too
+        for (let h = Math.floor(lo); h <= Math.ceil(hi); h += Math.max(1, Math.ceil((hi - lo) / nt))) ticks.push(h);
+        const layout = { height: 200, margin: { l: 44, r: 8, t: 6, b: 30 }, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { color: muted, size: 11 }, showlegend: true, legend: { orientation: 'h', x: 1, xanchor: 'right', y: 1.02, yanchor: 'bottom', font: { size: 11 } },
+            xaxis: { tickvals: ticks, ticktext: ticks.map(h => String(Math.round(((h % 24) + 24) % 24)).padStart(2, '0') + ':00'), tickangle: 0, gridcolor: 'rgba(255,255,255,0.06)', zeroline: false, title: { text: 'UT', font: { size: 11 }, standoff: 2 }, automargin: true },
+            yaxis: { autorange: 'reversed', gridcolor: 'rgba(255,255,255,0.06)', zeroline: false, title: { text: 'mag', font: { size: 11 }, standoff: 4 } },
+            hoverlabel: { bgcolor: '#1c1c22', bordercolor: 'rgba(255,255,255,0.12)', font: { color: '#fff', size: 12 } } };
+        try {
+            await Plotly.newPlot(plot, traces, layout, { displayModeBar: false, responsive: true });
+            plot.on('plotly_click', ev => { const pt = ev.points && ev.points[0]; if (pt) openPoint(r, ps[pt.customdata]); });
+        } catch (e) { console.error('dt_auto: night light curve', e); plot.replaceChildren(el('p', { class: 'dta-muted dtw-small', text: 'Could not draw the light curve' })); }
     }
 
     // ── Last night ───────────────────────────────────────────────────────────
@@ -329,7 +440,7 @@
                 el('div', { class: 'dta-sub' }, r.telescope, pri ? el('span', { class: 'dta-pri is-' + pri.toLowerCase(), text: ' · ' + pri }) : null)),
             el('td', { 'data-l': 'Frame' }, r.frames && r.frames.length ? thumb(r, r.frames.includes('r') ? 'r' : r.frames[0]) : el('span', { class: 'dta-muted', text: '—' })),
             el('td', { 'data-l': 'Magnitudes' }, best.length
-                ? el('div', {}, visitTable(r), ...noTsNotes(r.phot || []))
+                ? ((r.phot || []).length > NIGHT_LC_MIN ? nightView(r) : el('div', {}, visitTable(r), ...noTsNotes(r.phot || [])))
                 : s === 'failed' ? el('span', { class: 'dta-muted', text: r.reason || 'No measurement' }) : framesEl(r)),
             el('td', { 'data-l': 'Since last epoch', class: 'dta-nowrap' }, deltaEl(r)),
             el('td', { 'data-l': 'Status' }, stateBtn(r),
@@ -577,7 +688,7 @@
         return el('div', {},
             el('table', { class: 'dta-mini' },
                 el('thead', {}, el('tr', {}, ['Filter', 'Magnitude', 'TS', 'S/N', 'MJD', 'Time'].map(h => el('th', { scope: 'col', text: h })))),
-                el('tbody', {}, best.map(p => el('tr', {}, el('th', { scope: 'row' }, fchip(p.filter)), el('td', {}, magEl(p), p.veto && !p.det ? el('div', { class: 'dta-note', text: p.veto }) : null),
+                el('tbody', {}, best.map(p => el('tr', {}, el('th', { scope: 'row' }, fchip(p.filter)), el('td', {}, ptBtn(r, p, magEl(p)), p.veto && !p.det ? el('div', { class: 'dta-note', text: p.veto }) : null),
                     el('td', {}, tsEl(p, true)), el('td', { class: 'mono', text: p.snr != null ? p.snr.toFixed(1) : '—' }), el('td', { class: 'mono dta-muted', text: p.mjd != null ? p.mjd.toFixed(3) : '' }), el('td', { class: 'mono dta-muted', text: utOf(p.mjd) }))))),
             el('p', { class: 'dtw-small dta-muted' }, r.obj_name ? ['On the Transient page as ', el('span', { class: 'mono', text: r.label }), ' · ', deltaEl(r)] : 'Not a Kinder object: not added to a Transient page',
                 r.pipeline ? [' · ', el('a', { href: r.pipeline, text: 'Pipeline run' })] : null));

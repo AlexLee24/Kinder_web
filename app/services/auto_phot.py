@@ -563,7 +563,7 @@ def _points(tid):
         out.append({'filter': r['filter'], 'mjd': r['mjd'], 'mag': r['psf'] if r['det'] else None,
                     'err': r['psf_err'] if r['det'] else None, 'lim': lim, 'snr': r['snr'], 'det': bool(r['det']),
                     'veto': r.get('veto') or '', 'image': r['name'], 'ts': ok, 'ts_note': why,
-                    'fscale_disc': r.get('fscale_disc')})
+                    'fscale_disc': r.get('fscale_disc'), 'ws': tid})
     return out
 
 
@@ -576,7 +576,8 @@ def merge_fallback(phot, fallback):
         if p.get('ts') or p['image'] not in by_image:
             out.append(p)
         else:
-            out.append({**by_image[p['image']], 'ts': False, 'ts_note': p.get('ts_note') or 'not subtracted'})
+            out.append({**by_image[p['image']], 'ts': False, 'ts_note': p.get('ts_note') or 'not subtracted',
+                        'ts_ws': p.get('ws')})
     return out
 
 
@@ -798,6 +799,121 @@ def frame_png_path(tid, band, field=False):
     except ap.PipelineError:
         return None
     return p if p.is_file() else None
+
+
+POINT_FIELDS = ('date', 'mjd', 'filter', 'psf', 'psf_err', 'ap', 'ap_err', 'snr', 'det', 'veto', 'zp', 'zp_err', 'zp_ok',
+                'zp_flags', 'zp_n', 'fwhm', 'airmass', 'exptime', 'ts', 'align_q', 'fscale_disc', 'artifacts')
+POINT_KINDS = ('sci', 'tmpl', 'diff')
+
+
+def point_workspaces(row, p):
+    """The workspaces that may hold this point's image, the one its subtraction was tried in first: the failed TS
+    run of a point measured without TS (ts_ws), the run it came from (ws), then every run of that night."""
+    night = row['night'] if isinstance(row['night'], date) else date.fromisoformat(str(row['night']))
+    names = [p.get('ts_ws'), p.get('ws')]
+    order = (RELAX_SUFFIX, '', ALT_SUFFIX, NO_TS_SUFFIX) if p.get('relaxed') else ('', ALT_SUFFIX, RELAX_SUFFIX, NO_TS_SUFFIX)
+    names += [workspace_name(night, row['target'], row['telescope'], s) for s in order]
+    seen, out = set(), []
+    for n in names:
+        if n and n not in seen:
+            seen.add(n)
+            out.append(n)
+    return out
+
+
+def _find_point(row, image):
+    for p in row.get('phot') or []:
+        if p.get('image') == image:
+            return p
+    return None
+
+
+def _point_sources(row, p):
+    """(workspace, {'sci', 'tmpl', 'diff': FITS path or None}) of the first workspace that has this image's folder."""
+    from app.services.pipeline import autophot as ap
+    from app.services.pipeline import previews
+    for tid in point_workspaces(row, p):
+        try:
+            if not (ap.runs_root() / tid / 'target.json').is_file():
+                continue
+            folder, original, diff = previews._sources(tid, p['image'], None)
+        except Exception:
+            continue
+        if folder is None and original is None:
+            continue
+        tmpl = None
+        if folder is not None:      # the template AutoPhOT aligned onto this frame, written next to it
+            tmpl = next((f for f in sorted(folder.glob('*template*.fit*')) if f.is_file()
+                         and not f.name.startswith(('diff_', 'cleaned_', 'zogy_'))), None)
+        return tid, {'sci': original, 'tmpl': tmpl, 'diff': diff}
+    return None, {}
+
+
+def point_detail(row, image):
+    """One point of a row for its dialog and the API: the stored point, the run it was measured in, AutoPhOT's
+    numbers for that image (zp, fwhm, airmass, alignment, flux scale, artifacts) and which cutouts exist."""
+    from app.services.pipeline import autophot as ap
+    p = _find_point(row, image)
+    if p is None:
+        return None
+    tid, src = _point_sources(row, p)
+    out = {'point': p, 'workspace': tid, 'images': [k for k in POINT_KINDS if src.get(k)], 'autophot': None}
+    for ws in [w for w in (p.get('ws'), tid) if w]:
+        try:
+            ph = ap.photometry(ws) or {}
+        except Exception:
+            continue
+        r = next((r for r in ph.get('rows') or [] if r.get('name') == image), None)
+        if r:
+            out['autophot'] = {k: r.get(k) for k in POINT_FIELDS}
+            out['autophot']['workspace'] = ws
+            break
+    return out
+
+
+def point_png(row, image, kind, arcsec=60):
+    """A 60″ zoom of this point's frame ('sci'), its aligned template ('tmpl') or the difference ('diff'), drawn
+    once into auto_frames/points/ of the run it came from; the path, or None."""
+    from astropy.coordinates import SkyCoord
+    from app.services.pipeline import autophot as ap
+    from app.services.pipeline import previews
+    if kind not in POINT_KINDS or row.get('ra') is None:
+        return None
+    p = _find_point(row, image)
+    if p is None:
+        return None
+    tid, src = _point_sources(row, p)
+    if not tid or not src.get(kind):
+        return None
+    d = ap.tdir(tid) / 'auto_frames' / 'points'
+    out = d / f'{_safe(Path(image).name)}_{kind}.png'
+    if out.is_file():
+        return out
+    with _lock(f'point:{tid}:{image}:{kind}'):
+        if out.is_file():
+            return out
+        png = previews.zoom_png(src[kind], SkyCoord(row['ra'], row['dec'], unit='deg'), arcsec=arcsec)
+        if not png:
+            return None
+        d.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(png)
+    return out
+
+
+def api_row(row):
+    """A row for the key API: everything a reader needs to see why TS worked or not, no server paths."""
+    keys = ('id', 'night', 'target', 'telescope', 'obj_name', 'status', 'reason', 'n_frames', 'n_done', 'filters',
+            'ra', 'dec', 'workspace', 'started_at', 'finished_at')
+    out = {k: row.get(k) for k in keys}
+    for k in ('night', 'started_at', 'finished_at'):
+        if out.get(k) is not None and not isinstance(out[k], str):
+            out[k] = out[k].isoformat()
+    out['points'] = [{k: p.get(k) for k in ('image', 'filter', 'mjd', 'mag', 'err', 'lim', 'snr', 'det', 'veto', 'ts',
+                                             'ts_note', 'fscale_disc', 'template', 'relaxed', 'ws', 'ts_ws')}
+                     for p in row.get('phot') or []]
+    out['limits'] = {'ts_max_fscale_disc_pct': TS_MAX_FSCALE_DISC_PCT, 'ts_max_artifacts': TS_MAX_ARTIFACTS,
+                     'relaxed_max_fscale_disc_pct': RELAX_MAX_FSCALE_DISC_PCT}
+    return out
 
 
 def import_points(phot, telescope):
