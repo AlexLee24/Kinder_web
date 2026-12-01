@@ -249,7 +249,7 @@ def test_points_from_the_photometry_table(monkeypatch):
                  {'filter': 'g', 'mjd': 61360.7, 'psf': 21.3, 'psf_err': 0.4, 'det': False, 'limits': [20.9, 20.5], 'snr': 1.2, 'veto': 'S/N 1.2 < 3.0', 'name': 'b'}]})
     pts = svc._points('t')
     assert pts[0] == {'filter': 'r', 'mjd': 61360.7, 'mag': 19.57, 'err': 0.09, 'lim': 21.1, 'snr': 12.3, 'det': True, 'veto': '',
-                      'image': 'a', 'ts': False, 'ts_note': 'not subtracted', 'fscale_disc': None, 'ws': 't'}
+                      'image': 'a', 'ts': False, 'ts_note': 'not subtracted', 'fscale_disc': None, 'ws': 't', 'zp': None}
     assert pts[1]['mag'] is None and pts[1]['lim'] == 20.9 and pts[1]['veto'].startswith('S/N')
 
 
@@ -610,3 +610,14 @@ def test_a_temporary_key_reads_and_reruns_only_when_allowed(client, monkeypatch)
     assert client.get('/api/v1/auto_phot', headers={'X-API-Key': 'ktmp_gone'}).status_code == 401
     assert client.post('/api/v1/auto_phot/9/rerun', headers={'X-API-Key': 'ktmp_read'}).status_code == 403
     assert client.post('/api/v1/auto_phot/9/rerun', headers={'X-API-Key': 'ktmp_run'}).status_code == 404   # allowed; no such row
+
+
+def test_a_failed_fit_or_an_odd_zero_point_is_not_a_measurement():
+    pts = [{'filter': 'g', 'mjd': 1 + i, 'mag': 17.2, 'err': 0.05, 'lim': 20, 'det': True, 'veto': '', 'zp': 21.85} for i in range(6)]
+    pts[2].update(mag=16.32, err=6e6, zp=21.03)          # AT2026afqt 2026-11-30 12:39
+    pts[4].update(zp=21.4)
+    out = svc.flag_bad(pts)
+    assert out[2]['bad'] and out[2]['mag'] is None and 'PSF fit failed' in out[2]['veto']
+    assert out[4]['bad'] and 'zero point 21.40' in out[4]['veto']
+    assert not out[0].get('bad')
+    assert len(svc.import_points(out, 'SLT')) == 4
