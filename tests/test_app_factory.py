@@ -66,7 +66,7 @@ def test_route_count_is_stable(app):
     # (rows, one row, a point, its cutouts, rerun).
     # 461 with Admin › Site temporary API keys (/admin/site/temp_keys GET + POST, …/<id>/revoke).
     # 462 with POST /api/v1/auto_phot/<id>/stop.
-    assert sum(1 for _ in app.url_map.iter_rules()) == 464
+    assert sum(1 for _ in app.url_map.iter_rules()) == 466
 
 
 def test_duplicate_rules_keep_precedence(app):

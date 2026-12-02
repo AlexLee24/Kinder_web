@@ -539,7 +539,7 @@ def main():
             if cfg_in.get('ts_force'):
                 print('[web] templates tried first: ' + ', '.join(f'{b} {s}' for b, s in sorted(cfg_in['ts_force'].items())),
                       flush=True)
-            print('[web] templates: best survey per band (Pan-STARRS → Legacy Survey → SDSS → SkyMapper; u: SDSS → SkyMapper)',
+            print('[web] templates: best survey per band (Legacy Survey → Pan-STARRS → SDSS → SkyMapper; u: SDSS → SkyMapper)',
                   flush=True)
             dl = 'panstarrs'                               # AutoPhOT 的下載迴圈呼叫的就是換掉的那個函式
         if dl in ('legacy', 'legacy_dr11'):                # 網頁的 Legacy DR10 / DR11 → AutoPhOT 的 legacy + legacy_layer

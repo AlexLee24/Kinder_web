@@ -146,6 +146,8 @@ button.pl-tag.is-partial { opacity: 0.85; border-style: dashed; }
 .pl-tree .pl-d2 { padding-left: 32px; }
 .pl-tree .pl-d3 { padding-left: 48px; }
 .pl-tree .pl-d1::before, .pl-tree .pl-d2::before, .pl-tree .pl-d3::before { content: "└"; margin-right: -4px; color: var(--kw-text-faint); }
+.pl-tree .pl-tree-dl { margin-left: auto; flex: none; padding: 2px 8px; border-radius: 6px; font-family: var(--kw-font-sans); font-size: max(0.74rem, 11px); color: var(--kw-accent); text-decoration: none; }
+.pl-tree .pl-tree-dl:hover, .pl-tree .pl-tree-dl:focus-visible { background: color-mix(in srgb, var(--kw-accent) 14%, transparent); }
 
 .pl-progress, .pl-upload-state { display: grid; gap: 6px; margin: 4px 0 10px; }
 .pl-progress .pl-bar, .pl-upload-state .pl-bar { height: 6px; border-radius: 3px; }

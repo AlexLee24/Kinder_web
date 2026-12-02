@@ -2043,3 +2043,9 @@ def save_telescope(text, user=''):
     os.replace(tmp, local)
     logger.info('pipeline: %s saved telescope.yml (%d telescopes)', user or '?', len(data))
     return {'changed': True}
+
+
+def template_files(tid):
+    """{band: path} of the templates a run uses (active ones), for downloading them."""
+    d = images_dir(tid)
+    return {t['band']: d / t['name'] for t in _templates(d) if t['active'] and t['band']}

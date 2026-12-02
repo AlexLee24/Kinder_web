@@ -399,6 +399,40 @@ def pipeline_results_public_export(token):
     return _no_store(resp)
 
 
+@private_area_bp.route('/pipeline/autophot/<tid>/template/<band>')
+def pipeline_template(tid, band):
+    """One filter's template FITS, as an attachment."""
+    guard = _page_guard()
+    if guard:
+        return guard
+    _visible(tid)
+    p = ap.template_files(tid).get(band)
+    if not p or not p.is_file():
+        abort(404)
+    return send_file(p, as_attachment=True, download_name=f'{tid}_{p.name}', mimetype='application/fits', max_age=0)
+
+
+@private_area_bp.route('/pipeline/autophot/<tid>/templates.zip')
+def pipeline_templates_zip(tid):
+    """Every filter's template in one zip (<band>_template/<file>)."""
+    import io
+    import zipfile
+    guard = _page_guard()
+    if guard:
+        return guard
+    _visible(tid)
+    files = ap.template_files(tid)
+    if not files:
+        abort(404)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+        for band, p in sorted(files.items()):
+            if p.is_file():
+                z.write(p, f'{band}_template/{p.name}')
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name=f'{tid}_templates.zip', mimetype='application/zip', max_age=0)
+
+
 @private_area_bp.route('/pipeline/autophot/<tid>/file/<path:rel>')
 def pipeline_file(tid, rel):
     """A file AutoPhOT wrote: figures and PDFs inline, text as text/plain, ?download=1 as an attachment."""
