@@ -119,6 +119,7 @@ def _build(ra, dec, live):
         'legacy_dr11': _item(*dr11),
         'legacy': _item(*dr10),
         'sdss': _item(*sdss),
+        'skymapper': _item(*sm),
     }
     return {'ra': ra, 'dec': dec, 'catalogs': catalogs, 'templates': templates, 'time': time.time()}
 

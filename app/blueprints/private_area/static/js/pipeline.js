@@ -470,7 +470,7 @@
 
     // ── Coverage: which calibration catalogs / template surveys have data at RA, Dec ──
     const COV_PREFER = { catalog: ['pan_starrs', 'sdss', 'legacy', 'skymapper', 'refcat', 'gaia'],
-                         ts_download: ['panstarrs', 'legacy_dr11', 'legacy', 'sdss'] };
+                         ts_download: ['panstarrs', 'legacy_dr11', 'legacy', 'sdss', 'skymapper'] };
     function wireCoverage(form) {
         const f = form.elements;
         const parts = [['catalog', 'catalogs'], ['ts_download', 'templates']]

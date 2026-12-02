@@ -41,9 +41,9 @@ RUNNER = REPO / 'scripts' / 'pipeline' / 'autophot_web_run.py'
 TELESCOPE_YML = Path(__file__).resolve().parent / 'telescope.yml'
 TELESCOPE_HISTORY_KEEP = 30
 
-TS_DOWNLOAD = ['auto', 'panstarrs', 'legacy_dr11', 'legacy', 'sdss']   # surveys AutoPhOT can download templates from
+TS_DOWNLOAD = ['auto', 'panstarrs', 'legacy_dr11', 'legacy', 'sdss', 'skymapper']   # surveys AutoPhOT can download templates from
 TS_DOWNLOAD_LABELS = {'auto': 'Best per band', 'panstarrs': 'Pan-STARRS', 'legacy_dr11': 'Legacy Survey DR11', 'legacy': 'Legacy Survey DR10',
-                      'sdss': 'SDSS'}                     # legacy_dr11 = AutoPhOT's legacy with legacy_layer ls-dr11
+                      'sdss': 'SDSS', 'skymapper': 'SkyMapper'}                     # legacy_dr11 = AutoPhOT's legacy with legacy_layer ls-dr11
 TS_ALIGN = ['spalipy', 'swarp', 'reproject', 'astroalign', 'tweakwcs', 'chi2_shift']
 TS_FORCECONV = ['REF', 'SCI', 'AUTO']
 DEFAULT_CATALOG = 'sdss'          # AutoPhOT has no default catalog (null fails)
