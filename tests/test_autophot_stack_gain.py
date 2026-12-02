@@ -149,3 +149,10 @@ def test_a_stack_not_in_target_json_is_moved_away(runner, tmp_path, monkeypatch)
     runner.make_stacks(cfg, str(tmp_path))
     assert sorted(os.listdir(top)) == ['s0.fits']
     assert os.listdir(tmp_path / '.removed' / 'stacks')
+
+
+def test_a_hand_made_workspace_gets_gaia_for_bands_its_catalogue_lacks(runner, tmp_path):
+    (tmp_path / 'Calibrated_X_D2026-12-02T151508_T151508_up_Astrodon_2018_SLT.fits').write_bytes(b'')
+    (tmp_path / 'Calibrated_X_D2026-12-02T151508_T151508_gp_Astrodon_2018_SLT.fits').write_bytes(b'')
+    assert runner.missing_bands('skymapper', str(tmp_path)) == {'u': 'gaia'}
+    assert runner.missing_bands('sdss', str(tmp_path)) == {}
