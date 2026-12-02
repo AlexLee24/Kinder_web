@@ -131,3 +131,21 @@ def test_a_stack_made_before_the_gain_fix_is_rebuilt(runner, tmp_path, monkeypat
     calls.clear()
     runner.make_stacks(cfg, str(tmp_path))
     assert calls == []                                        # current: up to date
+
+
+def test_a_stack_not_in_target_json_is_moved_away(runner, tmp_path, monkeypatch):
+    """A stack left by a run stopped before it wrote target.json would otherwise be measured as an image."""
+    import sys
+    import types
+    top = tmp_path / 'images'
+    top.mkdir()
+    (tmp_path / 'wdir').mkdir()
+    frame(top / 's0.fits', 0, GAIN='0.95 [electrons/ADU]', BUNIT='adu')
+    frame(top / 'stack_gpAstrodon2018_20261129_113037.fits', 9, GAIN='0.95 [electrons/ADU]')
+    cfg = {'fits_dir': str(top), 'wdir': str(tmp_path / 'wdir'), 'top_only': True, 'stack_size': {'*': 1}}
+    (tmp_path / 'target.json').write_text(json.dumps(cfg))
+    monkeypatch.setitem(sys.modules, 'autophot_stack',
+                        types.SimpleNamespace(stack=lambda o: None, StackError=RuntimeError, STACK_GAIN_VERSION=2))
+    runner.make_stacks(cfg, str(tmp_path))
+    assert sorted(os.listdir(top)) == ['s0.fits']
+    assert os.listdir(tmp_path / '.removed' / 'stacks')

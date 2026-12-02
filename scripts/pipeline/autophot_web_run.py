@@ -164,7 +164,9 @@ def make_stacks(cfg_in, tdir):
             sys.exit(f'Stacking {filt} {night} failed: {e}')
         new[name] = {'members': members, **opts, 'mtime': mtime, 'time': time.time(), 'filter': filt, 'night': night,
                      'align_used': r['align'], 'rms': r['rms'], 'rms_single': r['rms_single']}
-    for name in set(old) - set(new):                    # 組沒了（影像被移除）：舊疊圖移走
+    # 組沒了（影像被移除）或沒記在 target.json 的舊疊圖（例如上一輪中途被停掉）：都移走，免得被當成影像量
+    on_disk = {n for n in os.listdir(top) if n.startswith('stack_') and n.lower().endswith(('.fits', '.fit'))}
+    for name in (set(old) | on_disk) - set(new):
         p = os.path.join(top, name)
         if os.path.isfile(p):
             dest = os.path.join(tdir, '.removed', 'stacks', time.strftime('%Y%m%d-%H%M%S_') + name)

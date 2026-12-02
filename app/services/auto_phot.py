@@ -105,9 +105,8 @@ def ts_check(row):
     return True, ''
 
 
-TS_SIZE_ARCMIN = 20.0           # template side: each frame is cropped to the box it covers, so this sets how many stars
-                                # the kernel is fitted on (10′ left AT2026afqt ~10 stars and 8% of its 60 s frames off by
-                                # 57–61% in flux scale, 2026-11-30); the Legacy Survey cutout tops out at 13′
+TS_SIZE_ARCMIN = 10.0           # template side: 20′ was tried (2026-12-02) and the kernel fit failed far more often
+                                # (AT2026afqt 2026-11-30 single frames: 33/317 TS vs 292/317 at 10′)
 TS_MIN_BOX = 3.0                # arcmin: a smaller box around the target holds too few stars to align a template
 TEMPLATE_LABEL = {'panstarrs': 'Pan-STARRS', 'legacy': 'Legacy Survey', 'sdss': 'SDSS', 'skymapper': 'SkyMapper'}
 BOX_RE = re.compile(r'measuring a ([0-9.]+)′ box around the target')
