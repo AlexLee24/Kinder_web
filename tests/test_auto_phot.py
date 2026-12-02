@@ -585,6 +585,7 @@ def test_plan_stack_size_reads_repeat_and_counts(monkeypatch):
         def __enter__(self): return self
         def __exit__(self, *a): return False
         def cursor(self): return self.c
+        def commit(self): pass
 
     import app.db as dbm
 
@@ -597,10 +598,15 @@ def test_plan_stack_size_reads_repeat_and_counts(monkeypatch):
     assert a.plan_stack_size(n, 'AT2026afqt', 'SLT') == {'g': 1, '*': 1}
     use([('AT2026afqt', 99, ['gp'], [48763])])
     assert a.plan_stack_size(n, 'AT2026afqt', 'SLT')['g'] == 1
-    use([('AT2026x', 3, [], [])], [('AT2026x', 3, ['up', 'rp'], [2, 1])])        # auto exposure trigger: the target's plan
+    use([('AT2026x', 3, [], [])], [('AT2026x', 3, ['up', 'rp'], [2, 1], None)])        # auto exposure trigger: the target's plan
     assert a.plan_stack_size(n, 'AT2026x', 'SLT') == {'u': 2, 'r': 1, '*': 1}
     use([])
     assert a.plan_stack_size(n, 'nobody', 'SLT') == {'*': 0}
+    # the target form's Stack column: g in fives over a repeat that would give one frame per point; z over the night
+    use([('AT2026afqt', 99, ['gp', 'zp'], [1, 1])], [('AT2026afqt', 99, ['gp'], [1], {'g': 5, 'z': 0})])
+    assert a.plan_stack_size(n, 'AT2026afqt', 'SLT') == {'g': 5, 'z': 0, '*': 1}
+    use([], [('AT2026y', 0, ['gp'], [3], {'g': 3})])             # no repeat: the night, but g in threes
+    assert a.plan_stack_size(n, 'AT2026y', 'SLT') == {'*': 0, 'g': 3}
 
 def test_a_point_opens_its_frame_template_and_difference(tmp_path, monkeypatch):
     """A w/o TS point is looked up in the TS run it failed in (ts_ws), so its dialog shows that subtraction."""
@@ -665,6 +671,22 @@ def test_a_failed_fit_or_an_odd_zero_point_is_not_a_measurement():
     assert not out[0].get('bad')
     assert len(svc.import_points(out, 'SLT')) == 4
 
+
+def test_a_failed_ts_frame_is_stacked_with_its_neighbours(tmp_path):
+    f = lambda hhmmss, b='gp': tmp_path / f'Calibrated_AT2026afqt_D2026-11-30T{hhmmss}_T{hhmmss}_{b}_Astrodon_2018_SLT_Andor-DZ936_bin1_gain0.95_60sec_MJD61374.fits'
+    frames = [f('140100'), f('140200'), f('140300'), f('150000'), f('140230', 'zp')]
+    from app.services.pipeline import autophot as ap
+    bad = [{'filter': 'gp', 'image': ap._ap_base(f('140200').name), 'ts': False},
+           {'filter': 'gp', 'image': ap._ap_base(f('150000').name), 'ts': False}]     # 57 min from the last: alone
+    groups, owner = svc.rescue_groups(bad, frames, lambda p: [p['image']])
+    assert list(groups) == ['r00'] and owner['r00'] is bad[0]
+    assert [n.split('_T')[1][:6] for n in groups['r00']] == ['140100', '140200', '140300']
+
+
+def test_rescue_is_kept_in_phot_stack(client):
+    from app.blueprints.private_area.targets import phot_stack
+    assert phot_stack({'phot_stack': {'g': '5', 'rescue': True, 'x': 999}}) == {'rescue': True, 'g': 5}
+    assert phot_stack({'phot_stack': {}}) is None
 
 def test_auto_runs_download_a_wide_template(tmp_path, monkeypatch):
     import app.services.pipeline.autophot as ap

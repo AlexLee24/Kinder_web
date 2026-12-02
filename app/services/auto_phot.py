@@ -49,6 +49,7 @@ MAX_DEFAULT_ANSWERS = 5         # AutoPhOT asking (unknown telescope / filter): 
 # A subtraction is used only if AutoPhOT's own checks pass (columns of LightCurve_Output.csv)
 TS_MAX_FSCALE_DISC_PCT = 20.0   # kernel flux scale vs the stars' photometric scale (flux_scale_discrep_pct)
 TS_MAX_ARTIFACTS = 10           # dipole / residual regions masked in the difference (subtraction_artifact_regions)
+RESCUE_SUFFIX = '_rescueTS'     # frames whose subtraction failed, each stacked with the frames just before and after
 NO_TS_SUFFIX = '_noTS'          # the workspace of the fallback run
 ALT_SUFFIX = '_altTS'           # the same night subtracted with the other survey's templates
 RELAX_SUFFIX = '_relaxTS'       # bands AutoPhOT could not align, tried again with its verification gates off
@@ -353,23 +354,42 @@ def plan_stack_size(night, target, telescope):
     {band: the frames planned per repeat in that filter} (each repeat its own point); without one, {'*': 0} (each
     filter's frames of the night stacked into one point). The plan is the trigger logged for that night (obs.logs),
     else the target's own filters and repeat (obs.targets); nothing found → no repeat."""
-    rows = []
+    rows, chosen = [], {}
     try:
         from app.db import get_db_connection
+        from app.db.obs import _ensure_auto_exposure_column
+        _ensure_auto_exposure_column()                  # obs.targets.phot_stack exists before it is read
         with get_db_connection() as conn:
             cur = conn.cursor()
             cur.execute('SELECT name, repeat, trigger_filter, trigger_count FROM obs.logs WHERE date = %s AND telescope = %s',
                         (night.isoformat(), telescope))
             rows = [(r[1], list(zip(r[2] or [], r[3] or []))) for r in cur.fetchall() if _norm_name(r[0]) == _norm_name(target)]
-            if not rows or not rows[0][1]:
-                cur.execute('SELECT name, repeat, plan_filter, plan_count FROM obs.targets WHERE telescope = %s', (telescope,))
-                for name, rep, pf, pc in cur.fetchall():
-                    if _norm_name(name) == _norm_name(target):
+            cur.execute('SELECT name, repeat, plan_filter, plan_count, phot_stack FROM obs.targets WHERE telescope = %s',
+                        (telescope,))
+            for name, rep, pf, pc, ps in cur.fetchall():
+                if _norm_name(name) == _norm_name(target):
+                    chosen = ps if isinstance(ps, dict) else {}
+                    if not rows or not rows[0][1]:
                         rows = [(rep if not rows else rows[0][0], list(zip(pf or [], pc or [])))]
-                        break
+                    break
     except Exception:
         logger.exception('auto_phot: the plan of %s %s %s', night, target, telescope)
     repeat, plan = rows[0] if rows else (0, [])
+    sizes = _plan_sizes(night, target, telescope, repeat, plan)
+    # the target's own choice (Daily Trigger › target › Exposures › Stack): frames per point in that band, 0 = the night
+    for b, n in chosen.items():
+        if b == 'rescue':
+            continue
+        try:
+            n = int(n)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= n <= PLAN_MAX_FRAMES:
+            sizes[str(b)[:1].lower()] = n
+    return sizes
+
+
+def _plan_sizes(night, target, telescope, repeat, plan):
     if not repeat or int(repeat or 0) <= 0:
         return {'*': 0}
     sizes = {}
@@ -383,6 +403,116 @@ def plan_stack_size(night, target, telescope):
             sizes[m.group(1).lower()] = k
     sizes.setdefault('*', 1)
     return sizes
+
+
+def rescue(night, target, telescope, ra, dec, catalog, bands, template, frames, phot, tid, progress=None, stop=None):
+    """phot with each failed TS point replaced by the TS point of its frames stacked with their neighbours
+    (workspace _rescueTS), where that stack passes the check; the others stay failed for the no-TS fallback."""
+    from app.db import auto_phot as db
+    from app.services.pipeline import autophot as ap
+    bad = [p for p in phot if not p.get('ts')]
+    groups, owner = rescue_groups(bad, frames, lambda p: point_members(p.get('ws') or tid, p['image']))
+    if not groups:
+        logger.info('auto_phot: %s %s %s: TS failed in %d points, none with a frame next to it', night, target, telescope, len(bad))
+        return phot
+    logger.info('auto_phot: %s %s %s: stacking %d failed TS points with their neighbours', night, target, telescope, len(groups))
+    rtid = ensure_workspace(night, target, telescope, ra, dec, catalog, stack=True, bands=bands, template=template,
+                            groups=groups, suffix=RESCUE_SUFFIX)
+    need = {n for v in groups.values() for n in v}
+    ap.add_files(rtid, [str(f) for f in frames if ap._upload_name(Path(f).name) in need], origin='auto')
+    db.upsert(night, target, telescope, status='running', workspace=rtid)
+    job = _run_and_wait(rtid, progress=progress, stop=stop)
+    if job.get('status') != 'done':
+        return phot
+    chosen = template_choices(rtid)
+    fixed = {}
+    for q in _points(rtid):
+        tag = str(q.get('image') or '').rsplit('_', 1)[-1]
+        p = owner.get(tag)
+        if p is None or not q.get('ts'):
+            continue
+        fixed[id(p)] = {**q, 'template': chosen.get(q.get('filter')), 'rescued': len(groups[tag]),
+                        'ts_note': f"stacked with the frames around it ({len(groups[tag])} frames)"}
+    logger.info('auto_phot: %s %s %s: %d of %d failed TS points rescued by stacking', night, target, telescope,
+                len(fixed), len(bad))
+    return [fixed.get(id(p), p) for p in phot]
+
+
+def rescue_wanted(target, telescope):
+    """The target's "Stack with the frames around it when TS fails" (obs.targets.phot_stack['rescue'])."""
+    try:
+        from app.db import get_db_connection
+        with get_db_connection() as conn:
+            cur = conn.cursor()
+            cur.execute('SELECT name, phot_stack FROM obs.targets WHERE telescope = %s', (telescope,))
+            for name, ps in cur.fetchall():
+                if _norm_name(name) == _norm_name(target):
+                    return bool(isinstance(ps, dict) and ps.get('rescue'))
+    except Exception:
+        logger.exception('auto_phot: rescue setting of %s %s', target, telescope)
+    return False
+
+
+FRAME_TIME_RE = re.compile(r'_D(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})(\d{2})')
+
+
+def _frame_time(path):
+    m = FRAME_TIME_RE.search(Path(path).name)
+    return f'{m.group(1)}T{m.group(2)}:{m.group(3)}:{m.group(4)}' if m else ''
+
+
+def point_members(tid, image):
+    """The frame file names a point was measured on: a stack's members (target.json stacks), else the image itself."""
+    from app.services.pipeline import autophot as ap
+    try:
+        stacks = (ap._read_json(ap.tdir(tid) / 'target.json') or {}).get('stacks') or {}
+    except Exception:
+        stacks = {}
+    for name, v in stacks.items():
+        if ap._ap_base(name) == image:
+            return [Path(m).name for m in v.get('members') or []]
+    return [image]
+
+
+def rescue_groups(bad, frames, members_of, gap_min=STACK_VISIT_GAP_MIN):
+    """{tag: [frame names]}, {tag: point}: each failed point's frames with the frame just before and just after in the
+    same band (within gap_min of them), tag rNN. A point with no neighbour gets no group."""
+    from datetime import datetime as _dt
+    from app.services.pipeline import autophot as ap
+    by_band = {}
+    for f in frames:
+        t = _frame_time(f)
+        if t:
+            by_band.setdefault(_band(f)[:1], []).append((t, ap._upload_name(Path(f).name)))
+    for v in by_band.values():
+        v.sort()
+    groups, owner = {}, {}
+    for i, p in enumerate(bad):
+        own = set(members_of(p))
+        seq = by_band.get(band_letter(p.get('filter')), [])
+        names = [n for _, n in seq]
+        base = {ap._ap_base(n): n for n in names}
+        idx = sorted(names.index(base.get(m, m)) for m in own if base.get(m, m) in names)
+        if not idx:
+            continue
+        add = []
+        for j in (idx[0] - 1, idx[-1] + 1):
+            if 0 <= j < len(seq):
+                ref = seq[idx[0]][0] if j < idx[0] else seq[idx[-1]][0]
+                gap = abs((_dt.fromisoformat(seq[j][0]) - _dt.fromisoformat(ref)).total_seconds()) / 60
+                if gap <= gap_min:
+                    add.append(seq[j][1])
+        if not add:
+            continue
+        tag = f'r{i:02d}'
+        groups[tag] = sorted({names[k] for k in idx} | set(add))
+        owner[tag] = p
+    return groups, owner
+
+
+def band_letter(f):
+    m = re.match(r'\s*([A-Za-z])', str(f or ''))
+    return m.group(1).lower() if m else ''
 
 
 def stack_sizes(night, target, telescope):
@@ -406,12 +536,12 @@ def _suffix(template, force=None, relax=False):
 
 
 def ensure_workspace(night, target, telescope, ra, dec, catalog, stack=True, bands=None, template=None, force=None,
-                     relax=False):
+                     relax=False, groups=None, suffix=None):
     """The workspace of one run: with template subtraction from `template`, or without (template=None, the _noTS one
     when it is the fallback of a TS run). force {band: survey}: the _altTS run, those bands tried with that survey.
     relax: the _relaxTS run (AutoPhOT's alignment-verification gates off). stack: frames stacked by STACK_SIZE."""
     from app.services.pipeline import autophot as ap
-    tid = workspace_name(night, target, telescope, _suffix(template, force, relax))
+    tid = workspace_name(night, target, telescope, suffix if suffix is not None else _suffix(template, force, relax))
     if not (ap.runs_root() / tid / 'target.json').is_file():
         ap.create_workspace({'name': tid}, user=AUTO_USER, user_name=AUTO_NAME)
     ts = ({'subtraction': True, 'sub_method': 'sfft', 'ts_download': template, 'ts_size': TS_SIZE_ARCMIN} if template
@@ -423,6 +553,7 @@ def ensure_workspace(night, target, telescope, ra, dec, catalog, stack=True, ban
     cfg['catalog_bands'] = dict(bands or {})      # per band, where the main catalog has none (the runner maps them)
     cfg['ts_force'] = dict(force or {})
     cfg['stack_size'] = stack_sizes(night, target, telescope) if stack else None
+    cfg['stack_groups'] = dict(groups or {}) or None
     cfg['stack_visit_gap_min'] = STACK_VISIT_GAP_MIN
     ov = {k: v for k, v in (cfg.get('overrides') or {}).items() if k not in RELAX_OVERRIDES}
     if relax:
@@ -1120,6 +1251,12 @@ def run_target(night, target, telescope, frames, stop=None, stack_only=False):
                 for p in phot:
                     if not p.get('ts') and p.get('filter') in unaligned:
                         p['ts_note'] = relaxed_note(p, rel_by)
+            # frames whose subtraction failed, each stacked with the frames just before and after (the target's option)
+            if template and phot and any(not p.get('ts') for p in phot) and rescue_wanted(target, telescope):
+                if stop():
+                    raise Stopped()
+                phot = rescue(night, target, telescope, ra, dec, catalog, bands, template, frames, phot, tid,
+                              progress, stop)
             # a subtraction that failed its check (or a TS run that gave nothing): measure without TS and use that
             bad = [p for p in phot if not p.get('ts')]
             if template and (bad or not phot):
