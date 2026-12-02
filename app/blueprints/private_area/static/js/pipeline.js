@@ -945,8 +945,11 @@
             tree.replaceChildren(...[
                 el('li', { class: 'is-dir' }, el('b', { text: tid + '/' })),
                 el('li', { class: 'is-dir pl-d1' }, el('b', { text: 'images/' }), el('small', { text: plural(d.n, 'frame') })),
-                Object.keys(byBand).length ? el('li', { class: 'is-dir pl-d2' }, el('b', { text: 'templates/' })) : null,
-                Object.keys(byBand).sort().map(b => el('li', { class: 'pl-d3' }, el('b', { text: b + '_template/' }), el('small', { text: byBand[b] }))),
+                Object.keys(byBand).length ? el('li', { class: 'is-dir pl-d2' }, el('b', { text: 'templates/' }),
+                    el('a', { class: 'pl-tree-dl', href: '/pipeline/autophot/' + encodeURIComponent(tid) + '/templates.zip', download: '', text: 'Download all' })) : null,
+                Object.keys(byBand).sort().map(b => el('li', { class: 'pl-d3' }, el('b', { text: b + '_template/' }), el('small', { text: byBand[b] }),
+                    el('a', { class: 'pl-tree-dl', href: '/pipeline/autophot/' + encodeURIComponent(tid) + '/template/' + encodeURIComponent(b), download: '',
+                              'aria-label': 'Download the ' + b + ' template', text: 'Download' }))),
                 el('li', { class: 'is-dir pl-d1' + (page.dataset.results ? '' : ' is-later') }, el('b', { text: 'images_REDUCED/' }), el('small', { text: page.dataset.results ? 'AutoPhOT output' : 'after the first run' })),
                 nLegacy ? el('li', { class: 'is-dir pl-d1' }, el('b', { text: 'legacy/' }), el('small', { text: plural(nLegacy, 'earlier run') })) : null,
             ].flat().filter(Boolean));

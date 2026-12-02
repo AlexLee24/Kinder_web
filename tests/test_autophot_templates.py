@@ -23,6 +23,20 @@ def kt():
     return mod
 
 
+@pytest.fixture(autouse=True)
+def _ps1_first_order(kt, monkeypatch):
+    """The mechanism tests below were written with Pan-STARRS tried first; production tries Legacy first."""
+    monkeypatch.setattr(kt, 'SURVEYS', {**kt.SURVEYS, **{b: ('panstarrs', 'legacy', 'sdss', 'skymapper') for b in 'griz'}})
+
+
+def test_legacy_is_tried_before_pan_starrs():
+    import importlib.util as u
+    spec = u.spec_from_file_location('kt_order', os.path.join(os.path.dirname(__file__), '..', 'scripts', 'pipeline', 'autophot_templates.py'))
+    m = u.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert all(m.SURVEYS[b][:2] == ('legacy', 'panstarrs') for b in 'griz')
+
+
 def cutout(path, side_arcmin=10.0, data_rows=None, scale=1.0):
     """A cutout centred on the target, scale arcsec/px; only `data_rows` (from the bottom) hold data."""
     n = int(round(side_arcmin * 60 / scale))

@@ -26,10 +26,10 @@ from pathlib import Path
 
 SURVEYS = {
     'u': ('sdss', 'skymapper'),
-    'g': ('panstarrs', 'legacy', 'sdss', 'skymapper'),
-    'r': ('panstarrs', 'legacy', 'sdss', 'skymapper'),
-    'i': ('panstarrs', 'legacy', 'sdss', 'skymapper'),
-    'z': ('panstarrs', 'legacy', 'sdss', 'skymapper'),
+    'g': ('legacy', 'panstarrs', 'sdss', 'skymapper'),
+    'r': ('legacy', 'panstarrs', 'sdss', 'skymapper'),
+    'i': ('legacy', 'panstarrs', 'sdss', 'skymapper'),
+    'z': ('legacy', 'panstarrs', 'sdss', 'skymapper'),
 }
 OTHER_BANDS = ('panstarrs',)            # y, w …
 GOOD_FRACTION = 0.8                     # 目標周圍有資料的方框 ≥ 要的大小 × 0.8 就算夠
