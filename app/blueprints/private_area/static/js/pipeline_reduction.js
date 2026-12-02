@@ -259,6 +259,20 @@
     const msg = $('rdMsg');
     const logBox = $('rdLog');
     let offset = 0, timer = null, last = null, seeded = false;
+    // add frames to this batch (not while it runs); the page reloads to list them
+    dropZone($('rdAdd'), async files => {
+        const out = $('rdAddMsg');
+        const list = files.filter(f => FITS_RE.test(f.name) && !f.name.startsWith('.'));
+        if (!list.length) { out.textContent = 'No .fits / .fit / .fts files.'; return; }
+        const failed = [];
+        for (let k = 0; k < list.length; k++) {
+            out.textContent = 'Uploading ' + (k + 1) + ' of ' + list.length + ' · ' + list[k].name;
+            try { await uploadFile(base, list[k], () => {}); }
+            catch (err) { failed.push(list[k].name + ': ' + err.message); }
+        }
+        if (failed.length) { out.textContent = plural(failed.length, 'frame') + ' not added: ' + failed[0]; if (failed.length === list.length) return; }
+        setTimeout(() => location.reload(), failed.length ? 2500 : 0);
+    });
     const ticked = new Set();
 
     const STEP_ICON = { done: '<svg class="kw-ic-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>', failed: '<svg class="kw-ic-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>', skipped: '–', running: '', pending: '' };
@@ -273,9 +287,12 @@
 
     function renderSteps(p, status) {
         const steps = p.steps || [];
-        $('rdSteps').replaceChildren(...(steps.length ? steps : [{ label: 'Not reduced yet', status: 'pending' }]).map(s => {
+        $('rdSteps').replaceChildren(...(steps.length ? steps : [{ label: 'Not reduced yet', status: 'pending' }]).map(s0 => {
+            let s = s0;
             const t = s.started && s.ended ? secs(s.ended - s.started) : s.started && s.status === 'running' ? secs(Date.now() / 1000 - s.started) : '';
-            const st = status !== 'running' && s.status === 'running' ? 'failed' : s.status;
+            let st = status !== 'running' && s.status === 'running' ? 'failed' : s.status;
+            // batches reduced before masters were shown as used: the server's pipeline master counts as done
+            if (st === 'skipped' && /pipeline masters are used/.test(s.note || '')) { st = 'done'; s = { ...s, note: 'Server pipeline master (no frames uploaded)' }; }
             return el('li', { class: 'rd-step is-' + st },
                 (() => { const d = el('span', { class: 'rd-step-dot', 'aria-hidden': 'true' }); d.innerHTML = STEP_ICON[st] || ''; return d; })(),
                 el('span', { class: 'rd-step-label', text: s.label }),
@@ -328,6 +345,7 @@
         $('rdRun').textContent = status ? 'Reduce again' : 'Reduce';
         $('rdStop').hidden = !running;
         $('rdDelete').hidden = running;
+        $('rdAddBox').hidden = running;
         renderSteps(d.progress || {}, status);
         if (!running || (d.results || []).length !== (last && last.results ? last.results.length : -1)) renderResults(d.results || [], d.progress || {});
         if (d.summary) { $('rdExpires').dataset.left = d.summary.expires; stamp(page); }

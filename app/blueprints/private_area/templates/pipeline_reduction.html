@@ -5,6 +5,7 @@
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline.css') }}">{% endblock %}
 
 {% block content %}
+    {% from '_pipeline_form.html' import pl_drop with context %}
     {% macro size(n) %}{% if n >= 1073741824 %}{{ '%.1f'|format(n / 1073741824) }} GB{% elif n >= 1048576 %}{{ '%.1f'|format(n / 1048576) }} MB{% elif n >= 1024 %}{{ '%.0f'|format(n / 1024) }} kB{% else %}{{ n }} B{% endif %}{% endmacro %}
 
     <div class="kw-page pl-page rd-page" id="rdBatch" data-bid="{{ batch.id }}">
@@ -71,6 +72,10 @@
                         {% endfor %}
                         </tbody>
                     </table></div>
+                    <div class="rd-add" id="rdAddBox">
+                        {{ pl_drop('rdAdd', 'Add frames', hint='Science, bias, dark or flat · .fits .fit .fts · then Reduce again', folder=False) }}
+                        <p class="pl-hint" id="rdAddMsg" role="status" aria-live="polite"></p>
+                    </div>
                 </section>
                 <section class="kw-panel" aria-labelledby="rdLogT">
                     <div class="kw-panel-head"><h2 id="rdLogT">Log</h2></div>
