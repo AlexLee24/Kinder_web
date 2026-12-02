@@ -57,6 +57,25 @@ def _get(url, params=None, timeout=TIMEOUT):
     return r
 
 
+LEGACY_DEADLINE = 480        # s for one Legacy cutout in all (a slow server trickles a 20 MB cutout for minutes)
+
+
+def _get_within(url, params, deadline):
+    """The body of a GET that must finish within `deadline` seconds in all (requests' timeout is per read only)."""
+    import time
+
+    import requests
+    end = time.monotonic() + deadline
+    with requests.get(url, params=params, headers={'User-Agent': UA}, timeout=TIMEOUT, stream=True) as r:
+        r.raise_for_status()
+        buf = bytearray()
+        for chunk in r.iter_content(1 << 16):
+            buf += chunk
+            if time.monotonic() > end:
+                raise TimeoutError(f'not done after {deadline} s')
+        return bytes(buf)
+
+
 # ── how much of a template has data around the target ─────────────────────────
 
 def usable_side(path, ra, dec):
@@ -107,13 +126,17 @@ def fetch_legacy(ra, dec, size, dest, band):
     npix = min(LEGACY_MAX_PIX, int(round(size * 60 / LEGACY_PIXSCALE)))
     for layer in LEGACY_LAYERS:
         try:
-            r = _get('https://www.legacysurvey.org/viewer/fits-cutout',
-                     {'ra': f'{ra:.6f}', 'dec': f'{dec:.6f}', 'layer': layer, 'pixscale': LEGACY_PIXSCALE,
-                      'bands': band, 'size': npix})
-            with fits.open(io.BytesIO(r.content)) as hdul:
+            log(f'template {band}: downloading Legacy {layer} ({npix}×{npix} px; the server can take a few minutes)')
+            content = _get_within('https://www.legacysurvey.org/viewer/fits-cutout',
+                                  {'ra': f'{ra:.6f}', 'dec': f'{dec:.6f}', 'layer': layer, 'pixscale': LEGACY_PIXSCALE,
+                                   'bands': band, 'size': npix}, LEGACY_DEADLINE)
+            with fits.open(io.BytesIO(content)) as hdul:
                 hdu = next(h for h in hdul if h.data is not None)
                 data = np.asarray(hdu.data, dtype='float32')
                 head = hdu.header.copy()
+        except TimeoutError as e:
+            log(f'template {band}: Legacy {layer} too slow ({e}); trying the next survey')
+            return None
         except Exception as e:
             log(f'template {band}: Legacy {layer} cutout failed ({e})')
             continue
@@ -394,15 +417,34 @@ def pick(ra, dec, size, template_folder, band, fetch=None, autophot_fns=None, fo
             shutil.rmtree(t, ignore_errors=True)
 
 
-def install(templates_module, force=None):
+def install(templates_module, force=None, bands=None):
     """AutoPhOT 的下載迴圈（download_templates: panstarrs）每個波段呼叫 download_panstarrs_template：換成 pick()。
-    force：{波段: 巡天}，那些波段先試指定的巡天。"""
+    force：{波段: 巡天}，那些波段先試指定的巡天。
+    bands：這次要量的全部波段。第一次被呼叫時，所有波段同時開始下載（Legacy 一張 10′ 要好幾分鐘），
+    AutoPhOT 之後逐一問到的波段只等自己那份。"""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
     originals = {'panstarrs': templates_module.download_panstarrs_template,
                  'sdss': templates_module.download_sdss_template}
     force = dict(force or {})
+    bands = [str(b).strip() for b in (bands or []) if str(b).strip()]
+    futures, lock = {}, threading.Lock()
+    pool = ThreadPoolExecutor(max_workers=max(1, len(bands))) if len(bands) > 1 else None
+
+    def one(ra, dec, size, template_folder, band):
+        return pick(ra, dec, size, template_folder, band, autophot_fns=originals, force=force.get(band))
 
     def download(ra, dec, size, template_folder, band='r'):
-        return pick(ra, dec, size, template_folder, band, autophot_fns=originals, force=force.get(str(band).strip()))
+        band = str(band).strip()
+        if pool is None:
+            return one(ra, dec, size, template_folder, band)
+        with lock:
+            if not futures:
+                log(f'templates: downloading {" ".join(bands)} at the same time')
+                for b in bands:
+                    futures[b] = pool.submit(one, ra, dec, size, template_folder, b)
+            f = futures.get(band) or futures.setdefault(band, pool.submit(one, ra, dec, size, template_folder, band))
+        return f.result()
 
     templates_module.download_panstarrs_template = download
     return download

@@ -333,3 +333,26 @@ def test_template_png_draws(tmp_path):
     p = tmp_path / 't.fits'
     fits.PrimaryHDU(np.random.default_rng(1).normal(0, 1, (64, 64))).writeto(p)
     assert previews.template_png(p, None, px=200)[:4] == b'\x89PNG'
+
+
+def test_install_downloads_every_band_at_once(kt, tmp_path, monkeypatch):
+    import threading
+    import time
+    import types
+    seen, running, peak = [], [0], [0]
+    lock = threading.Lock()
+
+    def fake_pick(ra, dec, size, folder, band, **k):
+        with lock:
+            running[0] += 1
+            peak[0] = max(peak[0], running[0])
+        time.sleep(0.2)
+        with lock:
+            running[0] -= 1
+            seen.append(band)
+        return band
+    monkeypatch.setattr(kt, 'pick', fake_pick)
+    mod = types.SimpleNamespace(download_panstarrs_template=None, download_sdss_template=None)
+    dl = kt.install(mod, bands=['g', 'r', 'i', 'z'])
+    assert [dl(1, 2, 10, str(tmp_path), b) for b in 'griz'] == list('griz')
+    assert peak[0] == 4 and sorted(seen) == sorted('griz')
