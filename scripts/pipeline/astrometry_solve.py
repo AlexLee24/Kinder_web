@@ -104,7 +104,7 @@ def _run(solve_field, src, dest, tmp, h, how, children):
     if cfg:
         cmd += ['--config', cfg]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                            text=True, errors='replace', start_new_session=True)
+                            universal_newlines=True, errors='replace', start_new_session=True)
     children.add(proc.pid)
     killed = []
     timer = threading.Timer(cpu * 1.5 + 30, lambda: (killed.append(1), _killpg(proc.pid)))
