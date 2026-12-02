@@ -87,6 +87,26 @@ def group_frames(entries, sizes=None, gap_min=30.0):
     return out
 
 
+def missing_bands(main, fits_dir):
+    """A workspace set up by hand (no catalog_bands): {band: 'gaia'} for the bands its frames are in that the main
+    catalogue has no column for (SkyMapper and Pan-STARRS have no SDSS u: AT2026alof u, 2026-12-02, stopped with
+    "Missing columns: ['u', 'u_err']"). Gaia XP gives synthetic SDSS magnitudes all over the sky."""
+    import re
+    import yaml
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'vendor', 'autophot',
+                               'databases', 'catalog.yml')) as f:
+            have = set((yaml.safe_load(f) or {}).get(main) or {})
+        names = os.listdir(fits_dir) if fits_dir and os.path.isdir(fits_dir) else []
+    except (OSError, yaml.YAMLError):
+        return {}
+    bands = {m.group(1) for n in names for m in [re.search(r'_([ugriz])p?_', n)] if m}
+    out = {b: 'gaia' for b in sorted(bands) if b not in have}
+    if out:
+        print(f'[web] {main} has no {" ".join(out)}: calibrated with Gaia XP', flush=True)
+    return out
+
+
 def make_stacks(cfg_in, tdir):
     """疊圖打勾時，執行前先疊：同一濾鏡、同一晚（UT 往前推 12 小時的日期）、至少兩張的組各疊成 stack_<濾鏡>_<日期>.fits。
     設了 stack_size（{波段: 張數, '*': 張數}）時改成按時間分組（group_frames）：每個 visit 內每 N 張疊一張
@@ -475,6 +495,8 @@ def main():
     except Exception as e:
         print(f'[web] VizieR check skipped: {e}', flush=True)
     per_band = {str(b): str(c) for b, c in (cfg_in.get('catalog_bands') or {}).items() if b and c}
+    if not cfg_in.get('catalog_bands'):
+        per_band.update(missing_bands(config['catalog']['use_catalog'], config.get('fits_dir') or cfg_in.get('fits_dir')))
     gaia_bands = sorted(b for b, c in per_band.items() if c == 'gaia')
     if gaia_bands:
         # AutoPhOT stops the whole run when a catalogue query returns nothing: a Gaia archive that is down (DR4
