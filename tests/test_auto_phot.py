@@ -169,7 +169,7 @@ def test_unaligned_bands_are_tried_with_relaxed_alignment(tmp_path, fake, monkey
     monkeypatch.setattr(svc, 'no_ts_reason', lambda tid, b: 'AutoPhOT could not align the SkyMapper template' if b == 'u' else None)
     monkeypatch.setattr(svc, '_frame_pngs', lambda *a: [])
 
-    def ws(night, target, tel, ra, dec, cat, stack=True, bands=None, template=None, force=None, relax=False):
+    def ws(night, target, tel, ra, dec, cat, stack=True, bands=None, template=None, force=None, relax=False, **k):
         runs.append('relax' if relax else 'ts' if template else 'nots')
         return svc.workspace_name(night, target, tel, svc._suffix(template, force, relax))
     monkeypatch.setattr(svc, 'ensure_workspace', ws)
@@ -203,7 +203,7 @@ def test_a_relaxed_alignment_that_fails_the_flux_check_says_so(tmp_path, fake, m
     monkeypatch.setattr(svc, 'no_ts_reason', lambda tid, b: 'AutoPhOT could not align the Legacy Survey template')
     monkeypatch.setattr(svc, '_frame_pngs', lambda *a: [])
     monkeypatch.setattr(svc, 'ensure_workspace', lambda night, target, tel, ra, dec, cat, stack=True, bands=None, template=None,
-                        force=None, relax=False: svc.workspace_name(night, target, tel, svc._suffix(template, force, relax)))
+                        force=None, relax=False, **k: svc.workspace_name(night, target, tel, svc._suffix(template, force, relax)))
     import app.services.pipeline.autophot as ap
     monkeypatch.setattr(ap, 'add_files', lambda *a, **k: {})
     monkeypatch.setattr(svc, '_run_and_wait', lambda *a, **k: {'status': 'done'})
@@ -711,3 +711,61 @@ def test_stop_kills_every_run_of_the_night(fake, monkeypatch):
     monkeypatch.setattr(ap, 'stop', lambda tid: killed.append(tid))
     svc.request_stop(NIGHT, 'AT2026afqt', 'SLT')
     assert killed == [svc.workspace_name(NIGHT, 'AT2026afqt', 'SLT', svc.ALT_SUFFIX)]
+
+
+def test_probe_sample_spreads_over_the_night():
+    from app.services import auto_phot as svc
+    fr = [f'/x/Calibrated_T_D2026-11-30T1{i:02d}000_T1{i:02d}000_gp_A_SLT.fits' for i in range(30)]
+    fr += [f'/x/Calibrated_T_D2026-11-30T1{i:02d}000_T1{i:02d}000_rp_A_SLT.fits' for i in range(3)]
+    got = svc.probe_sample(fr, 8)
+    g = [f for f in got if '_gp_' in f]
+    assert len(g) == 8 and g[0] == sorted(fr[:30])[0] and g[-1] == sorted(fr[:30])[-1]
+    assert len([f for f in got if '_rp_' in f]) == 3
+
+
+def test_probe_score_and_settings():
+    from app.services import auto_phot as svc
+    a = [{'ts': True, 'fscale_disc': 5}, {'ts': False, 'fscale_disc': 60}]
+    b = [{'ts': True, 'fscale_disc': 3}, {'ts': True, 'fscale_disc': 4}]
+    assert svc.probe_score(b) > svc.probe_score(a)
+    assert svc.probe_score([]) == (0, -1e9)
+    st = svc.probe_settings(None)
+    assert [x['size'] for x in st] == list(svc.PROBE_SIZES) and not any(x['force'] for x in st)
+    st = svc.probe_settings({'g': 'legacy'})
+    assert st[-1] == {'size': svc.TS_SIZE_ARCMIN, 'force': {'g': 'panstarrs'}}
+
+
+def test_rescue_is_on_unless_turned_off(client):
+    from app.blueprints.private_area.targets import phot_stack
+    assert phot_stack({'phot_stack': {'rescue': False}}) == {'rescue': False}
+
+
+def test_the_night_runs_with_the_template_setting_that_did_best_on_the_sample(tmp_path, fake, monkeypatch):
+    _frame(tmp_path, 'AT2026afqt', '2026-11-16')
+    monkeypatch.setattr(svc, 'PROBE_MIN_FRAMES', 1)
+    monkeypatch.setattr(svc, 'position', lambda t, f: (None, 47.9, -2.03))
+    monkeypatch.setattr(svc, 'choose_catalog', lambda ra, dec: 'pan_starrs')
+    monkeypatch.setattr(svc, 'choose_template', lambda ra, dec: 'auto')
+    monkeypatch.setattr(svc, 'template_choices', lambda tid: {})
+    monkeypatch.setattr(svc, 'rescue_wanted', lambda t, tel: False)
+    monkeypatch.setattr(svc, '_frame_pngs', lambda *a: [])
+    runs = []
+
+    def ws(night, target, tel, ra, dec, cat, stack=True, bands=None, template=None, force=None, relax=False,
+           suffix=None, ts_size=None, **k):
+        suffix = suffix if suffix is not None else svc._suffix(template, force, relax)
+        runs.append((suffix, ts_size))
+        return svc.workspace_name(night, target, tel, suffix)
+    monkeypatch.setattr(svc, 'ensure_workspace', ws)
+    import app.services.pipeline.autophot as ap
+    monkeypatch.setattr(ap, 'add_files', lambda *a, **k: {})
+    monkeypatch.setattr(svc, '_run_and_wait', lambda *a, **k: {'status': 'done'})
+    pt = lambda ts, f: {'filter': 'g', 'mjd': 1, 'mag': 16.2, 'err': .1, 'lim': 19, 'snr': 20, 'det': True, 'veto': '',  # noqa: E731
+                        'image': 'img', 'ts': ts, 'ts_note': '', 'fscale_disc': f}
+    monkeypatch.setattr(svc, '_points', lambda tid: [pt(True, 3)] if tid.endswith('_probe3') or '_probe' not in tid
+                        else [pt(False, 60)])
+    svc.run_night(NIGHT, root=tmp_path)
+    assert runs[:3] == [('_probe1', 6.0), ('_probe2', 10.0), ('_probe3', 13.0)]
+    assert runs[3] == ('', 13.0)
+    row = fake.rows[(NIGHT, 'AT2026afqt', 'SLT')]
+    assert row['probe'][-1] == {'chosen': {'size': 13.0, 'force': {}}} and row['phot'][0]['ts']

@@ -52,6 +52,7 @@ TS_MAX_ARTIFACTS = 10           # dipole / residual regions masked in the differ
 RESCUE_SUFFIX = '_rescueTS'     # frames whose subtraction failed, each stacked with the frames just before and after
 NO_TS_SUFFIX = '_noTS'          # the workspace of the fallback run
 ALT_SUFFIX = '_altTS'           # the same night subtracted with the other survey's templates
+PROBE_SUFFIX = '_probe'          # + 1, 2…: the sample of frames each template setting is tried on first
 RELAX_SUFFIX = '_relaxTS'       # bands AutoPhOT could not align, tried again with its verification gates off
 # AutoPhOT settings of the _relaxTS run: accept an alignment it cannot fully verify (too few / clustered stars)
 RELAX_OVERRIDES = {
@@ -107,6 +108,12 @@ def ts_check(row):
 
 TS_SIZE_ARCMIN = 10.0           # template side: 20′ was tried (2026-12-02) and the kernel fit failed far more often
                                 # (AT2026afqt 2026-11-30 single frames: 33/317 TS vs 292/317 at 10′)
+# Before a night's TS runs, each template setting is tried on a sample of its frames and the run uses the best one
+# (most points passing the TS check, then the smallest kernel flux-scale offset). 2026-12-02: one size does not suit
+# every field (AT2026afqt: 292/317 at 10′, 33/317 at 20′).
+PROBE_SIZES = (6.0, 10.0, 13.0)  # arcmin; the Legacy Survey cutout tops out at 13′
+PROBE_FRAMES = 8                 # per band, spread over the night
+PROBE_MIN_FRAMES = 16            # fewer frames than this: no probe, the whole night costs about as much
 TS_MIN_BOX = 3.0                # arcmin: a smaller box around the target holds too few stars to align a template
 TEMPLATE_LABEL = {'panstarrs': 'Pan-STARRS', 'legacy': 'Legacy Survey', 'sdss': 'SDSS', 'skymapper': 'SkyMapper'}
 BOX_RE = re.compile(r'measuring a ([0-9.]+)′ box around the target')
@@ -404,7 +411,8 @@ def _plan_sizes(night, target, telescope, repeat, plan):
     return sizes
 
 
-def rescue(night, target, telescope, ra, dec, catalog, bands, template, frames, phot, tid, progress=None, stop=None):
+def rescue(night, target, telescope, ra, dec, catalog, bands, template, frames, phot, tid, progress=None, stop=None,
+           ts_size=None):
     """phot with each failed TS point replaced by the TS point of its frames stacked with their neighbours
     (workspace _rescueTS), where that stack passes the check; the others stay failed for the no-TS fallback."""
     from app.db import auto_phot as db
@@ -416,7 +424,7 @@ def rescue(night, target, telescope, ra, dec, catalog, bands, template, frames, 
         return phot
     logger.info('auto_phot: %s %s %s: stacking %d failed TS points with their neighbours', night, target, telescope, len(groups))
     rtid = ensure_workspace(night, target, telescope, ra, dec, catalog, stack=True, bands=bands, template=template,
-                            groups=groups, suffix=RESCUE_SUFFIX)
+                            groups=groups, suffix=RESCUE_SUFFIX, ts_size=ts_size)
     need = {n for v in groups.values() for n in v}
     ap.add_files(rtid, [str(f) for f in frames if ap._upload_name(Path(f).name) in need], origin='auto')
     db.upsert(night, target, telescope, status='running', workspace=rtid)
@@ -438,7 +446,8 @@ def rescue(night, target, telescope, ra, dec, catalog, bands, template, frames, 
 
 
 def rescue_wanted(target, telescope):
-    """The target's "Stack with the frames around it when TS fails" (obs.targets.phot_stack['rescue'])."""
+    """The target's "Stack with the frames around it when TS fails" (obs.targets.phot_stack['rescue']): on unless the
+    target turned it off."""
     try:
         from app.db import get_db_connection
         with get_db_connection() as conn:
@@ -446,10 +455,10 @@ def rescue_wanted(target, telescope):
             cur.execute('SELECT name, phot_stack FROM obs.targets WHERE telescope = %s', (telescope,))
             for name, ps in cur.fetchall():
                 if _norm_name(name) == _norm_name(target):
-                    return bool(isinstance(ps, dict) and ps.get('rescue'))
+                    return not (isinstance(ps, dict) and ps.get('rescue') is False)
     except Exception:
         logger.exception('auto_phot: rescue setting of %s %s', target, telescope)
-    return False
+    return True
 
 
 FRAME_TIME_RE = re.compile(r'_D(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})(\d{2})')
@@ -535,7 +544,7 @@ def _suffix(template, force=None, relax=False):
 
 
 def ensure_workspace(night, target, telescope, ra, dec, catalog, stack=True, bands=None, template=None, force=None,
-                     relax=False, groups=None, suffix=None):
+                     relax=False, groups=None, suffix=None, ts_size=None):
     """The workspace of one run: with template subtraction from `template`, or without (template=None, the _noTS one
     when it is the fallback of a TS run). force {band: survey}: the _altTS run, those bands tried with that survey.
     relax: the _relaxTS run (AutoPhOT's alignment-verification gates off). stack: frames stacked by STACK_SIZE."""
@@ -543,7 +552,7 @@ def ensure_workspace(night, target, telescope, ra, dec, catalog, stack=True, ban
     tid = workspace_name(night, target, telescope, suffix if suffix is not None else _suffix(template, force, relax))
     if not (ap.runs_root() / tid / 'target.json').is_file():
         ap.create_workspace({'name': tid}, user=AUTO_USER, user_name=AUTO_NAME)
-    ts = ({'subtraction': True, 'sub_method': 'sfft', 'ts_download': template, 'ts_size': TS_SIZE_ARCMIN} if template
+    ts = ({'subtraction': True, 'sub_method': 'sfft', 'ts_download': template, 'ts_size': ts_size or TS_SIZE_ARCMIN} if template
           else {'subtraction': False})
     ap.save_target(tid, {'target': target, 'ra': f'{ra:.6f}', 'dec': f'{dec:.6f}', 'catalog': catalog, 'ncpu': auto_ncpu(),
                          'stack': stack, 'stack_with_singles': False, **ts}, user=AUTO_USER)
@@ -650,7 +659,8 @@ def request_stop(night, target, telescope):
     p.write_text(datetime.now(timezone.utc).isoformat())
     # every run of that night: the TS one and the _altTS / _relaxTS / _rescueTS / _noTS ones that follow it
     # (AT2026afqt 2026-11-30: a Stop killed only the first and the _altTS run went on after a restart)
-    for suffix in ('', ALT_SUFFIX, RELAX_SUFFIX, RESCUE_SUFFIX, NO_TS_SUFFIX):
+    for suffix in ('', ALT_SUFFIX, RELAX_SUFFIX, RESCUE_SUFFIX, NO_TS_SUFFIX,
+                   *(f'{PROBE_SUFFIX}{i}' for i in range(1, len(PROBE_SIZES) + 2))):
         tid = workspace_name(night, target, telescope, suffix)
         if _still_running(tid):
             try:
@@ -1123,6 +1133,7 @@ def api_row(row):
     out['points'] = [{k: p.get(k) for k in ('image', 'filter', 'mjd', 'mag', 'err', 'lim', 'snr', 'det', 'veto', 'ts',
                                              'ts_note', 'fscale_disc', 'template', 'relaxed', 'ws', 'ts_ws')}
                      for p in row.get('phot') or []]
+    out['probe'] = row.get('probe')
     out['limits'] = {'ts_max_fscale_disc_pct': TS_MAX_FSCALE_DISC_PCT, 'ts_max_artifacts': TS_MAX_ARTIFACTS,
                      'relaxed_max_fscale_disc_pct': RELAX_MAX_FSCALE_DISC_PCT}
     return out
@@ -1156,6 +1167,35 @@ def _import(phot, obj_name, telescope, old_ids):
     return TNSObjectDB.add_photometry_batch_ids(obj_name, pts) if pts else []
 
 
+def probe_sample(frames, n=PROBE_FRAMES):
+    """Up to n frames per band, spread evenly over the night (file names carry the UT time)."""
+    by = {}
+    for f in sorted(frames, key=lambda f: Path(f).name):
+        by.setdefault(_band(f), []).append(f)
+    out = []
+    for fs in by.values():
+        k = min(n, len(fs))
+        out += [fs[round(i * (len(fs) - 1) / max(k - 1, 1))] for i in range(k)] if k > 1 else fs[:1]
+    return list(dict.fromkeys(out))
+
+
+def probe_score(points):
+    """(points that passed the TS check, minus the median kernel flux-scale offset): higher is better."""
+    import statistics
+    off = [p['fscale_disc'] for p in points if p.get('fscale_disc') is not None]
+    return (sum(bool(p.get('ts')) for p in points), -(statistics.median(off) if off else 1e9))
+
+
+def probe_settings(first):
+    """The template settings a night is tried with: each size from PROBE_SIZES with the best survey per band, and
+    10′ with the other survey (ALT_SURVEY) first where `first` ({band: survey} of a probe run) names one."""
+    out = [{'size': s, 'force': {}} for s in PROBE_SIZES]
+    force = {b: ALT_SURVEY[v] for b, v in (first or {}).items() if v in ALT_SURVEY}
+    if force:
+        out.append({'size': TS_SIZE_ARCMIN, 'force': force})
+    return out
+
+
 def run_target(night, target, telescope, frames, stop=None, stack_only=False):
     """Measure one (night, target, telescope); returns its obs.auto_phot row."""
     from app.db import auto_phot as db
@@ -1173,7 +1213,7 @@ def run_target(night, target, telescope, frames, stop=None, stack_only=False):
         return db.upsert(night, target, telescope, status='failed', reason='Stopped', finished_at=datetime.now(timezone.utc))
     now = datetime.now(timezone.utc)
     row = db.upsert(night, target, telescope, status='queued', obj_name=obj_name, ra=ra, dec=dec, reason=None,
-                    n_done=0, started_at=now, finished_at=None, **base)
+                    n_done=0, started_at=now, finished_at=None, probe=None, **base)
     try:
         catalog = choose_catalog(ra, dec)
         bands = band_catalogs(ra, dec, catalog, filters)
@@ -1191,24 +1231,53 @@ def run_target(night, target, telescope, frames, stop=None, stack_only=False):
         if not template:
             logger.info('auto_phot: %s %s: no template survey covers it; measuring without TS', target, telescope)
 
-        def measure(stack, tpl, force=None, relax=False):
-            tid = workspace_name(night, target, telescope, _suffix(tpl, force, relax))
+        best = {'size': TS_SIZE_ARCMIN, 'force': {}}
+
+        def measure(stack, tpl, force=None, relax=False, suffix=None, use=None, size=None):
+            suffix = suffix if suffix is not None else _suffix(tpl, force, relax)
+            tid = workspace_name(night, target, telescope, suffix)
             if _still_running(tid):             # started before a restart: wait for it instead of starting another
                 logger.info('auto_phot: %s is still running from before; waiting for it', tid)
                 db.upsert(night, target, telescope, status='running', workspace=tid)
                 job = _wait(tid, progress, stop)
             else:
                 tid = ensure_workspace(night, target, telescope, ra, dec, catalog, stack=stack, bands=bands, template=tpl,
-                                       force=force, relax=relax)
-                ap.add_files(tid, [str(f) for f in frames], origin='auto')
+                                       force=force, relax=relax, suffix=suffix, ts_size=size or best['size'])
+                ap.add_files(tid, [str(f) for f in (use or frames)], origin='auto')
                 db.upsert(night, target, telescope, status='running', workspace=tid)
                 job = _run_and_wait(tid, progress=progress, stop=stop)
             return tid, job, (_points(tid) if job.get('status') == 'done' else [])
 
+        # try each template setting on a sample of the night first and run with the best one
+        if template and len(frames) >= PROBE_MIN_FRAMES:
+            sample = probe_sample(frames)
+            tried, first = [], None
+            i = 0
+            while i < len(settings := probe_settings(first)):
+                if stop():
+                    raise Stopped()
+                st = settings[i]
+                i += 1
+                ptid, pjob, pts = measure(False, template, force=st['force'] or None, suffix=f'{PROBE_SUFFIX}{i}',
+                                          use=sample, size=st['size'])
+                if first is None and pts:
+                    first = template_choices(ptid)
+                tried.append((probe_score(pts), i, st))
+                logger.info('auto_phot: %s %s %s: probe %s′%s: %d/%d TS, median flux-scale offset %s', night, target,
+                            telescope, f"{st['size']:g}", ' ' + ', '.join(f'{b} {v}' for b, v in st['force'].items())
+                            if st['force'] else '', probe_score(pts)[0], len(pts),
+                            f'{-probe_score(pts)[1]:.0f}%' if pts and probe_score(pts)[1] > -1e9 else '–')
+            if tried:
+                best = max(tried, key=lambda t: (t[0], t[2]['size'] == TS_SIZE_ARCMIN and not t[2]['force'], -t[1]))[2]
+                logger.info('auto_phot: %s %s %s: using %s′%s', night, target, telescope, f"{best['size']:g}",
+                            ' with ' + ', '.join(f'{b} {v}' for b, v in best['force'].items()) if best['force'] else '')
+                db.upsert(night, target, telescope, probe=[{'size': st['size'], 'force': st['force'], 'ts': sc[0],
+                                                            'fscale': None if sc[1] <= -1e9 else -sc[1]}
+                                                           for sc, _, st in tried] + [{'chosen': best}])
         for stack in ((True,) if stack_only else (True, False)):
             if stop():
                 raise Stopped()
-            tid, job, phot = measure(stack, template)
+            tid, job, phot = measure(stack, template, force=best['force'] or None, suffix='')
             # the other survey's templates where there is one (Pan-STARRS ↔ Legacy Survey, SDSS ↔ SkyMapper): keep
             # each band's better subtraction (SN2026gzf: Legacy left its host's core behind; AT2026afqt: Pan-STARRS
             # had 5′ of data and failed in r and z)
@@ -1258,7 +1327,7 @@ def run_target(night, target, telescope, frames, stop=None, stack_only=False):
                 if stop():
                     raise Stopped()
                 phot = rescue(night, target, telescope, ra, dec, catalog, bands, template, frames, phot, tid,
-                              progress, stop)
+                              progress, stop, ts_size=best['size'])
             # a subtraction that failed its check (or a TS run that gave nothing): measure without TS and use that
             bad = [p for p in phot if not p.get('ts')]
             if template and (bad or not phot):

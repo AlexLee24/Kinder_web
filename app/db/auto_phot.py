@@ -46,6 +46,7 @@ def _ensure(cur):
             UNIQUE (night, target, telescope)
         )
     """)
+    cur.execute("ALTER TABLE obs.auto_phot ADD COLUMN IF NOT EXISTS probe JSONB")   # template settings tried first
     cur.execute("CREATE INDEX IF NOT EXISTS auto_phot_night ON obs.auto_phot (night DESC)")
     cur.connection.commit()
     _ensured = True
@@ -65,10 +66,11 @@ def _row(r):
 def upsert(night, target, telescope, **fields):
     """Create or update the row of (night, target, telescope); returns it."""
     allowed = {'obj_name', 'workspace', 'status', 'reason', 'n_frames', 'n_done', 'filters', 'ra', 'dec', 'phot',
-               'phot_ids', 'started_at', 'finished_at'}
+               'phot_ids', 'started_at', 'finished_at', 'probe'}
     fields = {k: v for k, v in fields.items() if k in allowed}
-    if 'phot' in fields:
-        fields['phot'] = json.dumps(fields['phot'])
+    for k in ('phot', 'probe'):
+        if k in fields and fields[k] is not None:
+            fields[k] = json.dumps(fields[k])
     with get_db_connection() as conn:
         cur = conn.cursor(cursor_factory=extras.RealDictCursor)
         _ensure(cur)
