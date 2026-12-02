@@ -939,6 +939,23 @@
         function renderTree(d) {
             const tree = $('plTree');
             if (!tree) return;
+            if (!tree.dataset.wired) {
+                tree.dataset.wired = '1';
+                const fig = $('plTplPreview');
+                tree.addEventListener('click', e => {
+                    const btn = e.target.closest('[data-tpl-preview]');
+                    if (!btn || !fig) return;
+                    const band = btn.dataset.tplPreview;
+                    $('plTplCap').textContent = band + ' template · loading…';
+                    const img = $('plTplImg');
+                    img.alt = band + ' template';
+                    img.onload = () => { $('plTplCap').textContent = band + ' template · zscale, target circled'; };
+                    img.onerror = () => { $('plTplCap').textContent = band + ' template · could not be drawn'; };
+                    img.src = '/pipeline/autophot/' + encodeURIComponent(tid) + '/template/' + encodeURIComponent(band) + '/preview.png?t=' + Date.now();
+                    fig.hidden = false;
+                });
+                $('plTplClose')?.addEventListener('click', () => { fig.hidden = true; });
+            }
             const byBand = {};
             d.templates.filter(t => t.main).forEach(t => { byBand[t.band] = t.name.split('/').pop(); });
             const nLegacy = parseInt(page.dataset.legacy, 10) || 0;
@@ -948,7 +965,8 @@
                 Object.keys(byBand).length ? el('li', { class: 'is-dir pl-d2' }, el('b', { text: 'templates/' }),
                     el('a', { class: 'pl-tree-dl', href: '/pipeline/autophot/' + encodeURIComponent(tid) + '/templates.zip', download: '', text: 'Download all' })) : null,
                 Object.keys(byBand).sort().map(b => el('li', { class: 'pl-d3' }, el('b', { text: b + '_template/' }), el('small', { text: byBand[b] }),
-                    el('a', { class: 'pl-tree-dl', href: '/pipeline/autophot/' + encodeURIComponent(tid) + '/template/' + encodeURIComponent(b), download: '',
+                    el('button', { type: 'button', class: 'pl-tree-dl', 'data-tpl-preview': b, 'aria-label': 'Preview the ' + b + ' template', text: 'Preview' }),
+                    el('a', { class: 'pl-tree-dl pl-tree-dl2', href: '/pipeline/autophot/' + encodeURIComponent(tid) + '/template/' + encodeURIComponent(b), download: '',
                               'aria-label': 'Download the ' + b + ' template', text: 'Download' }))),
                 el('li', { class: 'is-dir pl-d1' + (page.dataset.results ? '' : ' is-later') }, el('b', { text: 'images_REDUCED/' }), el('small', { text: page.dataset.results ? 'AutoPhOT output' : 'after the first run' })),
                 nLegacy ? el('li', { class: 'is-dir pl-d1' }, el('b', { text: 'legacy/' }), el('small', { text: plural(nLegacy, 'earlier run') })) : null,

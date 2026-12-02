@@ -290,3 +290,28 @@ def field_png(path, coord, grid):
     buf = io.BytesIO()
     im.save(buf, format='PNG', optimize=True)
     return buf.getvalue()
+
+
+def template_png(path, coord=None, px=900):
+    """A whole template, zscale, the target circled when its position is known (Workspace › template Preview)."""
+    import io
+
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Circle
+    data, wcs, _ = _load(path)
+    fig = plt.figure(figsize=(px / 100, px / 100), dpi=100)
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_axis_off()
+    ax.imshow(_scaled(data), cmap='gray', origin='lower', interpolation='nearest')
+    if wcs is not None and coord is not None:
+        try:
+            x, y = (float(v) for v in wcs.world_to_pixel(coord))
+            ax.add_patch(Circle((x, y), max(data.shape) / 40, fill=False, color='#4FD1C5', lw=1.4))
+        except Exception:
+            pass
+    buf = io.BytesIO()
+    fig.savefig(buf, format='png', facecolor='black')
+    plt.close(fig)
+    return buf.getvalue()

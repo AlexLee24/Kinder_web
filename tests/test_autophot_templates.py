@@ -316,3 +316,20 @@ def test_a_target_in_a_chip_gap_has_no_usable_data(kt, tmp_path):
         d[:, cx - 4:cx + 4] = np.nan                    # a Pan-STARRS chip gap through the target (AT2026afqt g)
         h[0].data = d
     assert kt.usable_side(path, RA, DEC) == 0.0
+
+
+def test_bad_column_masked_and_sky_level(kt):
+    rng = np.random.default_rng(0)
+    d = rng.normal(100, 5, (200, 200))
+    d[:, 50] = np.where(np.arange(200) % 2, 0, 400)        # dead column: black and white
+    m = kt.mask_bad_columns(d)
+    assert np.isnan(m[:, 50]).all() and np.isfinite(m[:, 49]).all()
+    assert abs(kt.clipped_median(d + 50) - 150) < 1
+
+
+def test_template_png_draws(tmp_path):
+    from astropy.io import fits
+    from app.services.pipeline import previews
+    p = tmp_path / 't.fits'
+    fits.PrimaryHDU(np.random.default_rng(1).normal(0, 1, (64, 64))).writeto(p)
+    assert previews.template_png(p, None, px=200)[:4] == b'\x89PNG'

@@ -506,10 +506,20 @@ def main():
         if not _kt.gaia_cached(cfg_in['wdir'], cfg_in.get('target') or cfg_in.get('name')):
             ok, why = _kt.gaia_reachable()
             if not ok:
-                for b in gaia_bands:
-                    per_band.pop(b)
-                print(f'[web] Gaia archive not answering ({why}): {" ".join(gaia_bands)} not calibrated in this run '
-                      '(measured, no zero point)', flush=True)
+                # the same Gaia XP synthetic SDSS magnitudes, precomputed (Gaia DR3 GSPC on VizieR, G < 17.65)
+                csv = os.path.join(cfg_in['wdir'], 'gaia_synth_catalog.csv')
+                got = _kt.gaia_synth_csv(float(cfg_in['ra']), float(cfg_in['dec']), 0.35, gaia_bands, csv)
+                if got:
+                    for b in gaia_bands:
+                        per_band[b] = 'custom'
+                    config['catalog']['catalog_custom_fpath'] = csv
+                    print(f'[web] Gaia archive not answering ({why}): {" ".join(gaia_bands)} calibrated with Gaia DR3 '
+                          f'synthetic photometry from VizieR ({got} stars)', flush=True)
+                else:
+                    for b in gaia_bands:
+                        per_band.pop(b)
+                    print(f'[web] Gaia archive not answering ({why}): {" ".join(gaia_bands)} not calibrated in this run '
+                          '(measured, no zero point)', flush=True)
     if per_band:                                      # 主星表沒有的波段（Pan-STARRS 沒有 u）→ AutoPhOT 的逐波段對照
         config['catalog']['use_catalog'] = {'default': config['catalog']['use_catalog'],
                                             **{b: 'panstarrs' if c == 'pan_starrs' else c for b, c in per_band.items()}}
