@@ -104,6 +104,9 @@ def ts_check(row):
     return True, ''
 
 
+TS_SIZE_ARCMIN = 20.0           # template side: each frame is cropped to the box it covers, so this sets how many stars
+                                # the kernel is fitted on (10′ left AT2026afqt ~10 stars and 8% of its 60 s frames off by
+                                # 57–61% in flux scale, 2026-11-30); the Legacy Survey cutout tops out at 13′
 TS_MIN_BOX = 3.0                # arcmin: a smaller box around the target holds too few stars to align a template
 TEMPLATE_LABEL = {'panstarrs': 'Pan-STARRS', 'legacy': 'Legacy Survey', 'sdss': 'SDSS', 'skymapper': 'SkyMapper'}
 BOX_RE = re.compile(r'measuring a ([0-9.]+)′ box around the target')
@@ -411,7 +414,8 @@ def ensure_workspace(night, target, telescope, ra, dec, catalog, stack=True, ban
     tid = workspace_name(night, target, telescope, _suffix(template, force, relax))
     if not (ap.runs_root() / tid / 'target.json').is_file():
         ap.create_workspace({'name': tid}, user=AUTO_USER, user_name=AUTO_NAME)
-    ts = {'subtraction': True, 'sub_method': 'sfft', 'ts_download': template} if template else {'subtraction': False}
+    ts = ({'subtraction': True, 'sub_method': 'sfft', 'ts_download': template, 'ts_size': TS_SIZE_ARCMIN} if template
+          else {'subtraction': False})
     ap.save_target(tid, {'target': target, 'ra': f'{ra:.6f}', 'dec': f'{dec:.6f}', 'catalog': catalog, 'ncpu': auto_ncpu(),
                          'stack': stack, 'stack_with_singles': False, **ts}, user=AUTO_USER)
     cfg = ap._read_json(ap.tdir(tid) / 'target.json')
