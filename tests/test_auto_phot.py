@@ -699,7 +699,7 @@ def test_auto_runs_download_a_wide_template(tmp_path, monkeypatch):
     monkeypatch.setattr(ap, '_write_json', lambda p, d: None)
     monkeypatch.setattr(svc, 'stack_sizes', lambda *a: {'*': 1})
     svc.ensure_workspace(NIGHT, 'AT2026afqt', 'SLT', 1.0, 2.0, 'pan_starrs', template='auto')
-    assert saved['ts_size'] == svc.TS_SIZE_ARCMIN == 20.0
+    assert saved['ts_size'] == svc.TS_SIZE_ARCMIN == 10.0
     svc.ensure_workspace(NIGHT, 'AT2026afqt', 'SLT', 1.0, 2.0, 'pan_starrs', template=None)
 
 
