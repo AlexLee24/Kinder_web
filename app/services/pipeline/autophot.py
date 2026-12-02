@@ -1494,6 +1494,11 @@ def photometry(tid, run=None):
             'fscale_disc': _f(r.get('flux_scale_discrep_pct')), 'artifacts': _f(r.get('subtraction_artifact_regions')),
         })
     rows.sort(key=lambda x: (x['mjd'] is None, x['mjd'] or 0))
+    tpl, cat = _row_sources(tid)
+    for r in rows:
+        b = r['filter']
+        r['template'] = (tpl.get(b) or tpl.get(b[:1])) if r['ts'] else None
+        r['catalog'] = cat(b)
     from astropy.time import Time  # AutoPhOT's date column holds MJD; UTC from MJD
     for r in rows:
         if r['mjd'] is not None:
@@ -1519,6 +1524,43 @@ def photometry(tid, run=None):
     files = [f for f in ('LightCurve_Output.csv', 'LightCurve_PSF.dat', 'LightCurve_AP.dat',
                          'Detections_LightCurve_Output_PSF.csv', 'Detections_LightCurve_Output_AP.csv') if (base / f).is_file()]
     return {'rows': rows, 'limits': limits, 'bands': bands, 'colors': colors, 'magsys': ', '.join(magsys), 'files': files}
+
+
+SOURCE_LABELS = {'panstarrs': 'Pan-STARRS', 'pan_starrs': 'Pan-STARRS', 'legacy': 'Legacy Survey', 'legacy_dr11': 'Legacy DR11',
+                 'sdss': 'SDSS', 'skymapper': 'SkyMapper', 'gaia': 'Gaia XP', 'gaia_synth': 'Gaia DR3 synth (VizieR)',
+                 'apass': 'APASS', '2mass': '2MASS', 'refcat': 'ATLAS-RefCat2', 'tic': 'TIC', 'custom': 'Custom'}
+
+
+def _row_sources(tid):
+    """({band: template survey label}, band → catalogue label) for the Results table."""
+    import json as _json
+    tpl = {}
+    try:
+        root = images_dir(tid) / 'templates'
+        for mk in root.glob('*_template/kinder_template.json'):
+            try:
+                s = _json.loads(mk.read_text()).get('survey')
+            except (OSError, ValueError):
+                continue
+            tpl[mk.parent.name[:-len('_template')]] = SOURCE_LABELS.get(s, s)
+        if not tpl and root.is_dir():                 # a survey picked by hand without the per-band picker
+            for t in _templates(images_dir(tid)):
+                if t.get('main'):
+                    s = Path(t['name']).name.split('_')[0]
+                    tpl[t['band']] = SOURCE_LABELS.get(s, s)
+    except Exception:
+        pass
+    try:
+        info = _read_json(tdir(tid) / 'kinder_catalogs.json')
+    except Exception:
+        info = {}
+    default = info.get('default') or (_read_json(tdir(tid) / 'target.json').get('catalog') if tdir(tid, must=False) else '')
+    per = info.get('bands') or {}
+
+    def cat(b):
+        c = per.get(b) or default or ''
+        return SOURCE_LABELS.get(c, c) or None
+    return tpl, cat
 
 
 NO_TS_TAG = '_(w/o_TS)'       # appended to the telescope, no spaces, so every row stays 5 columns (e.g. SLT_(w/o_TS))
