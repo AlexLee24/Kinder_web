@@ -65,7 +65,8 @@ def test_route_count_is_stable(app):
     # 458 with a point's dialog (/api/daily_trigger/auto_phot/<id>/point, …/point.png) and the key API /api/v1/auto_phot
     # (rows, one row, a point, its cutouts, rerun).
     # 461 with Admin › Site temporary API keys (/admin/site/temp_keys GET + POST, …/<id>/revoke).
-    assert sum(1 for _ in app.url_map.iter_rules()) == 461
+    # 462 with POST /api/v1/auto_phot/<id>/stop.
+    assert sum(1 for _ in app.url_map.iter_rules()) == 462
 
 
 def test_duplicate_rules_keep_precedence(app):
