@@ -171,6 +171,10 @@
             <section class="kw-panel pl-tree-panel" aria-labelledby="plTreeTitle">
                 <div class="kw-panel-head"><h2 id="plTreeTitle">On the server</h2></div>
                 <ul class="pl-tree" id="plTree"></ul>
+                <figure class="pl-tpl-preview" id="plTplPreview" hidden>
+                    <figcaption><span id="plTplCap"></span><button type="button" class="kw-btn kw-btn-sm kw-btn-ghost" id="plTplClose">Close</button></figcaption>
+                    <img id="plTplImg" alt="" width="900" height="900">
+                </figure>
             </section>
 
             {% if ap.role == 'owner' %}

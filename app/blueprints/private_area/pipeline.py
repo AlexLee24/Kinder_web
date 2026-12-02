@@ -412,6 +412,26 @@ def pipeline_template(tid, band):
     return send_file(p, as_attachment=True, download_name=f'{tid}_{p.name}', mimetype='application/fits', max_age=0)
 
 
+@private_area_bp.route('/pipeline/autophot/<tid>/template/<band>/preview.png')
+def pipeline_template_preview(tid, band):
+    """One filter's template as a zscale PNG, the target circled."""
+    from app.services.pipeline import previews
+    guard = _page_guard()
+    if guard:
+        return guard
+    _visible(tid)
+    p = ap.template_files(tid).get(band)
+    if not p or not p.is_file():
+        abort(404)
+    try:
+        png = previews.template_png(p, previews._target_coord(ap._read_json(ap.tdir(tid) / 'target.json')))
+    except Exception:
+        abort(404)
+    resp = Response(png, mimetype='image/png')
+    resp.headers['Cache-Control'] = 'private, no-store'
+    return resp
+
+
 @private_area_bp.route('/pipeline/autophot/<tid>/templates.zip')
 def pipeline_templates_zip(tid):
     """Every filter's template in one zip (<band>_template/<file>)."""

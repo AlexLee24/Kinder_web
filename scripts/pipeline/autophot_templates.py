@@ -192,6 +192,45 @@ def cd_header(w):
     return h
 
 
+def clipped_median(a, sigma=3.0, iters=5):
+    """Sky level of an image: the median of its finite pixels after clipping stars (None when it has none)."""
+    import numpy as np
+    v = np.asarray(a, dtype=float)
+    v = v[np.isfinite(v)]
+    if v.size < 100:
+        return None
+    for _ in range(iters):
+        med = np.median(v)
+        mad = 1.4826 * np.median(np.abs(v - med))
+        if not mad > 0:
+            break
+        keep = np.abs(v - med) < sigma * mad
+        if keep.all():
+            break
+        v = v[keep]
+    return float(np.median(v))
+
+
+def mask_bad_columns(data, k=6.0):
+    """Columns whose noise or level stands far out from the rest (a dead / hot column: the black-and-white stripe in
+    AT2026alof's SkyMapper u) set to NaN, so the other exposures fill them."""
+    import numpy as np
+    d = np.array(data, dtype=float)
+    if d.ndim != 2 or d.shape[1] < 20:
+        return d
+    with np.errstate(invalid='ignore'):
+        lev = np.nanmedian(d, axis=0)
+        noise = np.nanmedian(np.abs(np.diff(d, axis=0)), axis=0)
+    def out(x):
+        med = np.nanmedian(x)
+        mad = 1.4826 * np.nanmedian(np.abs(x - med))
+        return np.abs(x - med) > k * mad if mad > 0 else np.zeros_like(x, dtype=bool)
+    bad = out(lev) | out(noise)
+    if bad.sum() < 0.05 * d.shape[1]:
+        d[:, bad] = np.nan
+    return d
+
+
 def fetch_skymapper(ra, dec, size, dest, band, max_images=SKYMAPPER_MAX_IMAGES):
     """SkyMapper DR4 的切圖（南天，有 u）：最多 max_images 張曝光重投影到以目標為中心的格點，依各自的 ZPAPPROX 換成同一個
     零點，再以曝光時間加權平均（天光雜訊為主時權重 ∝ 曝光時間）。單張 100 s 的 u 只到 ~19 等，疊起來深一些。"""
@@ -238,16 +277,26 @@ def fetch_skymapper(ra, dec, size, dest, band, max_images=SKYMAPPER_MAX_IMAGES):
             del ref_head[k]
         ref_head.update(cd_header(out_wcs))
         planes, weights = [], []
+        skies = []
         for data, head, t in frames:
-            arr, _ = reproject_interp((data, WCS(head)), out_wcs, shape_out=(n, n))
+            arr, _ = reproject_interp((mask_bad_columns(data), WCS(head)), out_wcs, shape_out=(n, n))
             zp = head.get('ZPAPPROX')
-            planes.append(arr * (10 ** (0.4 * (zp_ref - zp)) if zp and zp_ref else 1.0))
+            arr = arr * (10 ** (0.4 * (zp_ref - zp)) if zp and zp_ref else 1.0)
+            sky = clipped_median(arr)
+            # each SkyMapper exposure has its own sky level: put them all on zero, or the mosaic shows steps where
+            # the CCDs meet (AT2026alof u, 2026-12-02); the common level is added back after combining
+            if sky is not None:
+                arr = arr - sky
+                skies.append(sky)
+            planes.append(arr)
             weights.append(t)
     cube = np.stack(planes)
     w = np.asarray(weights)[:, None, None] * np.isfinite(cube)
     with np.errstate(invalid='ignore', divide='ignore'):
         data = np.nansum(np.nan_to_num(cube) * w, axis=0) / w.sum(axis=0)
     data[w.sum(axis=0) == 0] = np.nan
+    if reproject_interp is not None and skies:
+        data = data + float(np.median(skies))
     total = float(sum(weights))
     head = ref_head
     head['NCOMBINE'] = (len(planes), 'SkyMapper exposures combined (Kinder)')
@@ -559,6 +608,57 @@ def gaia_cached(wdir, target):
         except OSError:
             pass
     return False
+
+
+VIZIER_MIRRORS = ('https://vizier.cfa.harvard.edu', 'https://vizier.cds.unistra.fr', 'https://vizier.iucaa.in')
+
+
+def gaia_synth_csv(ra, dec, radius_deg, bands, out, timeout=60):
+    """Gaia DR3 synthetic SDSS photometry (I/360/syntphot) around (ra, dec) as an AutoPhOT custom catalogue CSV
+    (ra, dec, <band>, <band>_err); the number of stars written, 0 when no mirror answers. Used when the Gaia archive
+    itself refuses (HTTP 429, AT2026alof u 2026-12-02)."""
+    import csv
+    import math
+    import urllib.parse
+    import urllib.request
+    bands = [b for b in bands if b in 'ugriz']
+    if not bands:
+        return 0
+    cols = ['RA_ICRS', 'DE_ICRS'] + [c for b in bands for c in (f'{b}mag', f'F{b}', f'e_F{b}', f'{b}Flag')]
+    q = urllib.parse.urlencode({'-source': 'I/360/syntphot', '-c': f'{ra:.6f} {dec:+.6f}', '-c.rd': f'{radius_deg:.4f}',
+                                '-out.max': '20000', '-out': ','.join(cols)})
+    for host in VIZIER_MIRRORS:
+        try:
+            with urllib.request.urlopen(f'{host}/viz-bin/asu-tsv?{q}', timeout=timeout) as r:
+                text = r.read().decode('utf-8', 'replace')
+        except Exception:
+            continue
+        lines = [ln for ln in text.splitlines() if ln and not ln.startswith('#')]
+        if len(lines) < 3 or not lines[0].startswith('RA_ICRS'):
+            continue
+        head = lines[0].split('\t')
+        rows = []
+        for ln in lines[3:]:
+            v = dict(zip(head, (x.strip() for x in ln.split('\t'))))
+            row = {'ra': v.get('RA_ICRS'), 'dec': v.get('DE_ICRS')}
+            for b in bands:
+                try:
+                    f, ef, m = float(v[f'F{b}']), float(v[f'e_F{b}']), float(v[f'{b}mag'])
+                except (KeyError, ValueError):
+                    row[b] = row[f'{b}_err'] = ''
+                    continue
+                ok = f > 0 and ef > 0 and v.get(f'{b}Flag', '1') in ('1', '')
+                row[b], row[f'{b}_err'] = (f'{m:.4f}', f'{2.5 / math.log(10) * ef / f:.4f}') if ok else ('', '')
+            if row['ra'] and any(row[b] for b in bands):
+                rows.append(row)
+        if not rows:
+            continue
+        with open(out, 'w', newline='') as fh:
+            w = csv.DictWriter(fh, ['ra', 'dec'] + [c for b in bands for c in (b, f'{b}_err')])
+            w.writeheader()
+            w.writerows(rows)
+        return len(rows)
+    return 0
 
 
 def gaia_reachable(timeout=20):
