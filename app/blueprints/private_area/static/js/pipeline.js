@@ -940,7 +940,7 @@
             const tree = $('plTree');
             if (!tree) return;
             const byBand = {};
-            d.templates.filter(t => t.active).forEach(t => { byBand[t.band] = t.name.split('/').pop(); });
+            d.templates.filter(t => t.main).forEach(t => { byBand[t.band] = t.name.split('/').pop(); });
             const nLegacy = parseInt(page.dataset.legacy, 10) || 0;
             tree.replaceChildren(...[
                 el('li', { class: 'is-dir' }, el('b', { text: tid + '/' })),
