@@ -649,12 +649,15 @@ def request_stop(night, target, telescope):
     p = _stop_path(night, target, telescope)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(datetime.now(timezone.utc).isoformat())
-    tid = workspace_name(night, target, telescope)
-    if _still_running(tid):
-        try:
-            ap.stop(tid)
-        except ap.PipelineError:
-            pass
+    # every run of that night: the TS one and the _altTS / _relaxTS / _rescueTS / _noTS ones that follow it
+    # (AT2026afqt 2026-11-30: a Stop killed only the first and the _altTS run went on after a restart)
+    for suffix in ('', ALT_SUFFIX, RELAX_SUFFIX, RESCUE_SUFFIX, NO_TS_SUFFIX):
+        tid = workspace_name(night, target, telescope, suffix)
+        if _still_running(tid):
+            try:
+                ap.stop(tid)
+            except ap.PipelineError:
+                pass
     db.upsert(night, target, telescope, status='failed', reason='Stopped', finished_at=datetime.now(timezone.utc))
 
 

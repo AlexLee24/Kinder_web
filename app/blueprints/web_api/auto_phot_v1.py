@@ -6,6 +6,7 @@ point is TS or w/o TS, a point's cutouts (frame, aligned template, difference), 
     GET  /api/v1/auto_phot/<id>/point?image=NAME             one point: stored values, AutoPhOT's numbers, cutouts
     GET  /api/v1/auto_phot/<id>/point.png?image=NAME&kind=sci|tmpl|diff
     POST /api/v1/auto_phot/<id>/rerun                         measure that night's target again (stacked frames)
+    POST /api/v1/auto_phot/<id>/stop                          stop it (every run of that night), e.g. one left after a restart
 """
 import logging
 from datetime import date
@@ -126,3 +127,18 @@ def api_v1_auto_phot_rerun(row_id):
     auto_phot.queue_retry(night, r['target'], r['telescope'])
     logger.info('auto_phot: %s asked (API) to measure %s %s %s again', user.get('email'), night, r['target'], r['telescope'])
     return jsonify({'success': True, 'queued': {'night': night.isoformat(), 'target': r['target'], 'telescope': r['telescope']}})
+
+
+@web_api_bp.route('/api/v1/auto_phot/<int:row_id>/stop', methods=['POST'])
+def api_v1_auto_phot_stop(row_id):
+    user, err = _user(rerun=True)
+    if err:
+        return err
+    from app.services import auto_phot
+    r = _row(row_id)
+    if not r:
+        return jsonify({'success': False, 'error': 'No such row.'}), 404
+    night = r['night'] if isinstance(r['night'], date) else date.fromisoformat(str(r['night']))
+    auto_phot.request_stop(night, r['target'], r['telescope'])
+    logger.info('auto_phot: %s stopped (API) %s %s %s', user.get('email'), night, r['target'], r['telescope'])
+    return jsonify({'success': True})

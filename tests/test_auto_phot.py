@@ -701,3 +701,13 @@ def test_auto_runs_download_a_wide_template(tmp_path, monkeypatch):
     svc.ensure_workspace(NIGHT, 'AT2026afqt', 'SLT', 1.0, 2.0, 'pan_starrs', template='auto')
     assert saved['ts_size'] == svc.TS_SIZE_ARCMIN == 20.0
     svc.ensure_workspace(NIGHT, 'AT2026afqt', 'SLT', 1.0, 2.0, 'pan_starrs', template=None)
+
+
+def test_stop_kills_every_run_of_the_night(fake, monkeypatch):
+    import app.services.pipeline.autophot as ap
+    killed = []
+    monkeypatch.setattr(svc, '_stop_path', lambda *a: __import__('pathlib').Path(__import__('tempfile').mkdtemp()) / 'stop')
+    monkeypatch.setattr(svc, '_still_running', lambda tid: tid.endswith(svc.ALT_SUFFIX))
+    monkeypatch.setattr(ap, 'stop', lambda tid: killed.append(tid))
+    svc.request_stop(NIGHT, 'AT2026afqt', 'SLT')
+    assert killed == [svc.workspace_name(NIGHT, 'AT2026afqt', 'SLT', svc.ALT_SUFFIX)]
