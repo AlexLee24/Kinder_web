@@ -74,6 +74,10 @@ def usable_side(path, ra, dec):
     rows, cols = np.flatnonzero(ok.mean(axis=1) > 0.5), np.flatnonzero(ok.mean(axis=0) > 0.5)
     if not len(rows) or not len(cols):
         return 0.0
+    xi, yi = int(round(x)), int(round(y))
+    near = ok[max(0, yi - 2):yi + 3, max(0, xi - 2):xi + 3]
+    if not near.size or near.mean() < 0.5:            # the target in a chip gap / masked hole (Pan-STARRS AT2026afqt g)
+        return 0.0
     half = min(x - cols[0], cols[-1] - x, y - rows[0], rows[-1] - y)
     scale = float(np.mean(proj_plane_pixel_scales(wcs))) * 3600
     return max(0.0, float(2 * half * scale / 60))
@@ -292,6 +296,7 @@ def pick(ra, dec, size, template_folder, band, fetch=None, autophot_fns=None, fo
         order = (force,) + tuple(x for x in order if x != force)
     best = None                                       # (side, survey, path, tmpdir)
     tmps = []
+    force_gap = False                                 # the forced survey has an image here, but no data at the target
     try:
         for survey in order:
             tmp = Path(tempfile.mkdtemp(prefix=f'kinder-tpl-{band}-'))
@@ -311,6 +316,8 @@ def pick(ra, dec, size, template_folder, band, fetch=None, autophot_fns=None, fo
                 log(f'template {band}: could not measure the {LABELS.get(survey, survey)} cutout ({e})')
                 continue
             log(f'template {band}: {LABELS.get(survey, survey)} has {side:.1f}′ of data around the target')
+            if survey == force and side <= 0:
+                force_gap = True
             if best is None or side > best[0]:
                 best = (side, survey, Path(path))
             if side >= GOOD_FRACTION * size or (survey == force and side >= MIN_FORCE_SIDE):
@@ -329,7 +336,8 @@ def pick(ra, dec, size, template_folder, band, fetch=None, autophot_fns=None, fo
         name = f'{survey}_{band}_band_template.fits'
         shutil.copyfile(path, folder / name)
         (folder / MARKER).write_text(json.dumps({'version': MARKER_VERSION, 'survey': survey, 'size': size, 'side': round(side, 2), 'file': name,
-                                                 'force': force, 'tried': list(order[:order.index(survey) + 1])}))
+                                                 'force': force, 'force_gap': force_gap and survey != force,
+                                                 'tried': list(order[:order.index(survey) + 1])}))
         log(f'template {band}: using {LABELS.get(survey, survey)}')
         return str(folder / name)
     finally:

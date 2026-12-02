@@ -573,6 +573,23 @@ def main():
         return kept
     prepare.Prepare.clean = clean_selected
 
+    # 自動測光換巡天那一輪（ts_force）：指定的巡天在目標位置全都沒資料（CCD 間隙）時，模板會退回第一輪用過的巡天，
+    # 量出來跟第一輪一樣，白跑（AT2026afqt 2026-11-30：Pan-STARRS g 在目標是間隙，317 張又跑一遍）。這時直接結束。
+    if ts['do_subtraction'] and cfg_in.get('ts_force') and cfg_in.get('auto'):
+        import autophot_templates as _ktg
+        _find_t = prepare.Prepare.find_templates
+
+        def find_or_stop(self, *args, **kwargs):
+            files = _find_t(self, *args, **kwargs)
+            tf = os.path.join(config['fits_dir'], 'templates')
+            marks = [_ktg._marker(_ktg._folder(tf, b)) or {} for b in cfg_in['ts_force']]
+            if marks and all(m.get('force_gap') for m in marks):
+                print('[web] the other survey has no data at the target (' + ', '.join(sorted(cfg_in['ts_force'])) +
+                      '): this run would repeat the first one; stopping', flush=True)
+                sys.exit(4)
+            return files
+        prepare.Prepare.find_templates = find_or_stop
+
     # 做 TS 時，把科學影像（和模板）裁成以目標為中心、模板真正有資料的方框（preprocessing.trim_image，邊長 arcmin），
     # 這樣對齊時模板幾乎蓋滿整張圖。AutoPhOT 找到模板（也下載完）之後才量得到，所以接在 find_templates 後面；
     # run_photometry 之後每張影像的設定都從同一份 input_yaml 複製，這時改還來得及。

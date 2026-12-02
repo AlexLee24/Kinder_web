@@ -687,3 +687,17 @@ def test_rescue_is_kept_in_phot_stack(client):
     from app.blueprints.private_area.targets import phot_stack
     assert phot_stack({'phot_stack': {'g': '5', 'rescue': True, 'x': 999}}) == {'rescue': True, 'g': 5}
     assert phot_stack({'phot_stack': {}}) is None
+
+def test_auto_runs_download_a_wide_template(tmp_path, monkeypatch):
+    import app.services.pipeline.autophot as ap
+    saved = {}
+    monkeypatch.setattr(ap, 'runs_root', lambda: tmp_path)
+    monkeypatch.setattr(ap, 'tdir', lambda tid, must=True: tmp_path / tid)
+    monkeypatch.setattr(ap, 'create_workspace', lambda *a, **k: None)
+    monkeypatch.setattr(ap, 'save_target', lambda tid, body, user=None: saved.update(body))
+    monkeypatch.setattr(ap, '_read_json', lambda p: {})
+    monkeypatch.setattr(ap, '_write_json', lambda p, d: None)
+    monkeypatch.setattr(svc, 'stack_sizes', lambda *a: {'*': 1})
+    svc.ensure_workspace(NIGHT, 'AT2026afqt', 'SLT', 1.0, 2.0, 'pan_starrs', template='auto')
+    assert saved['ts_size'] == svc.TS_SIZE_ARCMIN == 20.0
+    svc.ensure_workspace(NIGHT, 'AT2026afqt', 'SLT', 1.0, 2.0, 'pan_starrs', template=None)
