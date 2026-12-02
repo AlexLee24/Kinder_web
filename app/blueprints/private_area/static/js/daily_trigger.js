@@ -356,7 +356,7 @@ function openTargetModal(telescope) {
     autoCamera = '';
     autoMags = {};
     photStack = {};
-    { const c = document.getElementById('obs-phot-rescue'); if (c) c.checked = false; }
+    { const c = document.getElementById('obs-phot-rescue'); if (c) c.checked = true; }
     autoNoMoon = false; _syncNoMoon();
     xpDraft = {}; xpSnr = {}; lastAutoKey = '';
     const ah = document.getElementById('auto-exp-hint'); if (ah) ah.innerText = '';
@@ -1598,7 +1598,7 @@ async function editTarget(id) {
     autoMags = Object.assign({}, t.auto_mags || {});
     autoNoMoon = !!t.auto_no_moon; _syncNoMoon();
     photStack = Object.assign({}, t.phot_stack || {});
-    { const c = document.getElementById('obs-phot-rescue'); if (c) c.checked = !!photStack.rescue; }
+    { const c = document.getElementById('obs-phot-rescue'); if (c) c.checked = photStack.rescue !== false; }
     const snrEl = document.getElementById('obs-auto-snr');
     if (snrEl) snrEl.value = t.auto_snr || '';
     autoSel = _autoParse(t.auto_plan);

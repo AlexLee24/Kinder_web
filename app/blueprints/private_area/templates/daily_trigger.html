@@ -935,7 +935,7 @@
                         <button type="button" onclick="addFilterRow('')" class="pa-btn-link pa-xp-add">+ Other filter</button>
                     </div>
                     <label class="pa-auto-snr pa-xp-rescue" for="obs-phot-rescue" title="Auto photometry: a frame whose template subtraction fails is stacked with the frames just before and after it and measured again">
-                        <input type="checkbox" id="obs-phot-rescue" onchange="photStack.rescue = this.checked || undefined; if (!this.checked) delete photStack.rescue"> If TS fails, stack with the frames before and after
+                        <input type="checkbox" id="obs-phot-rescue" onchange="photStack.rescue = this.checked"> If TS fails, stack with the frames before and after
                     </label>
                 </section>
             </form>

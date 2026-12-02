@@ -88,8 +88,8 @@ def phot_stack(data):
     from app.services.auto_phot import PLAN_MAX_FRAMES
     out = {}
     raw = data.get('phot_stack') if isinstance(data.get('phot_stack'), dict) else {}
-    if raw.get('rescue'):
-        out['rescue'] = True          # TS failed: stack that frame with the ones before and after
+    if 'rescue' in raw:               # TS failed: stack that frame with the ones before and after (on unless turned off)
+        out['rescue'] = bool(raw.get('rescue'))
     for k, v in raw.items():
         if k == 'rescue':
             continue
