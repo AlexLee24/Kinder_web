@@ -290,3 +290,15 @@ def test_gaia_down_is_detected(monkeypatch, kt):
         raise OSError('timed out')
     monkeypatch.setattr(urllib.request, 'urlopen', boom)
     assert kt.gaia_reachable()[0] is False
+
+
+def test_a_target_in_a_chip_gap_has_no_usable_data(kt, tmp_path):
+    import numpy as np
+    from astropy.io import fits
+    path = cutout(tmp_path / 'gap.fits')
+    with fits.open(path, mode='update') as h:
+        d = h[0].data.astype('float32')
+        cx = d.shape[1] // 2
+        d[:, cx - 4:cx + 4] = np.nan                    # a Pan-STARRS chip gap through the target (AT2026afqt g)
+        h[0].data = d
+    assert kt.usable_side(path, RA, DEC) == 0.0
