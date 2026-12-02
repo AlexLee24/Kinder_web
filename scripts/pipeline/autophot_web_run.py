@@ -528,6 +528,11 @@ def main():
             print(f'[web] template/catalogue preparation skipped: {e}', flush=True)
     if ts['do_subtraction']:                         # 網頁 TS 區的設定
         dl = cfg_in.get('ts_download') or False
+        if dl in ('panstarrs', 'legacy', 'sdss', 'skymapper') and not cfg_in.get('ts_force'):
+            # one survey picked by hand: it for the bands it has, the best other survey for the rest
+            # (Pan-STARRS has no u: AT2026alof u, 2026-12-02, had no template)
+            cfg_in['ts_force'] = {b: dl for b, order in kt.SURVEYS.items() if dl in order}
+            dl = 'auto'
         if dl == 'auto':                                   # 每個波段挑最好的巡天（autophot_templates.pick）
             import templates as ap_templates
             kt.install(ap_templates, force=cfg_in.get('ts_force'))
