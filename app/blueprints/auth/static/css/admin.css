@@ -606,3 +606,12 @@ a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
     .rt-line { grid-template-areas: "dot name name" ". next next" ". last last" ". acts acts"; }
     .rt-acts { justify-content: flex-start; }
 }
+
+/* ── Admin › Pipelines (/admin/pipelines, admin_pipelines.js) ── */
+.pp-page .kw-panel { margin-top: 16px; }
+.pp-table td, .pp-table th { padding: 8px 10px; font-size: 0.84rem; white-space: nowrap; }
+.pp-table .pp-num { text-align: right; font-variant-numeric: tabular-nums; }
+.pp-table td.sys-mono { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.pp-prog { display: flex; align-items: center; gap: 8px; min-width: 140px; }
+.pp-prog small { color: var(--kw-text-muted); font-variant-numeric: tabular-nums; }
+@media (min-width: 1100px) { .adm-layout .kw-kpis.sys-kpis#ppKpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

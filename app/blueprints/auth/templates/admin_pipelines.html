@@ -1,0 +1,42 @@
+{% extends '_base.html' %}
+{#- Admin › Pipelines: AutoPhOT and Reduction on this server — slots used / free, the runs going now, the auto
+    photometry queue, and CPU / memory / disk. admin_pipelines.js polls /admin/pipelines/status every 10 s. -#}
+{% block title %}Pipelines - Kinder{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/admin_shell.css') }}">{% endblock %}
+{% block body_class %}kw-admin-body{% endblock %}
+
+{% block content %}
+<div class="adm-layout">
+{% include '_admin_nav.html' %}
+<div class="kw-page admin-page sys-page pp-page" id="ppPage">
+    <header class="kw-page-head">
+        <div><h1>Pipelines</h1><p>AutoPhOT and Reduction on this server: what runs, how many slots are free, and how busy the machine is.</p></div>
+        <div class="kw-page-actions">
+            <span class="sys-pill" id="ppState"><i></i><b>Loading…</b></span>
+            <button type="button" class="kw-btn kw-btn-sm" id="ppRefresh">Refresh</button>
+        </div>
+    </header>
+
+    <div class="kw-kpis sys-kpis" id="ppKpis"></div>
+
+    <section class="kw-panel" aria-labelledby="ppApT">
+        <div class="kw-panel-head"><h2 id="ppApT">AutoPhOT runs</h2><span class="kw-panel-meta" id="ppApMeta"></span></div>
+        <div class="kw-table-wrap"><table class="kw-table pp-table" id="ppAp"></table></div>
+    </section>
+
+    <section class="kw-panel" aria-labelledby="ppRdT">
+        <div class="kw-panel-head"><h2 id="ppRdT">Reduction batches</h2><span class="kw-panel-meta" id="ppRdMeta"></span></div>
+        <div class="kw-table-wrap"><table class="kw-table pp-table" id="ppRd"></table></div>
+    </section>
+
+    <section class="kw-panel" aria-labelledby="ppQT">
+        <div class="kw-panel-head"><h2 id="ppQT">Auto photometry queue</h2><span class="kw-panel-meta" id="ppQMeta"></span></div>
+        <div class="kw-table-wrap"><table class="kw-table pp-table" id="ppQ"></table></div>
+    </section>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin_pipelines.js') }}"></script>
+{% endblock %}

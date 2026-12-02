@@ -769,3 +769,15 @@ def test_the_night_runs_with_the_template_setting_that_did_best_on_the_sample(tm
     assert runs[3] == ('', 13.0)
     row = fake.rows[(NIGHT, 'AT2026afqt', 'SLT')]
     assert row['probe'][-1] == {'chosen': {'size': 13.0, 'force': {}}} and row['phot'][0]['ts']
+
+
+def test_pipelines_status_counts_slots(monkeypatch, tmp_path):
+    from app.services.pipeline import status, autophot as ap
+    monkeypatch.setattr(status, 'autophot_runs', lambda: [{'auto': True}, {'auto': False}])
+    monkeypatch.setattr(status, 'reduction_runs', lambda: [])
+    monkeypatch.setattr(status, 'auto_queue', lambda: [])
+    monkeypatch.setattr(ap, 'runs_root', lambda: tmp_path)
+    v = status.view()
+    assert v['autophot']['auto'] == {'used': 1, 'max': ap.MAX_RUNNING_AUTO}
+    assert v['autophot']['people'] == {'used': 1, 'max': ap.MAX_RUNNING}
+    assert v['host']['cpus'] >= 1 and v['host']['mem_total'] > 0

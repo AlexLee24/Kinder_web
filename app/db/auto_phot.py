@@ -126,3 +126,12 @@ def latest_by_target(targets):
             d = _row(r)
             out.setdefault(d['target'], []).append(d)
         return out
+
+
+def active():
+    """Rows waiting or running, oldest night first (Admin › Pipelines)."""
+    with get_db_connection() as conn:
+        cur = conn.cursor(cursor_factory=extras.RealDictCursor)
+        _ensure(cur)
+        cur.execute("SELECT * FROM obs.auto_phot WHERE status IN ('queued', 'running') ORDER BY night, target")
+        return [_row(r) for r in cur.fetchall()]
