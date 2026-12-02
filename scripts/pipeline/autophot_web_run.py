@@ -530,6 +530,12 @@ def main():
                         per_band.pop(b)
                     print(f'[web] Gaia archive not answering ({why}): {" ".join(gaia_bands)} not calibrated in this run '
                           '(measured, no zero point)', flush=True)
+    try:                                              # which catalogue calibrated each band (the Results table shows it)
+        with open(tdir / 'kinder_catalogs.json', 'w') as f:
+            json.dump({'default': str(config['catalog']['use_catalog']),
+                       'bands': {b: ('gaia_synth' if c == 'custom' else c) for b, c in per_band.items()}}, f)
+    except OSError:
+        pass
     if per_band:                                      # 主星表沒有的波段（Pan-STARRS 沒有 u）→ AutoPhOT 的逐波段對照
         config['catalog']['use_catalog'] = {'default': config['catalog']['use_catalog'],
                                             **{b: 'panstarrs' if c == 'pan_starrs' else c for b, c in per_band.items()}}

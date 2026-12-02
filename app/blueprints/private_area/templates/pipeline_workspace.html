@@ -343,7 +343,8 @@
                     <td class="pl-mag">{{ num(r.psf, r.psf_err) }}</td><td class="pl-mag">{{ num(r.ap, r.ap_err) }}</td>
                     <td>{{ num(r.snr, d=1) }}</td>
                     <td>{% if r.det %}<span class="kw-chip kw-chip-green">Yes</span>{% else %}<span class="kw-chip">No</span>{% if r.veto %}<span class="pl-zp is-warn" tabindex="0" role="note" aria-label="Why not a detection: {{ r.veto }}">?<span class="pl-zp-tip"><b>Why not a detection</b><span>{{ r.veto }}</span></span></span>{% endif %}{% endif %}</td>
-                    <td>{% if r.ts %}<span class="kw-chip kw-chip-blue">TS</span>{% else %}<span class="pl-faint" title="Exported with _(w/o_TS) after the telescope">w/o TS</span>{% endif %}</td>
+                    <td>{% if r.ts %}<span class="kw-chip kw-chip-blue">TS</span>{% else %}<span class="pl-faint" title="Exported with _(w/o_TS) after the telescope">w/o TS</span>{% endif %}
+                        {% if r.template or r.catalog %}<span class="pl-srcs">{% if r.template %}<span title="Template survey">Template · {{ r.template }}</span>{% endif %}{% if r.catalog %}<span title="Calibration catalogue">Catalogue · {{ r.catalog }}</span>{% endif %}</span>{% endif %}</td>
                     {% for v in r.limits %}<td>{{ num(v, d=2) }}</td>{% endfor %}
                     <td>{{ num(r.zp, r.zp_err) }}{% if r.zp is not none %}
                         <span class="pl-zp {{ 'is-ok' if r.zp_ok else 'is-warn' }}" tabindex="0" role="note"

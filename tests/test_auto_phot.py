@@ -793,3 +793,16 @@ def test_the_template_body_is_picked_over_weight_maps(tmp_path):
         (g / n).write_bytes(b'')
     main = [t['name'] for t in ap._templates(tmp_path) if t.get('main')]
     assert main == ['templates/g_template/panstarrs_g_band_template.fits']
+
+
+def test_results_rows_name_template_and_catalogue(tmp_path, monkeypatch):
+    import json
+    from app.services.pipeline import autophot as ap
+    (tmp_path / 'templates' / 'u_template').mkdir(parents=True)
+    (tmp_path / 'templates' / 'u_template' / 'kinder_template.json').write_text(json.dumps({'survey': 'skymapper'}))
+    (tmp_path / 'kinder_catalogs.json').write_text(json.dumps({'default': 'pan_starrs', 'bands': {'u': 'gaia_synth'}}))
+    monkeypatch.setattr(ap, 'images_dir', lambda tid: tmp_path)
+    monkeypatch.setattr(ap, 'tdir', lambda tid, must=True: tmp_path)
+    tpl, cat = ap._row_sources('x')
+    assert tpl == {'u': 'SkyMapper'}
+    assert cat('u') == 'Gaia DR3 synth (VizieR)' and cat('g') == 'Pan-STARRS'
