@@ -245,7 +245,7 @@ def main():
     for sid in ('bias', 'dark', 'flat'):
         count = len(frames(FRAME_TYPE[sid]))
         if not count:
-            step(sid, 'skipped', 'No frames uploaded: the pipeline masters are used')
+            step(sid, 'done', 'Server pipeline master (no frames uploaded)')
             continue
         step(sid, 'running')
         rc = run_script(sid)
