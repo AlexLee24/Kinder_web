@@ -87,6 +87,16 @@ def group_frames(entries, sizes=None, gap_min=30.0):
     return out
 
 
+def frame_bands(fits_dir):
+    """The SDSS-like bands of the frames in a workspace, from their Lulin file names (…_gp_…, …_up_…)."""
+    import re
+    try:
+        names = os.listdir(fits_dir) if fits_dir and os.path.isdir(fits_dir) else []
+    except OSError:
+        return []
+    return sorted({m.group(1) for n in names for m in [re.search(r'_([ugriz])p?_', n)] if m})
+
+
 def missing_bands(main, fits_dir):
     """A workspace set up by hand (no catalog_bands): {band: 'gaia'} for the bands its frames are in that the main
     catalogue has no column for (SkyMapper and Pan-STARRS have no SDSS u: AT2026alof u, 2026-12-02, stopped with
@@ -545,7 +555,7 @@ def main():
             dl = 'auto'
         if dl == 'auto':                                   # 每個波段挑最好的巡天（autophot_templates.pick）
             import templates as ap_templates
-            kt.install(ap_templates, force=cfg_in.get('ts_force'))
+            kt.install(ap_templates, force=cfg_in.get('ts_force'), bands=frame_bands(config.get('fits_dir') or cfg_in.get('fits_dir')))
             if cfg_in.get('ts_force'):
                 print('[web] templates tried first: ' + ', '.join(f'{b} {s}' for b, s in sorted(cfg_in['ts_force'].items())),
                       flush=True)
