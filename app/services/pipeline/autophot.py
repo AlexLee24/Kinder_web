@@ -864,7 +864,23 @@ def _templates(d):
         rel = str(p.relative_to(d))
         out.append({'name': rel, 'band': bands.band_of_folder(p.relative_to(tpl)) or '',
                     'active': not unused and n.endswith('.fits')})
+    # the template itself per filter (not AutoPhOT's weight maps, resampled copies or PSF models next to it)
+    by = {}
+    for t in out:
+        if t['active'] and t['band']:
+            by.setdefault(t['band'], []).append(t)
+    for ts in by.values():
+        min(ts, key=lambda t: _template_rank(Path(t['name']).name))['main'] = True
     return out
+
+
+TEMPLATE_BODY_RE = re.compile(r'^[a-z0-9]+_[A-Za-z]+_band_template\.fits$')   # panstarrs_g_band_template.fits
+
+
+def _template_rank(name):
+    n = name.lower()
+    return (not TEMPLATE_BODY_RE.match(name), '.weight.' in n, n.startswith('template_'), n.endswith('p_template.fits'),
+            len(n), n)
 
 
 def classify(headers):
@@ -2048,4 +2064,4 @@ def save_telescope(text, user=''):
 def template_files(tid):
     """{band: path} of the templates a run uses (active ones), for downloading them."""
     d = images_dir(tid)
-    return {t['band']: d / t['name'] for t in _templates(d) if t['active'] and t['band']}
+    return {t['band']: d / t['name'] for t in _templates(d) if t.get('main')}

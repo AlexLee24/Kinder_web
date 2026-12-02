@@ -781,3 +781,15 @@ def test_pipelines_status_counts_slots(monkeypatch, tmp_path):
     assert v['autophot']['auto'] == {'used': 1, 'max': ap.MAX_RUNNING_AUTO}
     assert v['autophot']['people'] == {'used': 1, 'max': ap.MAX_RUNNING}
     assert v['host']['cpus'] >= 1 and v['host']['mem_total'] > 0
+
+
+def test_the_template_body_is_picked_over_weight_maps(tmp_path):
+    from app.services.pipeline import autophot as ap
+    g = tmp_path / 'templates' / 'g_template'
+    g.mkdir(parents=True)
+    for n in ('gp_template.fits', 'gp_template.weight.fits', 'panstarrs_g_band_template.fits',
+              'template_panstarrs_g_band_template.fits', 'template_panstarrs_g_band_template.weight.fits',
+              'PSF_model_image_panstarrs_g_band_template.fits'):
+        (g / n).write_bytes(b'')
+    main = [t['name'] for t in ap._templates(tmp_path) if t.get('main')]
+    assert main == ['templates/g_template/panstarrs_g_band_template.fits']
