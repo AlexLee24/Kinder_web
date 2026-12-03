@@ -163,8 +163,14 @@ def visible_nav(user: dict | None = None) -> list:
 _EXACT_ONLY = {'detect_tns'}
 
 
+# Links shared with a password for people without a login (AutoPhOT results, calibrated frames): not Lab pages.
+_PUBLIC_PREFIXES = ('/pipeline/results/', '/pipeline/calibrated/')
+
+
 def page_for_path(path: str) -> str | None:
     """Lab page key a URL belongs to (longest matching href, sub-pages included), or None."""
+    if path.startswith(_PUBLIC_PREFIXES):
+        return None
     best = None
     for key, href in PAGE_HREFS.items():
         if (path == href or (key not in _EXACT_ONLY and path.startswith(href + '/'))) and (best is None or len(href) > len(PAGE_HREFS[best])):

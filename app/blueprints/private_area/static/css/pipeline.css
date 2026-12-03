@@ -587,3 +587,8 @@ fieldset.pl-readonly { margin: 0; padding: 0; border: 0; min-inline-size: 0; dis
 
 /* Results row: template survey and calibration catalogue under the TS chip */
 .pl-phot .pl-srcs { display: grid; gap: 1px; margin-top: 4px; font-size: max(0.7rem, 11px); line-height: 1.3; color: var(--kw-text-muted); white-space: nowrap; }
+
+/* reduction Share… is a native <dialog> wearing the .kw-modal look */
+dialog.rd-share[open] { display: block; box-sizing: border-box; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; }
+dialog.rd-share::backdrop { background: transparent; }
+dialog.rd-share .kw-modal-card { box-sizing: border-box; }
