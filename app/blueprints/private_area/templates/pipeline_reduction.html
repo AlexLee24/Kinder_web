@@ -74,6 +74,7 @@
                     </table></div>
                     <div class="rd-add" id="rdAddBox">
                         {{ pl_drop('rdAdd', 'Add frames', hint='Science, bias, dark or flat · .fits .fit .fts · then Reduce again', folder=False) }}
+                        <div class="pl-progress pl-upload-state" id="rdAddBar" hidden><span class="pl-bar"><span></span></span><small></small></div>
                         <p class="pl-hint" id="rdAddMsg" role="status" aria-live="polite"></p>
                     </div>
                 </section>
