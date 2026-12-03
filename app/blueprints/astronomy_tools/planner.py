@@ -505,26 +505,33 @@ def generate_trigger_script_route():
 # ===============================================================================
 # TARGET AUTOCOMPLETE (for visibility planner)
 # ===============================================================================
-@astronomy_tools_bp.route('/api/target_autocomplete')
-def target_autocomplete():
-    """Quick DB search returning name/ra/dec for autocomplete."""
-    q = request.args.get('q', '').strip()
+_DESIG_PREFIX = re.compile(r'^\s*(?:AT|SN|TDE|FRB|LRN|ILRT|NOVA|KN|GRB)\s*(?=\d{4}[A-Za-z]{1,4}\b)', re.I)
+
+
+def kinder_targets(q, limit=10):
+    """Kinder objects matching q as {name, ra, dec, …}; AT2026abc also finds SN2026abc (prefix ignored)."""
+    from app.db.transient import search_tns_objects
+    q = (q or '').strip()
     if len(q) < 2:
-        return jsonify([])
-    try:
-        from app.db.transient import search_tns_objects
-        viewer = session.get('user') or {}
-        rows = search_tns_objects(search_term=q, limit=10, apply_permissions=True,
+        return []
+    viewer = session.get('user') or {}
+    terms = [q]
+    bare = _DESIG_PREFIX.sub('', q)
+    if bare != q:
+        terms.insert(0, bare)
+    out, seen = [], set()
+    for term in terms:
+        rows = search_tns_objects(search_term=term, limit=limit, apply_permissions=True,
                                   viewer_email=viewer.get('email') or None,
                                   viewer_is_admin=bool(viewer.get('is_admin')))
-        out = []
         for r in rows:
             prefix = r.get('name_prefix', '') or ''
             name   = (prefix + (r.get('name', '') or '')).strip()
             ra     = r.get('ra', '')
             dec    = r.get('declination', '')
-            if not name or ra is None or dec is None:
+            if not name or ra is None or dec is None or name in seen:
                 continue
+            seen.add(name)
             out.append({
                 'name': name,
                 'ra':   str(ra),
@@ -533,6 +540,13 @@ def target_autocomplete():
                 'mag':  str(r.get('discoverymag', '') or ''),
                 'internal_names': str(r.get('internal_names', '') or ''),
             })
-        return jsonify(out)
+    return out[:limit]
+
+
+@astronomy_tools_bp.route('/api/target_autocomplete')
+def target_autocomplete():
+    """Quick DB search returning name/ra/dec for autocomplete."""
+    try:
+        return jsonify(kinder_targets(request.args.get('q', '')))
     except Exception:
         return jsonify([])

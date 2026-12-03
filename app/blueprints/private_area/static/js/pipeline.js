@@ -457,6 +457,7 @@
             say(msg, 'Looking up ' + q + '…');
             try {
                 const r = await api(API + '/resolve?name=' + encodeURIComponent(q));
+                if (r.name) name.value = r.name;
                 form.elements.ra.value = r.ra;
                 form.elements.dec.value = r.dec;
                 say(msg, 'Found in ' + r.source + '.', 'ok');
