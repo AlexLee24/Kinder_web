@@ -1,0 +1,53 @@
+{% extends '_base.html' %}
+{#- Calibrated frames of a reduction batch shared by a link: no login, a password the owner chose. Download only. -#}
+{% block title %}{{ 'Shared calibrated frames' if locked else batch.name ~ ' · Calibrated frames' }} - Kinder{% endblock %}
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline.css') }}">
+    <meta name="robots" content="noindex, nofollow">
+{% endblock %}
+
+{% block content %}
+    <div class="kw-page pl-page pl-public">
+        {% if locked %}
+        <section class="kw-panel pl-public-lock" aria-labelledby="rdLockTitle">
+            <div class="kw-panel-head"><h2 id="rdLockTitle">Shared calibrated frames</h2></div>
+            <p class="kw-panel-desc">The owner protected these frames with a password.</p>
+            <form method="post" autocomplete="off">
+                <div class="kw-field">
+                    <label for="rdPubPw">Password</label>
+                    <input type="password" id="rdPubPw" name="password" maxlength="64" required autofocus autocomplete="off">
+                </div>
+                {% if error %}<p class="pl-msg is-error" role="alert">That password is not right.</p>{% endif %}
+                <div class="pl-form-foot"><button class="kw-btn kw-btn-primary" type="submit">Open</button></div>
+            </form>
+        </section>
+        {% else %}
+        <header class="kw-page-head">
+            <div>
+                <span class="kw-eyebrow">Reduction · calibrated frames · shared, download only</span>
+                <h1>{{ batch.name }}</h1>
+                <p class="pl-ws-sub"><span>{{ results|rejectattr('master')|list|length }} calibrated frames</span></p>
+            </div>
+            {% if results %}<div class="kw-page-actions"><a class="kw-btn kw-btn-sm kw-btn-primary" href="{{ url_for('private_area.pipeline_reduction_public_zip', token=token) }}">Download all (.zip)</a></div>{% endif %}
+        </header>
+        <section class="kw-panel" aria-labelledby="rdPubFilesT">
+            <div class="kw-panel-head"><h2 id="rdPubFilesT">Frames</h2><span class="kw-panel-meta">{{ results|length }}</span></div>
+            {% if not results %}
+            <div class="pl-empty"><b>No calibrated frames</b>This batch has no results (any more).</div>
+            {% else %}
+            <div class="kw-table-wrap"><table class="kw-table">
+                <thead><tr><th scope="col">Frame</th><th scope="col">Astrometry</th><th scope="col" class="is-num">Size</th><th scope="col"><span class="kw-sr">Download</span></th></tr></thead>
+                <tbody>
+                {% for r in results %}
+                <tr><td class="pl-mono">{{ r.name }}</td>
+                    <td>{% if r.master %}<span class="pl-faint">Master</span>{% elif r.solved %}{% set s = r.astrometry.pixscale %}{{ ('%.3f″/px'|format(s)) if s else 'Solved' }}{% else %}<span class="pl-faint">Not solved</span>{% endif %}</td>
+                    <td class="is-num">{{ '%.1f MB'|format(r.size / 1048576) }}</td>
+                    <td class="pl-row-acts"><a class="kw-btn kw-btn-sm kw-btn-ghost" href="{{ url_for('private_area.pipeline_reduction_public_file', token=token, rel=r.name) }}">Download</a></td></tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+            {% endif %}
+        </section>
+        {% endif %}
+    </div>
+{% endblock %}

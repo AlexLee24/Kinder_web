@@ -290,6 +290,44 @@
         if (!added) return;
         setTimeout(() => location.reload(), notes.length ? 3000 : 0);
     });
+    // share the calibrated frames: a link + a password, no login (like AutoPhOT results)
+    const shareBox = $('rdShare');
+    if (shareBox) {
+        const links = $('rdShareLinks'), smsg = $('rdShareMsg');
+        $('rdShareOpen').addEventListener('click', () => { shareBox.showModal(); $('rdSharePw').focus(); });
+        shareBox.querySelector('[data-close]').addEventListener('click', () => shareBox.close());
+        shareBox.addEventListener('click', e => { if (e.target === shareBox) shareBox.close(); });
+        const wire = li => {
+            const url = li.querySelector('input');
+            url.addEventListener('focus', () => url.select());
+            li.querySelector('[data-copy]').addEventListener('click', async ev => {
+                url.select();
+                try { await navigator.clipboard.writeText(url.value); } catch (e) { document.execCommand('copy'); }
+                const b = ev.currentTarget; b.textContent = 'Copied';
+                setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+            });
+            armable(li.querySelector('[data-stop]'), 'Stop the link?', async () => {
+                try { await api(base + '/share/stop', { id: li.dataset.id }); li.remove(); }
+                catch (err) { say(smsg, err.message, 'error'); }
+            });
+        };
+        links.querySelectorAll('li').forEach(wire);
+        $('rdShareForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            say(smsg, 'Creating…');
+            try {
+                const r = await api(base + '/share', { password: $('rdSharePw').value });
+                const li = el('li', { 'data-id': r.id },
+                    el('input', { type: 'text', readonly: true, value: r.url, 'aria-label': 'Link', spellcheck: 'false' }),
+                    el('button', { type: 'button', class: 'kw-btn kw-btn-sm', 'data-copy': true, text: 'Copy' }),
+                    el('button', { type: 'button', class: 'kw-btn kw-btn-sm kw-btn-ghost', 'data-stop': true, text: 'Stop' }));
+                links.prepend(li);
+                wire(li);
+                $('rdSharePw').value = '';
+                say(smsg, 'Link created. Give the password to the people you share it with.', 'ok');
+            } catch (err) { say(smsg, err.message, 'error'); }
+        });
+    }
     const ticked = new Set();
 
     const STEP_ICON = { done: '<svg class="kw-ic-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>', failed: '<svg class="kw-ic-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>', skipped: '–', running: '', pending: '' };

@@ -168,6 +168,52 @@ def batches(user='', is_admin=False):
     return sorted(out, key=lambda s: s['created'] or 0, reverse=True)
 
 
+# ── Calibrated frames shared by a link: no login, a password the owner chose (like AutoPhOT results) ──
+
+def share_create(bid, password, user=''):
+    from werkzeug.security import generate_password_hash
+    pw = str(password or '')
+    if not 4 <= len(pw) <= 64:
+        raise PipelineError('Choose a password of 4 to 64 characters.')
+    d = bdir(bid)
+    b = _read(d / 'batch.json')
+    share = {'id': secrets.token_hex(4), 'token': secrets.token_urlsafe(18), 'hash': generate_password_hash(pw),
+             'at': time.time(), 'by': user}
+    b['shares'] = (b.get('shares') or []) + [share]
+    _write(d / 'batch.json', b)
+    return share
+
+
+def shares(bid):
+    """The links (id, token, time; never the password hash)."""
+    return [{k: x.get(k) for k in ('id', 'token', 'at')} for x in _read(bdir(bid) / 'batch.json').get('shares') or []]
+
+
+def share_stop(bid, share_id):
+    d = bdir(bid)
+    b = _read(d / 'batch.json')
+    old = b.get('shares') or []
+    if not any(x.get('id') == share_id for x in old):
+        raise NotFound('No such link.')
+    b['shares'] = [x for x in old if x.get('id') != share_id]
+    _write(d / 'batch.json', b)
+
+
+def find_share(token):
+    """(batch id, share) for a link, or (None, None)."""
+    import hmac
+    token = str(token or '')
+    r = root()
+    if not token or not r.is_dir():
+        return None, None
+    for d in r.iterdir():
+        if d.is_dir() and BID_RE.fullmatch(d.name):
+            for x in _read(d / 'batch.json').get('shares') or []:
+                if hmac.compare_digest(str(x.get('token') or ''), token):
+                    return d.name, x
+    return None, None
+
+
 def delete(bid):
     _busy(bid)
     shutil.rmtree(bdir(bid))

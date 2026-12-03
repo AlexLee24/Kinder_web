@@ -177,7 +177,9 @@ def pipeline_reduction_batch(bid):
     return render_template('pipeline_reduction.html', current_path='/pipeline', stages=pconfig.STAGES,
                            batch=reduce.summary(bid), files=reduce._read(reduce.bdir(bid) / 'batch.json').get('files') or {},
                            types=reduce.TYPES, workspaces=workspaces, keep_days=reduce.KEEP_DAYS,
-                           run={**reduce.job(bid), 'results': reduce.results(bid)})
+                           run={**reduce.job(bid), 'results': reduce.results(bid)},
+                           share_links=[{**x, 'url': url_for('private_area.pipeline_reduction_public', token=x['token'], _external=True)}
+                                        for x in reduce.shares(bid)])
 
 
 @private_area_bp.route('/pipeline/reduction/<bid>/file/<path:rel>')
@@ -205,6 +207,66 @@ def pipeline_reduction_zip(bid):
         abort(404)
     name = ap.target_id(reduce._name(b)) or bid
     return send_file(z, as_attachment=True, download_name=f'{name}_reduced.zip', mimetype='application/zip')
+
+
+# ── Calibrated frames shared by a link: no login, a password the owner chose ──
+
+def _shared_batch(token):
+    bid, share = reduce.find_share(token)
+    if not share:
+        abort(404)
+    return bid, share
+
+
+@private_area_bp.route('/pipeline/calibrated/<token>', methods=['GET', 'POST'])
+def pipeline_reduction_public(token):
+    bid, share = _shared_batch(token)
+    key = f"rd_share_{share['id']}"
+    if request.method == 'POST':
+        if not rate_limit.allow(f'reduction-share-pw:{share["id"]}:{request.remote_addr or ""}', 10, 600):
+            abort(429)
+        if ap.check_result_password(share, request.form.get('password', '')):
+            session[key] = True
+            return redirect(url_for('private_area.pipeline_reduction_public', token=token))
+        return _no_store(make_response(render_template('pipeline_reduction_public.html', locked=True, error=True,
+                                                       token=token, current_path='/pipeline'), 403))
+    if not session.get(key):
+        return _no_store(make_response(render_template('pipeline_reduction_public.html', locked=True, error=False,
+                                                       token=token, current_path='/pipeline')))
+    return _no_store(make_response(render_template(
+        'pipeline_reduction_public.html', locked=False, token=token, current_path='/pipeline',
+        batch=reduce.summary(bid), results=reduce.results(bid))))
+
+
+def _shared_batch_open(token):
+    """Batch id of an unlocked link; otherwise None (the caller sends them to the password page)."""
+    bid, share = _shared_batch(token)
+    return bid if session.get(f"rd_share_{share['id']}") else None
+
+
+@private_area_bp.route('/pipeline/calibrated/<token>/file/<path:rel>')
+def pipeline_reduction_public_file(token, rel):
+    bid = _shared_batch_open(token)
+    if not bid:
+        return redirect(url_for('private_area.pipeline_reduction_public', token=token))
+    try:
+        p = reduce.result_path(bid, rel)
+    except ap.NotFound:
+        abort(404)
+    return _no_store(send_file(p, as_attachment=True, download_name=p.name, mimetype='application/fits'))
+
+
+@private_area_bp.route('/pipeline/calibrated/<token>/results.zip')
+def pipeline_reduction_public_zip(token):
+    bid = _shared_batch_open(token)
+    if not bid:
+        return redirect(url_for('private_area.pipeline_reduction_public', token=token))
+    try:
+        z = reduce.zip_path(bid)
+    except ap.NotFound:
+        abort(404)
+    name = ap.target_id(reduce._name(reduce._read(reduce.bdir(bid) / 'batch.json'))) or bid
+    return _no_store(send_file(z, as_attachment=True, download_name=f'{name}_reduced.zip', mimetype='application/zip'))
 
 
 @private_area_bp.route('/pipeline/telescopes')
@@ -895,6 +957,23 @@ def pipeline_api_reduction_new():
     bid = reduce.create(_actor())
     logger.info('pipeline: %s made reduction batch %s', _actor(), bid)
     return jsonify({'success': True, 'id': bid, 'url': url_for('private_area.pipeline_reduction_batch', bid=bid)})
+
+
+@private_area_bp.route('/api/pipeline/reduction/<bid>/share', methods=['POST'])
+@_bapi
+def pipeline_api_reduction_share(bid):
+    share = reduce.share_create(bid, _body().get('password'), user=_actor())
+    logger.info('pipeline: %s shared reduction batch %s', _actor(), bid)
+    return jsonify({'success': True, 'id': share['id'],
+                    'url': url_for('private_area.pipeline_reduction_public', token=share['token'], _external=True)})
+
+
+@private_area_bp.route('/api/pipeline/reduction/<bid>/share/stop', methods=['POST'])
+@_bapi
+def pipeline_api_reduction_share_stop(bid):
+    reduce.share_stop(bid, str(_body().get('id') or ''))
+    logger.info('pipeline: %s stopped a link of reduction batch %s', _actor(), bid)
+    return jsonify({'success': True})
 
 
 @private_area_bp.route('/api/pipeline/reduction/<bid>/upload', methods=['POST'])

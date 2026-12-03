@@ -25,6 +25,7 @@
                 <span class="pl-state" id="rdState"></span>
                 <button type="button" class="kw-btn kw-btn-sm kw-btn-primary" id="rdRun" hidden>Reduce</button>
                 <button type="button" class="kw-btn kw-btn-sm" id="rdStop" hidden>Stop</button>
+                <button type="button" class="kw-btn kw-btn-sm" id="rdShareOpen">Share…{% if share_links %} <span class="kw-n">{{ share_links|length }}</span>{% endif %}</button>
                 <button type="button" class="kw-btn kw-btn-sm kw-btn-ghost" id="rdDelete">Delete batch</button>
             </div>
         </header>
@@ -85,6 +86,27 @@
             </aside>
         </div>
     </div>
+    <dialog class="kw-modal rd-share" id="rdShare" aria-labelledby="rdShareTitle">
+        <div class="kw-modal-card">
+            <div class="kw-modal-head"><h3 id="rdShareTitle">Share the calibrated frames</h3></div>
+            <p class="pl-hint">Anyone with the link and the password can download the calibrated frames and masters of this batch. They do not need to log in and cannot change anything. To change a password, stop the link and make a new one. Links end when the batch is deleted.</p>
+            <form id="rdShareForm" autocomplete="off">
+                <div class="kw-field"><label for="rdSharePw">Password for this link</label>
+                    <input type="text" id="rdSharePw" maxlength="64" minlength="4" spellcheck="false" autocomplete="off" placeholder="4 to 64 characters"></div>
+                <p class="pl-msg" id="rdShareMsg" role="status" aria-live="polite"></p>
+                <div class="pl-share-btns"><button class="kw-btn kw-btn-primary" type="submit">Create link</button></div>
+            </form>
+            <ul class="pl-res-links" id="rdShareLinks">
+                {% for l in share_links %}
+                <li data-id="{{ l.id }}"><input type="text" readonly value="{{ l.url }}" aria-label="Link" spellcheck="false">
+                    <button type="button" class="kw-btn kw-btn-sm" data-copy>Copy</button>
+                    <button type="button" class="kw-btn kw-btn-sm kw-btn-ghost" data-stop>Stop</button>
+                    <small class="pl-faint" data-ts="{{ l.at }}"></small></li>
+                {% endfor %}
+            </ul>
+            <div class="kw-modal-foot"><button type="button" class="kw-btn" data-close>Close</button></div>
+        </div>
+    </dialog>
 {% endblock %}
 
 {% block scripts %}
