@@ -239,7 +239,8 @@
                     };
                     show();
                     try { await uploadFile(base, list[k].file, n => { sent = start + n; show(); }); }
-                    catch (err) { failed.push(list[k].file.name + ': ' + err.message); sent = start + list[k].file.size; }
+                    catch (err) { failed.push(list[k].file.name + ': ' + err.message); }
+                    sent = start + list[k].file.size;
                 }
                 if (failed.length === list.length) throw new Error(failed[0]);
                 say(msg, failed.length ? plural(failed.length, 'frame') + ' not uploaded: ' + failed[0] : 'Starting the reduction…', failed.length ? 'error' : 'ok');
@@ -264,14 +265,19 @@
         const out = $('rdAddMsg');
         const list = files.filter(f => FITS_RE.test(f.name) && !f.name.startsWith('.'));
         if (!list.length) { out.textContent = 'No .fits / .fit / .fts files.'; return; }
-        const failed = [];
+        const failed = [], skipped = [];
         for (let k = 0; k < list.length; k++) {
             out.textContent = 'Uploading ' + (k + 1) + ' of ' + list.length + ' · ' + list[k].name;
-            try { await uploadFile(base, list[k], () => {}); }
+            try { const r = await uploadFile(base, list[k], () => {}); if (r.skipped) skipped.push(r); }
             catch (err) { failed.push(list[k].name + ': ' + err.message); }
         }
-        if (failed.length) { out.textContent = plural(failed.length, 'frame') + ' not added: ' + failed[0]; if (failed.length === list.length) return; }
-        setTimeout(() => location.reload(), failed.length ? 2500 : 0);
+        const added = list.length - failed.length - skipped.length;
+        const notes = [];
+        if (skipped.length) notes.push(plural(skipped.length, 'duplicate') + ' skipped (' + skipped[0].skipped + (skipped[0].same_as !== skipped[0].skipped ? ' = ' + skipped[0].same_as : '') + (skipped.length > 1 ? ', …' : '') + ')');
+        if (failed.length) notes.push(plural(failed.length, 'frame') + ' not added: ' + failed[0]);
+        out.textContent = notes.join(' · ');
+        if (!added) return;
+        setTimeout(() => location.reload(), notes.length ? 3000 : 0);
     });
     const ticked = new Set();
 
