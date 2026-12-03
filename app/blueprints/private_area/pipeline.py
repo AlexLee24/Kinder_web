@@ -563,7 +563,27 @@ def pipeline_log(tid):
 def pipeline_api_resolve():
     if not rate_limit.allow(f'pipeline-resolve:{_actor()}', 30, 300):
         return jsonify({'success': False, 'error': 'Too many look-ups; wait a few minutes.'}), 429
-    return jsonify({'success': True, **ap.resolve(request.args.get('name', ''))})
+    name = request.args.get('name', '').strip()
+    hit = _kinder_target(name)
+    if hit:
+        return jsonify({'success': True, **hit})
+    return jsonify({'success': True, **ap.resolve(name)})
+
+
+def _kinder_target(name):
+    """Position from the Kinder object list when name is one of its objects (AT/SN prefix ignored)."""
+    from app.blueprints.astronomy_tools.planner import _DESIG_PREFIX, kinder_targets
+    key = lambda s: _DESIG_PREFIX.sub('', s or '').replace(' ', '').lower()
+    try:
+        rows = kinder_targets(name, limit=10)
+    except Exception:
+        return None
+    want = key(name)
+    for r in rows:
+        names = [r['name']] + [n.strip() for n in r.get('internal_names', '').split(',')]
+        if any(key(n) == want for n in names if n):
+            return {'ra': r['ra'], 'dec': r['dec'], 'source': 'Kinder (' + r['name'] + ')', 'name': r['name']}
+    return None
 
 
 @private_area_bp.route('/api/pipeline/coverage')
