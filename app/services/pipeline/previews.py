@@ -16,7 +16,7 @@ from . import autophot as ap
 
 logger = logging.getLogger(__name__)
 
-CACHE_NAME = '.preview.png'
+CACHE_NAME = '.preview2.png'      # 2: with the template crop (2026-12-03)
 ZOOM_ARCSEC = 90           # side of the target zoom
 FULL_MAX_PX = 900          # the whole frame is binned down to about this
 
@@ -56,6 +56,14 @@ def _sources(tid, name, run):
         diff = next((p for p in sorted(folder.glob('diff_*.fit*'))
                      if p.is_file() and not p.name.endswith(('_decorr.fits', '_photometry.fits'))), None)
     return folder, original, diff
+
+
+def _template_of(folder):
+    """The template AutoPhOT aligned to this image (<filter>_template.fits in its output folder), or None."""
+    if folder is None:
+        return None
+    return next((p for p in sorted(folder.glob('*_template.fit*'))
+                 if p.is_file() and '.weight.' not in p.name), None)
 
 
 def _load(path):
@@ -126,7 +134,7 @@ def _zoom_panel(ax, data, wcs, coord, title, arcsec=ZOOM_ARCSEC):
     ax.text(cut.shape[1] * 0.95 - bar / 2, cut.shape[0] * 0.08, '10″', color='white', ha='center', va='bottom', fontsize=9)
 
 
-def _render(original, diff, coord, title):
+def _render(original, diff, coord, title, template=None):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -134,7 +142,12 @@ def _render(original, diff, coord, title):
     from matplotlib.patches import Circle
 
     data, wcs, hdr = _load(original)
-    panels = 3 if diff is not None else 2
+    crops = [('Crop Raw', None)]
+    if template is not None:
+        crops.append(('Crop Template', template))
+    if diff is not None:
+        crops.append(('Crop Diff', diff))
+    panels = 1 + len(crops)
     fig, axes = plt.subplots(1, panels, figsize=(5.2 * panels, 5.6), facecolor='black',
                              gridspec_kw={'width_ratios': [1.25] + [1] * (panels - 1)})
     ax = axes[0]
@@ -153,16 +166,20 @@ def _render(original, diff, coord, title):
     bits = [str(hdr['FILTER'])] if hdr.get('FILTER') not in (None, '') else []
     if hdr.get('EXPTIME') not in (None, ''):
         bits.append(f"{hdr['EXPTIME']:g} s" if isinstance(hdr['EXPTIME'], (int, float)) else str(hdr['EXPTIME']))
-    ax.set_title(f'{original.name}\n{w}×{h} px' + (f" · {' · '.join(bits)}" if bits else ''),
-                 color='white', fontsize=9, loc='left')
-    _zoom_panel(axes[1], data, wcs, coord, f'Target · {ZOOM_ARCSEC}″')
-    if diff is not None:
+    ax.set_title(f'Full Raw\n{w}×{h} px' + (f" · {' · '.join(bits)}" if bits else ''),
+                 color='white', fontsize=10, loc='left')
+    for k, (label, path) in enumerate(crops, start=1):
+        if path is None:
+            _zoom_panel(axes[k], data, wcs, coord, f'{label} · {ZOOM_ARCSEC}″')
+            continue
         try:
-            ddata, dwcs, _ = _load(diff)
-            _zoom_panel(axes[2], ddata, dwcs, coord, f'Difference · {ZOOM_ARCSEC}″')
+            cdata, cwcs, chdr = _load(path)
+            src = str(chdr.get('SURVEY') or chdr.get('TELESCOP') or '').strip()[:24] if label == 'Crop Template' else ''
+            _zoom_panel(axes[k], cdata, cwcs, coord, f'{label} · {ZOOM_ARCSEC}″' + (f' · {src}' if src else ''))
         except Exception:
-            logger.exception('preview: could not read %s', diff)
-            axes[2].set_axis_off()
+            logger.exception('preview: could not read %s', path)
+            axes[k].set_axis_off()
+            axes[k].set_title(f'{label} · not readable', color='#aaa', fontsize=10, loc='left')
     fig.suptitle(title, color='#ddd', fontsize=11, x=0.01, ha='left')
     buf = io.BytesIO()
     fig.savefig(buf, format='png', dpi=90, facecolor='black', bbox_inches='tight')
@@ -172,14 +189,15 @@ def _render(original, diff, coord, title):
 
 def preview_png(tid, name, run=None):
     folder, original, diff = _sources(tid, name, run)
+    template = _template_of(folder)
     cache = folder / CACHE_NAME if folder is not None else None
-    newest = max((p.stat().st_mtime for p in (original, diff) if p is not None), default=0)
+    newest = max((p.stat().st_mtime for p in (original, diff, template) if p is not None), default=0)
     if cache is not None and cache.is_file() and cache.stat().st_mtime >= newest:
         return cache.read_bytes()
     if original is None:
         raise ap.NotFound('The FITS of this image are no longer kept.')
     cfg = ap.run_paths(tid, run)['cfg']
-    png = _render(original, diff, _target_coord(cfg), ap._ap_base(name))
+    png = _render(original, diff, _target_coord(cfg), ap._ap_base(name), template)
     if cache is not None:
         try:
             tmp = cache.with_suffix('.tmp')
