@@ -95,11 +95,20 @@
             if (!resp.ok || !data.success) throw new Error(data.error || 'Could not load the document');
             render(data.content);
             const heads = buildToc();
+            window.DocFold?.init(body);
             track(heads);
-            if (location.hash) {
-                const t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-                if (t) t.scrollIntoView();
-            }
+            const jump = (id) => {
+                const t = document.getElementById(id);
+                if (!t) return false;
+                window.DocFold?.reveal(body, t);
+                t.scrollIntoView();
+                return true;
+            };
+            document.addEventListener('click', (e) => {
+                const a = e.target.closest('[data-toc]');
+                if (a && jump(a.dataset.toc)) { e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); }
+            });
+            if (location.hash) jump(decodeURIComponent(location.hash.slice(1)));
         } catch (e) {
             body.innerHTML = '';
             const p = document.createElement('p');

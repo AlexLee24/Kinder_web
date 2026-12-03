@@ -149,6 +149,7 @@
         // Same as the reader: a first heading that repeats the title is not shown twice.
         const first = $('pvBody').firstElementChild;
         if (first && first.tagName === 'H1' && first.textContent.trim() === title.value.trim()) first.remove();
+        window.DocFold?.init($('pvBody'));
     }
     function mode(isPreview) {
         $('docWrite').hidden = isPreview;
