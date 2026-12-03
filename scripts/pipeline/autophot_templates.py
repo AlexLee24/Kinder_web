@@ -655,7 +655,7 @@ def gaia_cached(wdir, target):
 VIZIER_MIRRORS = ('https://vizier.cfa.harvard.edu', 'https://vizier.cds.unistra.fr', 'https://vizier.iucaa.in')
 
 
-def gaia_synth_csv(ra, dec, radius_deg, bands, out, timeout=60):
+def gaia_synth_csv(ra, dec, radius_deg, bands, out, timeout=30):
     """Gaia DR3 synthetic SDSS photometry (I/360/syntphot) around (ra, dec) as an AutoPhOT custom catalogue CSV
     (ra, dec, <band>, <band>_err); the number of stars written, 0 when no mirror answers. Used when the Gaia archive
     itself refuses (HTTP 429, AT2026alof u 2026-12-02)."""
@@ -669,14 +669,20 @@ def gaia_synth_csv(ra, dec, radius_deg, bands, out, timeout=60):
     cols = ['RA_ICRS', 'DE_ICRS'] + [c for b in bands for c in (f'{b}mag', f'F{b}', f'e_F{b}', f'{b}Flag')]
     q = urllib.parse.urlencode({'-source': 'I/360/syntphot', '-c': f'{ra:.6f} {dec:+.6f}', '-c.rd': f'{radius_deg:.4f}',
                                 '-out.max': '20000', '-out': ','.join(cols)})
-    for host in VIZIER_MIRRORS:
+    import time
+    tries = [(h, n) for n in range(3) for h in VIZIER_MIRRORS]    # a mirror that fails once often answers a minute later
+    for host, n in tries:
+        if n and host == VIZIER_MIRRORS[0]:
+            time.sleep(20 * n)
         try:
             with urllib.request.urlopen(f'{host}/viz-bin/asu-tsv?{q}', timeout=timeout) as r:
                 text = r.read().decode('utf-8', 'replace')
-        except Exception:
+        except Exception as e:
+            print(f'[web] Gaia synthetic photometry: {host} failed ({type(e).__name__}: {e})', flush=True)
             continue
         lines = [ln for ln in text.splitlines() if ln and not ln.startswith('#')]
         if len(lines) < 3 or not lines[0].startswith('RA_ICRS'):
+            print(f'[web] Gaia synthetic photometry: {host} sent no table', flush=True)
             continue
         head = lines[0].split('\t')
         rows = []
