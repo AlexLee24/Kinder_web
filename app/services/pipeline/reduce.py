@@ -228,6 +228,20 @@ def _frame_info(path, name):
             'date': str(h.get('DATE-OBS') or '').strip()[:19], 'size': os.path.getsize(path)}
 
 
+_SAME_KEYS = ('type', 'date', 'filter', 'exptime', 'camera', 'telescope', 'object')
+
+
+def _same_frame(files, info):
+    """Name of a frame already in the batch with the same header (a copy under another name), else None."""
+    if not info.get('date'):
+        return None
+    key = tuple(info.get(k) for k in _SAME_KEYS)
+    for other, o in files.items():
+        if tuple(o.get(k) for k in _SAME_KEYS) == key:
+            return other
+    return None
+
+
 def upload_chunk(bid, name, offset, total, data):
     d = bdir(bid)
     _busy(bid)
@@ -238,7 +252,7 @@ def upload_chunk(bid, name, offset, total, data):
         raise PipelineError('Upload out of range; start the file again.')
     dest = d / 'raw' / name
     if dest.exists():
-        raise PipelineError(f'{name} is already in this batch.')
+        return {'done': True, 'skipped': name, 'same_as': name}
     part = d / '.uploads' / (name + '.part')
     part.parent.mkdir(exist_ok=True)
     if offset == 0:
@@ -258,8 +272,12 @@ def upload_chunk(bid, name, offset, total, data):
     except PipelineError:
         part.unlink(missing_ok=True)
         raise
-    os.replace(part, dest)
     b = _read(d / 'batch.json')
+    twin = _same_frame(b.get('files') or {}, info)
+    if twin:
+        part.unlink(missing_ok=True)
+        return {'done': True, 'skipped': name, 'same_as': twin}
+    os.replace(part, dest)
     b.setdefault('files', {})[name] = info
     _write(d / 'batch.json', b)
     return {'done': True, 'name': name, 'file': info}
