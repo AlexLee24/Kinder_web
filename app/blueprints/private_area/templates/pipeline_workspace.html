@@ -103,7 +103,7 @@
             <section class="kw-panel pl-job" id="plJob" aria-labelledby="plJobTitle">
                 <div class="kw-panel-head">
                     {{ pl_step(5, 'Run AutoPhOT') }}
-                    <button type="button" class="kw-btn kw-btn-primary" id="plRun">Run</button>
+                    <button type="button" class="kw-btn kw-btn-primary" id="plRun" data-images="{{ ap.n_images or 0 }}">Run</button>
                 </div>
                 <p class="pl-job-state" id="plJobState" aria-live="polite"></p>
                 <div class="pl-progress" id="plProgress" hidden><span class="pl-bar"><span></span></span><small></small></div>

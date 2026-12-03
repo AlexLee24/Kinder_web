@@ -392,6 +392,8 @@
         return { ok, failed };
     }
 
+    const NCPU_SUGGEST = 8;   // images in parallel offered before a run of more than 10 images (shared 24-core server)
+
     // ── Workspace form (both the wizard and the workspace page) ───────────────
     function formBody(form) {
         const f = form.elements;
@@ -1325,6 +1327,19 @@
                 wsForm.elements.ra.focus();
                 return;
             }
+            const nImg = parseInt(runBtn.dataset.images, 10) || 0, ncpuIn = wsForm && wsForm.elements.ncpu;
+            const cur = ncpuIn ? parseInt(ncpuIn.value, 10) || 1 : 0, want = Math.min(nImg, NCPU_SUGGEST);
+            if (ncpuIn && nImg > 10 && cur < want && !runBtn.dataset.asked) {
+                runBtn.dataset.asked = '1';
+                const use = el('button', { type: 'button', class: 'kw-btn kw-btn-primary kw-btn-sm', text: 'Use ' + want + ' and run' });
+                const keep = el('button', { type: 'button', class: 'kw-btn kw-btn-sm', text: 'Run with ' + cur });
+                stateEl.className = 'pl-job-state';
+                stateEl.replaceChildren(el('span', { text: nImg + ' images with Images in parallel at ' + cur + '. Run more at once? ' }), use, ' ', keep);
+                use.addEventListener('click', () => { ncpuIn.value = want; ncpuIn.dispatchEvent(new Event('change', { bubbles: true })); runBtn.click(); });
+                keep.addEventListener('click', () => runBtn.click());
+                return;
+            }
+            delete runBtn.dataset.asked;
             runBtn.disabled = true;
             say(stateEl, 'Starting…');
             try {
