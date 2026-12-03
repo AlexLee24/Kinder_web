@@ -266,11 +266,22 @@
         const list = files.filter(f => FITS_RE.test(f.name) && !f.name.startsWith('.'));
         if (!list.length) { out.textContent = 'No .fits / .fit / .fts files.'; return; }
         const failed = [], skipped = [];
+        const bar = $('rdAddBar'), fill = bar.querySelector('.pl-bar > span'), note = bar.querySelector('small');
+        const total = list.reduce((a, f) => a + f.size, 0) || 1;
+        let sent = 0;
+        bar.hidden = false; out.textContent = '';
         for (let k = 0; k < list.length; k++) {
-            out.textContent = 'Uploading ' + (k + 1) + ' of ' + list.length + ' · ' + list[k].name;
-            try { const r = await uploadFile(base, list[k], () => {}); if (r.skipped) skipped.push(r); }
+            const start = sent;
+            const show = () => {
+                fill.style.width = Math.min(100, Math.round(sent / total * 100)) + '%';
+                note.textContent = 'Uploading ' + (k + 1) + ' of ' + list.length + ' · ' + sizeText(sent) + ' of ' + sizeText(total);
+            };
+            show();
+            try { const r = await uploadFile(base, list[k], n => { sent = start + n; show(); }); if (r.skipped) skipped.push(r); }
             catch (err) { failed.push(list[k].name + ': ' + err.message); }
+            sent = start + list[k].size; show();
         }
+        bar.hidden = true;
         const added = list.length - failed.length - skipped.length;
         const notes = [];
         if (skipped.length) notes.push(plural(skipped.length, 'duplicate') + ' skipped (' + skipped[0].skipped + (skipped[0].same_as !== skipped[0].skipped ? ' = ' + skipped[0].same_as : '') + (skipped.length > 1 ? ', …' : '') + ')');
