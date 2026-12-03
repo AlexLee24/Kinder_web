@@ -94,6 +94,16 @@
                     </li>
                     {% endfor %}
                 </ul>
+                {% if duty_last %}
+                <details class="lc-last">
+                    <summary><span class="kw-label">Last duty</span> <small>admins · longest ago first{% set od = duty_last|selectattr('overdue')|list %}{% if od %} · {{ od|length }} over 2 months{% endif %}</small></summary>
+                    <ul class="lc-last-list">
+                        {% for r in duty_last %}
+                        <li{% if r.overdue %} class="is-over"{% endif %}><span>{{ r.name }}</span><span class="lc-last-d">{% if r.last %}<time datetime="{{ r.last.isoformat() }}">{{ r.last.strftime('%Y-%m-%d') }}</time> · {% endif %}{{ r.ago }}</span></li>
+                        {% endfor %}
+                    </ul>
+                </details>
+                {% endif %}
             </section>
             <section class="kw-panel lc-hl" aria-labelledby="lcSoonT">
                 <div class="kw-panel-head"><h2 id="lcSoonT">Coming up</h2></div>

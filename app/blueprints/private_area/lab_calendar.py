@@ -61,6 +61,29 @@ def _duty_denied(fields, row=None):
     return None
 
 
+def _duty_last(today, members):
+    """Admins: each member's last Trigger duty night (up to today), longest ago first; never served = first.
+    Rule of thumb from the Lab guide: everyone takes a week at least every two months."""
+    from app.services import lab_calendar as cal
+    last = {}
+    for e in cal.events(today, past_days=730, future_days=0):
+        if e['category'] != 'trigger' or not e.get('assignee_email') or e['d'] > today:
+            continue
+        k = e['assignee_email'].lower()
+        d = min(e['end_d'], today)
+        if k not in last or d > last[k]:
+            last[k] = d
+    rows = []
+    for email, name in members.items():
+        d = last.get(email.lower())
+        days = (today - d).days if d else None
+        rows.append({'email': email, 'name': name, 'last': d, 'days': days,
+                     'ago': ('this week' if days < 7 else f'{days // 7} wk ago') if d else 'never',
+                     'overdue': d is None or days > 61})
+    rows.sort(key=lambda r: (r['last'] is not None, r['last'] or today, r['name'].lower()))
+    return rows
+
+
 def _members():
     """{email: name} of the people who can take Trigger duty: GREAT Lab members and admins, by name."""
     from app.db.auth import get_users
@@ -134,6 +157,10 @@ def lab_calendar():
 
     user = session['user']
     members = _members()
+    duty_last = _duty_last(today, members) if user.get('is_admin') else []
+    if duty_last:      # admin pickers: longest without duty first, with when they last served
+        members = {r['email']: f"{r['name']} · {'never' if not r['last'] else 'last ' + r['last'].strftime('%d %b')}"
+                   for r in duty_last}
     return render_template(
         'lab_calendar.html', current_path='/lab_calendar',
         today_events=today_evs, soon_events=soon_evs, today_date=today,
@@ -141,7 +168,7 @@ def lab_calendar():
         categories=cal.CATEGORIES, sources=cal.SOURCES, lab_categories=cal.LAB_CATEGORIES,
         repeat_labels=cal.REPEAT_LABELS, remind_labels=cal.REMIND_LABELS, default_remind=cal.DEFAULT_REMIND,
         src=src, kind=kind, q=q,
-        members=members, duty_tonight=duty_tonight, lot_closed=lot_closed,
+        members=members, duty_last=duty_last, duty_tonight=duty_tonight, lot_closed=lot_closed,
         duty_choices={e: n for e, n in members.items()
                       if user.get('is_admin') or e.lower() == (user.get('email') or '').lower()},
         duty_weeks=duty_weeks, sunset_today=cal.lulin_sunset(today).strftime('%H:%M'),
