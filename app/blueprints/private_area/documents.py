@@ -203,8 +203,10 @@ def document_new():
     if denied:
         return denied
     cat = request.args.get('category')
+    user = session.get('user') or {}
     return render_template('document_edit.html', current_path='/documents', doc=None,
-                           categories=DOC_CATEGORIES, default_category=cat if cat in DOC_CATEGORIES else 'guide')
+                           categories=DOC_CATEGORIES, default_category=cat if cat in DOC_CATEGORIES else 'guide',
+                           author_label=user.get('name') or user.get('username') or 'GREAT Lab')
 
 
 @private_area_bp.route('/documents/<filename>/edit')
@@ -217,7 +219,7 @@ def document_edit(filename):
     if not doc:
         abort(404)
     return render_template('document_edit.html', current_path='/documents', doc=doc,
-                           categories=DOC_CATEGORIES, default_category=doc['category'])
+                           categories=DOC_CATEGORIES, default_category=doc['category'], author_label=doc['author'])
 
 
 def _new_filename(title):

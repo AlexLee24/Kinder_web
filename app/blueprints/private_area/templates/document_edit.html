@@ -1,6 +1,7 @@
 {% extends '_base.html' %}
-{#- Write or edit one document (admins), like EAU's post form: cover, title, summary, category, Markdown body with a
-    live preview beside it (phones: Write / Preview switch). Paste or drop an image into the body to upload it.
+{#- Write or edit one document (admins), laid out like EAU's article editor: left = the paper (big title, summary,
+    Edit / Preview switch, formatting toolbar, Markdown body, "Add at the end" inserts); right = sticky settings
+    (Publish, Category, Cover image, Author). The body is still stored as Markdown.
     document_edit.js saves through POST /api/documents/save. -#}
 {% block title %}{{ 'Edit' if doc else 'New' }} document - Docs - Kinder{% endblock %}
 {% block head %}
@@ -15,64 +16,90 @@
         {{ 'Back to the document' if doc else 'All documents' }}
     </a>
 {% endblock %}
-{% block bar_right %}
-    <span class="doc-edit-status" id="docEditStatus" role="status"></span>
-    <button type="button" class="kw-btn kw-btn-sm" id="docSaveDraft">Save draft</button>
-    <button type="button" class="kw-btn kw-btn-sm kw-btn-primary" id="docPublish">{{ 'Update' if doc and not doc.draft else 'Publish' }}</button>
-{% endblock %}
 
 {% block content %}
-<div class="kw-page doc-edit-page">
-    <div class="kw-seg doc-edit-tabs" role="tablist" aria-label="Write or preview">
-        <button type="button" class="kw-seg-item is-on" role="tab" aria-selected="true" data-pane="write">Write</button>
-        <button type="button" class="kw-seg-item" role="tab" aria-selected="false" data-pane="preview">Preview</button>
-    </div>
+<div class="kw-page doc-ed" id="docEdit" data-filename="{{ doc.filename if doc else '' }}">
+    <form class="doc-ed-grid" id="docEditForm" autocomplete="off">
+        <div class="doc-ed-main">
+            <div class="doc-ed-paper">
+                <label for="docTitle" class="sr-only">Title</label>
+                <textarea id="docTitle" class="doc-ed-title" rows="1" maxlength="200" required placeholder="Title">{{ doc.title if doc else '' }}</textarea>
+                <label for="docSummary" class="sr-only">Summary</label>
+                <textarea id="docSummary" class="doc-ed-dek" rows="1" maxlength="600" placeholder="One or two sentences (optional, shown under the title and on the card)">{{ doc.summary if doc else '' }}</textarea>
 
-    <div class="doc-edit" id="docEdit" data-pane="write" data-filename="{{ doc.filename if doc else '' }}">
-        <form class="doc-edit-form" id="docEditForm" autocomplete="off">
-            <div class="kw-field">
-                <label for="docTitle">Title</label>
-                <input type="text" id="docTitle" class="doc-title-input" maxlength="200" required value="{{ doc.title if doc else '' }}" placeholder="e.g. How to run the Lulin pipeline">
-            </div>
-            <div class="kw-field">
-                <label for="docSummary">Summary</label>
-                <textarea id="docSummary" rows="2" maxlength="600" placeholder="One or two sentences shown on the card and under the title">{{ doc.summary if doc else '' }}</textarea>
-            </div>
-            <div class="doc-edit-row">
-                <div class="kw-field">
-                    <label for="docCategory">Category</label>
-                    <select id="docCategory">
-                        {% for key, label in categories.items() %}<option value="{{ key }}"{% if key == default_category %} selected{% endif %}>{{ label }}</option>{% endfor %}
-                    </select>
+                <div class="doc-ed-bar">
+                    <div class="kw-seg" role="group" aria-label="Edit or preview">
+                        <button type="button" class="kw-seg-item is-on" id="docModeEdit" aria-pressed="true">Edit</button>
+                        <button type="button" class="kw-seg-item" id="docModePreview" aria-pressed="false">Preview</button>
+                    </div>
+                    <span class="doc-ed-stat" id="docMinutes"></span>
+                    <span class="doc-ed-hint">Drop or paste images</span>
+                    {#- Narrow screens put the settings under the paper, so the bar keeps a Save draft button there. -#}
+                    <button type="button" class="kw-btn kw-btn-sm doc-ed-save-mini" id="docSaveMini">Save draft</button>
                 </div>
-                <div class="kw-field">
-                    <span class="kw-label">Cover image</span>
-                    <div class="doc-cover-pick">
-                        <div class="doc-cover-thumb" id="docCoverThumb">{% if doc and doc.cover %}<img src="{{ doc.cover }}" alt="">{% else %}None{% endif %}</div>
-                        <label class="kw-btn kw-btn-sm" for="docCoverFile">Choose…</label>
-                        <input type="file" id="docCoverFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
-                        <button type="button" class="kw-btn kw-btn-sm kw-btn-ghost" id="docCoverRemove"{% if not (doc and doc.cover) %} hidden{% endif %}>Remove</button>
-                        <input type="hidden" id="docCover" value="{{ doc.cover if doc else '' }}">
+
+                <div class="doc-ed-write" id="docWrite">
+                    <div class="doc-ed-block">
+                        <div class="doc-ed-tools" role="toolbar" aria-label="Formatting" id="docTools"></div>
+                        <label for="docBodyInput" class="sr-only">Body (Markdown)</label>
+                        <textarea id="docBodyInput" class="doc-ed-body" spellcheck="false" placeholder="Write something…">{{ doc.body if doc else '' }}</textarea>
+                        <p class="doc-help">Markdown: <code>## Heading</code> makes a section in the contents · <code>**bold**</code> · <code>[link](https://…)</code> · <code>```</code> for code · <code>{{ '{{' }}hide=KEY{{ '}}' }}</code> shows a value from tutorials/.env to Lab members only</p>
+                    </div>
+                    <div class="doc-ed-add">
+                        <p class="doc-ed-add-k">Add at the end</p>
+                        <div class="doc-ed-add-row" id="docAdd"></div>
+                        <input type="file" id="docImageFile" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
                     </div>
                 </div>
-            </div>
-            <div class="doc-checks">
-                <label><input type="checkbox" id="docPinned"{% if doc and doc.is_pinned %} checked{% endif %}> Important (pin to the top)</label>
-            </div>
-            <div class="kw-field">
-                <label for="docBodyInput">Body (Markdown)</label>
-                <textarea id="docBodyInput" class="doc-body-input" spellcheck="false" placeholder="## First section&#10;&#10;Write in Markdown. Paste or drop an image to upload it.">{{ doc.body if doc else '' }}</textarea>
-                <p class="doc-help"><code>## Heading</code> makes a section in the contents · <code>**bold**</code> · <code>[link](https://…)</code> · <code>```</code> for code · paste or drop images · <code>{{ '{{' }}hide=KEY{{ '}}' }}</code> shows a value from tutorials/.env to Lab members only</p>
-            </div>
-        </form>
 
-        <section class="doc-edit-preview" aria-label="Preview">
-            <p class="doc-edit-preview-k">Preview</p>
-            <h1 class="doc-read-title" id="pvTitle"></h1>
-            <p class="doc-read-dek" id="pvSummary"></p>
-            <div class="doc-md" id="pvBody"></div>
-        </section>
-    </div>
+                <section class="doc-ed-preview" id="docPreview" hidden aria-live="polite">
+                    <div class="doc-ed-pvcover" id="pvCover" hidden><img alt=""></div>
+                    <h1 class="doc-read-title" id="pvTitle"></h1>
+                    <p class="doc-read-dek" id="pvSummary"></p>
+                    <div class="doc-md" id="pvBody"></div>
+                </section>
+            </div>
+        </div>
+
+        <aside class="doc-ed-side" aria-label="Document settings">
+            <section class="doc-ed-card">
+                <h2 class="doc-ed-h">Publish</h2>
+                <p class="doc-ed-status"><span class="doc-ed-dot{% if doc and not doc.draft %} is-live{% endif %}"></span>{{ 'Published' if doc and not doc.draft else 'Draft' }}</p>
+                <div class="doc-ed-actions">
+                    <button type="button" class="kw-btn" id="docSaveDraft">Save draft</button>
+                    <button type="button" class="kw-btn kw-btn-primary" id="docPublish">{{ 'Update' if doc and not doc.draft else 'Publish' }}</button>
+                </div>
+                <p class="doc-ed-msg" id="docEditStatus" role="status"></p>
+                <p class="doc-ed-help">Drafts are seen by admins only · ⌘S saves a draft</p>
+            </section>
+
+            <section class="doc-ed-card">
+                <h2 class="doc-ed-h"><label for="docCategory">Category</label></h2>
+                <select id="docCategory" class="doc-ed-input">
+                    {% for key, label in categories.items() %}<option value="{{ key }}"{% if key == default_category %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <label class="doc-ed-check"><input type="checkbox" id="docPinned"{% if doc and doc.is_pinned %} checked{% endif %}> Pin to the top (important)</label>
+            </section>
+
+            <section class="doc-ed-card">
+                <h2 class="doc-ed-h">Cover image</h2>
+                <div class="doc-ed-cover" id="docCoverThumb"{% if not (doc and doc.cover) %} hidden{% endif %}>{% if doc and doc.cover %}<img src="{{ doc.cover }}" alt="">{% endif %}</div>
+                <div class="doc-ed-cover-actions">
+                    <label class="kw-btn kw-btn-sm" for="docCoverFile" id="docCoverPick">{{ 'Replace' if doc and doc.cover else 'Choose image' }}</label>
+                    <input type="file" id="docCoverFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+                    <button type="button" class="kw-btn kw-btn-sm kw-btn-ghost" id="docCoverRemove"{% if not (doc and doc.cover) %} hidden{% endif %}>Remove</button>
+                    <input type="hidden" id="docCover" value="{{ doc.cover if doc else '' }}">
+                </div>
+                <p class="doc-ed-help">Optional; shown on the card and above the title, uncropped</p>
+            </section>
+
+            <section class="doc-ed-card">
+                <h2 class="doc-ed-h">Author</h2>
+                <p class="doc-ed-author">{{ author_label }}</p>
+                <p class="doc-ed-help">The account that first saved it; cannot be changed</p>
+            </section>
+        </aside>
+    </form>
 </div>
 {% endblock %}
 
