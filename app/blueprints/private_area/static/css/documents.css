@@ -119,15 +119,19 @@
 /* ── Reader ───────────────────────────────────────────────────────────── */
 .doc-progress { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 60; pointer-events: none; }
 .doc-progress span { display: block; height: 100%; width: 0; background: var(--kw-accent); }
-.doc-read { max-width: 1180px; }
+.doc-read { max-width: 1600px; }
 .doc-read-cover { margin: 0 0 28px; display: flex; justify-content: center; border-radius: var(--kw-radius-xl);
     background: rgba(0, 0, 0, 0.3); border: 1px solid var(--kw-hairline); overflow: hidden; }
 .doc-read-cover img { display: block; max-width: 100%; max-height: min(52vh, 520px); width: auto; height: auto; object-fit: contain; }
-.doc-read-grid { display: grid; grid-template-columns: 240px minmax(0, 46rem); gap: 20px 48px; align-items: start; }
+.doc-read-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0 32px; align-items: start; }
+/* The title and the body share one paper card that fills the rest of the width (no empty band on the right). */
+.doc-read-head, .doc-main { background: var(--kw-card-bg); border: 1px solid var(--kw-border); }
+.doc-read-head { padding: 32px 48px 4px; border-bottom: 0; border-radius: var(--kw-radius-xl) var(--kw-radius-xl) 0 0; }
+.doc-main { padding: 8px 48px 32px; border-top: 0; border-radius: 0 0 var(--kw-radius-xl) var(--kw-radius-xl); }
 .doc-read-side { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; padding-top: 4px; }
 .doc-read-head { grid-row: 1; }
 .doc-main { grid-row: 2; }
-.doc-read-head { grid-column: 2; margin-bottom: 8px; }
+.doc-read-head { grid-column: 2; margin-bottom: 0; }
 .doc-read-cat { display: inline-block; margin-bottom: 10px; font-size: 0.84rem; color: var(--kw-accent); text-decoration: none; }
 .doc-read-cat::after { display: none !important; }
 .doc-read-title { margin: 0; font-size: clamp(1.6rem, 1.25rem + 1.4vw, 2.4rem); line-height: 1.2; font-weight: 600;
@@ -211,6 +215,7 @@
     .doc-read-side { order: 2; margin: 14px 0 20px; }
     .doc-read-head { order: 1; }
     .doc-main { order: 3; }
+    .doc-read-head, .doc-main { background: none; border: 0; border-radius: 0; padding: 0; }
     .doc-rail { display: none; }
     .doc-toc-m { display: block; margin: 0 0 22px; border-radius: var(--kw-radius-lg); background: var(--kw-card-bg); border: 1px solid var(--kw-border); }
     .doc-toc-m summary { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; cursor: pointer; font-size: 0.9rem; color: var(--kw-text-primary); }
