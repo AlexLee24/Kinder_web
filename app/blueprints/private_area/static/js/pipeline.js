@@ -1295,6 +1295,8 @@
             if (isRunning !== running) setRunning(isRunning);
             const wasHidden = ans.hidden;
             ans.hidden = !j.waiting;
+            const q = $('plQuestion');
+            if (q) { q.textContent = j.question || ''; q.hidden = !j.question; }
             if (j.waiting && wasHidden) ans.elements.text.focus();
             const p = j.progress;
             prog.hidden = !p;
