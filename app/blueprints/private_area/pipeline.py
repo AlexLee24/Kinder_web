@@ -827,7 +827,10 @@ def pipeline_api_settings(tid):
 @private_area_bp.route('/api/pipeline/autophot/<tid>/run', methods=['POST'])
 @_api(edit=True)
 def pipeline_api_run(tid):
-    ap.start(tid, user=_actor())
+    only = (request.get_json(silent=True) or {}).get('only') or None   # Results › Rerun: one image by itself
+    if only is not None and not (isinstance(only, list) and all(isinstance(x, str) for x in only) and len(only) <= 50):
+        return jsonify({'success': False, 'error': 'Bad image list'}), 400
+    ap.start(tid, user=_actor(), only=only)
     return jsonify({'success': True})
 
 

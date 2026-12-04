@@ -1360,6 +1360,30 @@
         api(base + '/job').then(d => { if (show(d.job)) startPolling(); }).catch(() => {});
     }
 
+    // ── Results › Rerun: measure one image again by itself (the other rows stay) ──
+    document.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-rerun]');
+        if (!b || !base) return;
+        if (b.dataset.armed !== '1') {               // second click confirms; the label change keeps the row's width
+            b.dataset.armed = '1';
+            b.textContent = 'Confirm';
+            setTimeout(() => { if (b.dataset.armed === '1') { b.dataset.armed = ''; b.textContent = 'Rerun'; } }, 4000);
+            return;
+        }
+        b.dataset.armed = '';
+        b.disabled = true;
+        b.textContent = 'Starting…';
+        try {
+            await api(base + '/run', { only: [b.dataset.rerun] });
+            location.href = location.pathname + '?tab=run';
+        } catch (err) {
+            b.disabled = false;
+            b.textContent = 'Rerun';
+            b.title = err.message;
+            alert(err.message);
+        }
+    });
+
     // ── All AutoPhOT settings (loaded when opened) ────────────────────────────
     const all = $('plAll');
     if (all) {
