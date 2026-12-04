@@ -811,6 +811,14 @@ def pipeline_api_remove_image(tid):
     return jsonify({'success': True})
 
 
+@private_area_bp.route('/api/pipeline/autophot/<tid>/templates/delete', methods=['POST'])
+@_api(edit=True)
+def pipeline_api_delete_template(tid):
+    gone = ap.delete_template(tid, str(_body().get('band') or ''))
+    logger.info('pipeline: %s deleted the %s template folder(s) of %s', _actor(), ', '.join(gone), tid)
+    return jsonify({'success': True, 'deleted': gone})
+
+
 @private_area_bp.route('/api/pipeline/autophot/<tid>/images/restore', methods=['POST'])
 @_api(edit=True)
 def pipeline_api_restore_image(tid):

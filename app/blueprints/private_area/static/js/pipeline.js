@@ -407,6 +407,7 @@
             ts_size: parseFloat(f.ts_size.value) || 10, ts_align: f.ts_align.value, ts_forceconv: f.ts_forceconv.value,
             ts_crop: f.ts_crop.checked,
             resolve_wcs: !!(f.resolve_wcs && f.resolve_wcs.checked),
+            ts_fresh: !!(f.ts_fresh && f.ts_fresh.checked),
         };
         if (overrides) b.overrides = overrides;
         return b;
@@ -940,6 +941,15 @@
             cov.replaceChildren(...kids);
         }
 
+        function deleteTemplateButton(band) {
+            if (!canEdit) return null;
+            const b = el('button', { type: 'button', class: 'pl-tree-dl pl-tree-del', 'aria-label': 'Delete the ' + band + ' template folder', text: 'Delete' });
+            armable(b, 'Confirm', async () => {
+                try { await api(base + '/templates/delete', { band }); load(); } catch (err) { fail(err); }
+            });
+            return b;
+        }
+
         function renderTree(d) {
             const tree = $('plTree');
             if (!tree) return;
@@ -971,7 +981,8 @@
                 Object.keys(byBand).sort().map(b => el('li', { class: 'pl-d3' }, el('b', { text: b + '_template/' }), el('small', { text: byBand[b] }),
                     el('button', { type: 'button', class: 'pl-tree-dl', 'data-tpl-preview': b, 'aria-label': 'Preview the ' + b + ' template', text: 'Preview' }),
                     el('a', { class: 'pl-tree-dl pl-tree-dl2', href: '/pipeline/autophot/' + encodeURIComponent(tid) + '/template/' + encodeURIComponent(b), download: '',
-                              'aria-label': 'Download the ' + b + ' template', text: 'Download' }))),
+                              'aria-label': 'Download the ' + b + ' template', text: 'Download' }),
+                    deleteTemplateButton(b))),
                 el('li', { class: 'is-dir pl-d1' + (page.dataset.results ? '' : ' is-later') }, el('b', { text: 'images_REDUCED/' }), el('small', { text: page.dataset.results ? 'AutoPhOT output' : 'after the first run' })),
                 nLegacy ? el('li', { class: 'is-dir pl-d1' }, el('b', { text: 'legacy/' }), el('small', { text: plural(nLegacy, 'earlier run') })) : null,
             ].flat().filter(Boolean));

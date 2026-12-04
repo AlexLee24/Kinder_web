@@ -511,6 +511,9 @@ def _build_cfg(tid, body, old, user):
             # AutoPhOT's own plate solve on top of the one done before the run (off: AT2026alhu LOT 2026-12-04, its
             # order-4 re-solve over-fitted by 132 px and every template alignment was rejected)
             'resolve_wcs': _flag(body, old, 'resolve_wcs', False),
+            # Download templates: empty templates/ before the run downloads (AT2026alhu 2026-12-04: a SkyMapper
+            # fallback stayed next to the Legacy download and its marker made the next run use it again)
+            'ts_fresh': _flag(body, old, 'ts_fresh', True),
             'wdir': str(runs_root() / '.wdir'), 'created': old.get('created') or time.time(),
             'created_by': old.get('created_by') or user}
 
@@ -925,6 +928,23 @@ def remove_image(tid, rel):
     cfg = _read_json(tdir(tid) / 'target.json')
     cfg['removed'] = sorted(set(cfg.get('removed') or []) | {rel})
     _write_json(tdir(tid) / 'target.json', cfg)
+
+
+def delete_template(tid, band):
+    """Delete templates/<band>_template/ (and AutoPhOT's <band>p_template/): the template, its resampled copies,
+    PSF files and Kinder's survey marker. The next run with Download templates fetches it again."""
+    _busy(tid)
+    band = str(band or '').strip()
+    if not re.fullmatch(r'[A-Za-z0-9]{1,12}', band):
+        raise NotFound('No such template.')
+    tpl = images_dir(tid) / 'templates'
+    gone = [d for d in (tpl / f'{band}_template', tpl / f'{band}p_template') if d.is_dir()]
+    if not gone:
+        raise NotFound('No such template.')
+    for d in gone:
+        shutil.rmtree(d)
+    logger.info('pipeline: %s: deleted %s', tid, ', '.join(d.name for d in gone))
+    return [d.name for d in gone]
 
 
 def restore_image(tid, rel):

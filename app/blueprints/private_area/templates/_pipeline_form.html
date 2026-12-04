@@ -71,6 +71,8 @@
                 <input type="number" id="plTsSize{{ tid }}" name="ts_size" min="1" max="60" step="1" value="{{ cfg.ts_size or 10 }}"></div>
         </div>
         <p class="pl-cov" data-cov="ts_download" aria-live="polite" hidden></p>
+        <label class="pl-check"><input type="checkbox" name="ts_fresh"{% if cfg.get('ts_fresh', True) %} checked{% endif %}>
+            <span>Delete the old templates before downloading (otherwise a template already in templates/ is used again)</span></label>
         <p class="pl-hint">AutoPhOT downloads a template per filter when it runs. Pan-STARRS covers Dec &gt; −30°, SDSS its footprint, Legacy Survey most of the extragalactic sky (DR11 adds more DECam area and the z band; cutouts carry MAGZP 22.5 and the local PSF depth). Pan-STARRS cuts each template from one sky cell, so near a cell edge it comes out smaller than the size asked for. Changing the survey or the size downloads the templates again.</p>
     </div>
 
