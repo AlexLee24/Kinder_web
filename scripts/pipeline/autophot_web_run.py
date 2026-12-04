@@ -570,6 +570,17 @@ def main():
             print(f'[web] template/catalogue preparation skipped: {e}', flush=True)
     if ts['do_subtraction']:                         # 網頁 TS 區的設定
         dl = cfg_in.get('ts_download') or False
+        if dl and cfg_in.get('ts_fresh', True) and not os.environ.get('KINDER_ONLY'):
+            # "Delete the old templates before downloading": every <band>_template/ goes (cutout, AutoPhOT's
+            # resampled copies, Kinder's survey marker), so this run downloads afresh. A one-image rerun keeps them.
+            _tpl = os.path.join(config.get('fits_dir') or cfg_in.get('fits_dir') or '', 'templates')
+            if os.path.isdir(_tpl):
+                import shutil as _sh
+                _gone = sorted(n for n in os.listdir(_tpl) if n.endswith('_template') and os.path.isdir(os.path.join(_tpl, n)))
+                for n in _gone:
+                    _sh.rmtree(os.path.join(_tpl, n), ignore_errors=True)
+                if _gone:
+                    print('[web] templates: deleted the old ' + ', '.join(_gone) + ' before downloading', flush=True)
         if dl in ('panstarrs', 'legacy', 'sdss', 'skymapper') and not cfg_in.get('ts_force'):
             # one survey picked by hand: it for the bands it has, the best other survey for the rest
             # (Pan-STARRS has no u: AT2026alof u, 2026-12-02, had no template)

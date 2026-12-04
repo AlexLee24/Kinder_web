@@ -66,8 +66,8 @@ def test_route_count_is_stable(app):
     # (rows, one row, a point, its cutouts, rerun).
     # 461 with Admin › Site temporary API keys (/admin/site/temp_keys GET + POST, …/<id>/revoke).
     # 462 with POST /api/v1/auto_phot/<id>/stop.
-    # 472 with shared calibrated frames (/pipeline/calibrated/<token>, …/file, …/results.zip, share + stop APIs).
-    assert sum(1 for _ in app.url_map.iter_rules()) == 472
+    # 473 with /templates/delete. 472 with shared calibrated frames (/pipeline/calibrated/<token>, …/file, …/results.zip, share + stop APIs).
+    assert sum(1 for _ in app.url_map.iter_rules()) == 473
 
 
 def test_duplicate_rules_keep_precedence(app):

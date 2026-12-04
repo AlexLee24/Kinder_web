@@ -149,6 +149,14 @@ button.pl-tag.is-partial { opacity: 0.85; border-style: dashed; }
 .pl-tree .pl-tree-dl { margin-left: auto; flex: none; padding: 2px 8px; border-radius: 6px; font-family: var(--kw-font-sans); font-size: max(0.74rem, 11px); color: var(--kw-accent); text-decoration: none; }
 .pl-tree .pl-tree-dl { border: 0; background: none; cursor: pointer; }
 .pl-tree .pl-tree-dl2 { margin-left: 0; }
+.pl-tree .pl-tree-del { margin-left: 0; min-width: 5.2em; text-align: center; color: var(--kw-danger, #e5484d); }
+.pl-tree .pl-tree-del.is-armed, .pl-tree .pl-tree-del:hover { background: color-mix(in srgb, var(--kw-danger, #e5484d) 14%, transparent); }
+@media (max-width: 600px) {   /* phone: the template file name goes to its own line, the buttons stay beside the folder */
+    .pl-tree .pl-d3 { flex-wrap: wrap; gap: 0 4px; padding-left: 28px; }
+    .pl-tree .pl-d3 small { order: 1; flex-basis: 100%; padding-left: 14px; }
+    .pl-tree .pl-d3 .pl-tree-dl { padding: 2px 5px; }
+    .pl-tree .pl-d3 .pl-tree-del { min-width: 4.6em; }
+}
 .pl-tpl-preview { margin: 14px 0 0; }
 .pl-tpl-preview figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: max(0.78rem, 11px); color: var(--kw-text-muted); }
 .pl-tpl-preview img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; background: #000; }
