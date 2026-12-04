@@ -591,6 +591,9 @@ def main():
         ts['templates_size'] = float(cfg_in.get('ts_size') or 10)
         ts['alignment_method'] = cfg_in.get('ts_align') or 'spalipy'
         ts['forceconv'] = cfg_in.get('ts_forceconv') or 'REF'
+    # Re-solve the WCS (web option, off by default): every frame already got astrometry before the run
+    # (ensure_astrometry); AutoPhOT solving again can over-fit SIP (AT2026alhu LOT: 132 px) and wreck alignment.
+    config.setdefault('wcs', {})['redo_wcs'] = bool(cfg_in.get('resolve_wcs'))
     for key, value in (cfg_in.get('overrides') or {}).items():          # 網頁「全部設定」改過的值：'photometry.detection_limit' → 5.0
         *path, last = key.split('.')
         d = config
