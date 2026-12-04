@@ -581,6 +581,11 @@ def main():
                     _sh.rmtree(os.path.join(_tpl, n), ignore_errors=True)
                 if _gone:
                     print('[web] templates: deleted the old ' + ', '.join(_gone) + ' before downloading', flush=True)
+        if dl == 'legacy_dr11':
+            # Kinder's own Legacy cutout, DR11 first: AutoPhOT's downloader stops at 3000 px × 0.262″ = 13.1′
+            # (AT2026alhu asked for 15′); autophot_templates switches to coarser pixels past that.
+            kt.LEGACY_LAYERS = ('ls-dr11', 'ls-dr10')
+            dl = 'legacy'
         if dl in ('panstarrs', 'legacy', 'sdss', 'skymapper') and not cfg_in.get('ts_force'):
             # one survey picked by hand: it for the bands it has, the best other survey for the rest
             # (Pan-STARRS has no u: AT2026alof u, 2026-12-02, had no template)
