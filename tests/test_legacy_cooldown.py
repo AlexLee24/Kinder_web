@@ -10,7 +10,7 @@ def test_timeout_then_skip(tmp_path, monkeypatch):
     monkeypatch.setattr(at, 'LEGACY_HEALTH', tmp_path / 'health.json')
     calls = []
 
-    def slow(url, params, deadline):
+    def slow(url, params, deadline, **kw):
         calls.append(params['layer'])
         raise TimeoutError('not done after 240 s')
     monkeypatch.setattr(at, '_get_within', slow)
@@ -29,7 +29,7 @@ def test_429_waits_and_retries(tmp_path, monkeypatch):
     monkeypatch.setattr(at, 'LEGACY_429_WAITS', (0, 0, 0))
     n = {'calls': 0}
 
-    def flaky(url, params, deadline):
+    def flaky(url, params, deadline, **kw):
         n['calls'] += 1
         if n['calls'] < 3:
             r = requests.Response()
