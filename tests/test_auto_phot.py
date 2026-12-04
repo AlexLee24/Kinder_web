@@ -531,6 +531,10 @@ def test_a_redrawn_status_line_is_not_a_question():
     assert _looks_like_prompt('Running query...\r') is False
     assert _looks_like_prompt('Telescope name not found, enter it: ') is True
     assert _looks_like_prompt('Choose one\n> \n') is True
+    assert _looks_like_prompt('Legacy cutout: 100%|█████| 137M/137M [02:27<00:00, 979kB/s]') is False
+    from app.services.pipeline.autophot import _question
+    log = 'done\nLegacy cutout: 100%|██| 1M/1M [00:01<00:00, 9kB/s]\n\n  2 file(s) have missing keywords.\n  Continue anyway? [y/N]: '
+    assert _question(log) == '2 file(s) have missing keywords.\nContinue anyway? [y/N]:'
     assert _looks_like_prompt('[1/5] [OK] a.fits\n') is False
 
 

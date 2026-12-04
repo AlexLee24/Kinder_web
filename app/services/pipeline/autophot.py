@@ -1094,6 +1094,7 @@ def job(tid):
     except OSError:
         j['log'] = ''
     j['waiting'] = j.get('status') == 'running' and _looks_like_prompt(j['log'])
+    j['question'] = _question(j['log']) if j['waiting'] else ''
     j['progress'] = _progress(log)
     j.pop('pid', None)
     return j
@@ -1123,7 +1124,30 @@ def _looks_like_prompt(log):
         return False
     if tail.endswith('\n'):
         return tail.rstrip().endswith('>')
+    last = tail.rsplit('\n', 1)[-1].rsplit('\r', 1)[-1]
+    if PROGRESS_BAR_RE.search(last):     # a finished tqdm bar ('Legacy cutout: 100%|███| 137M/137M') has no newline
+        return False                     # either (AT2026alhu 2026-12-04 showed the answer box with nothing asked)
     return True
+
+
+PROGRESS_BAR_RE = re.compile(r'\d+%\|.*\||\d+(\.\d+)?\s*(it|kB|MB|B)/s\]')
+
+
+def _question(log):
+    """What AutoPhOT asks: the lines of its prompt (up to the last blank line, at most 6), progress bars dropped."""
+    lines = []
+    for raw in reversed(log[-3000:].split('\n')):
+        line = raw.rsplit('\r', 1)[-1].rstrip()
+        if not line.strip():
+            if lines:
+                break
+            continue
+        if PROGRESS_BAR_RE.search(line) or line.endswith('⟵ sent from the web page'):
+            break
+        lines.append(line.strip())
+        if len(lines) >= 6:
+            break
+    return '\n'.join(reversed(lines))[:800]
 
 
 @contextlib.contextmanager
