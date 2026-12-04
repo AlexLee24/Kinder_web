@@ -47,8 +47,19 @@ UA = 'Kinder-pipeline-templates/1.0'
 LABELS = {'panstarrs': 'Pan-STARRS', 'legacy': 'Legacy Survey', 'sdss': 'SDSS', 'skymapper': 'SkyMapper'}
 
 
+import sys
+import threading
+
+_LOG_LOCK = threading.Lock()
+_LEGACY_LOCK = threading.Lock()     # one Legacy cutout at a time: g, r, i together get HTTP 429 (2026-12-04)
+LEGACY_429_WAITS = (15, 45, 90)     # s to wait after a 429 before asking again (Retry-After wins when given)
+
+
 def log(msg):
-    print(f'[web] {msg}', flush=True)
+    # one write per line: bands downloading at the same time otherwise run their lines together
+    with _LOG_LOCK:
+        sys.stdout.write(f'[web] {msg}\n')
+        sys.stdout.flush()
 
 
 def _get(url, params=None, timeout=TIMEOUT):
@@ -140,6 +151,28 @@ def fetch_panstarrs(ra, dec, size, dest, band, autophot_fn=None):
     return Path(p) if p else None
 
 
+def _legacy_cutout(params, band):
+    """One Legacy fits-cutout, one band at a time; HTTP 429 (too many requests) waits and asks again."""
+    import requests
+    with _LEGACY_LOCK:
+        for i, wait in enumerate((0,) + LEGACY_429_WAITS):
+            if wait:
+                time.sleep(wait)
+            try:
+                return _get_within('https://www.legacysurvey.org/viewer/fits-cutout', params, LEGACY_DEADLINE)
+            except requests.HTTPError as e:
+                r = e.response
+                if r is None or r.status_code != 429 or i == len(LEGACY_429_WAITS):
+                    raise
+                try:
+                    nxt = max(LEGACY_429_WAITS[i], min(300, int(r.headers.get('Retry-After', 0))))
+                except ValueError:
+                    nxt = LEGACY_429_WAITS[i]
+                log(f'template {band}: Legacy says too many requests (429); asking again in {nxt} s')
+                if nxt != LEGACY_429_WAITS[i]:
+                    time.sleep(nxt - LEGACY_429_WAITS[i])
+
+
 def fetch_legacy(ra, dec, size, dest, band):
     """Legacy Survey DR10（不行再 DR11）viewer 的單波段 fits-cutout；AutoPhOT 自己的只有 gri。"""
     import io
@@ -158,9 +191,8 @@ def fetch_legacy(ra, dec, size, dest, band):
     for layer in LEGACY_LAYERS:
         try:
             log(f'template {band}: downloading Legacy {layer} ({npix}×{npix} px; the server can take a few minutes)')
-            content = _get_within('https://www.legacysurvey.org/viewer/fits-cutout',
-                                  {'ra': f'{ra:.6f}', 'dec': f'{dec:.6f}', 'layer': layer, 'pixscale': LEGACY_PIXSCALE,
-                                   'bands': band, 'size': npix}, LEGACY_DEADLINE)
+            content = _legacy_cutout({'ra': f'{ra:.6f}', 'dec': f'{dec:.6f}', 'layer': layer,
+                                      'pixscale': LEGACY_PIXSCALE, 'bands': band, 'size': npix}, band)
             with fits.open(io.BytesIO(content)) as hdul:
                 hdu = next(h for h in hdul if h.data is not None)
                 data = np.asarray(hdu.data, dtype='float32')
