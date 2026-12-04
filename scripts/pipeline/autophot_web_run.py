@@ -530,6 +530,22 @@ def main():
                         per_band.pop(b)
                     print(f'[web] Gaia archive not answering ({why}): {" ".join(gaia_bands)} not calibrated in this run '
                           '(measured, no zero point)', flush=True)
+    # Last resort for AutoPhOT's per-image catalogue fallback (vendored main.py, _kinder_fallback_catalogs): when every
+    # other catalogue gives a band no reference stars, it tries 'custom' = Gaia DR3 synthetic SDSS photometry.
+    if not config['catalog'].get('catalog_custom_fpath') and ra is not None:
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import autophot_templates as _ktf
+            fb = frame_bands(config.get('fits_dir') or cfg_in.get('fits_dir'))
+            if fb:
+                csv = os.path.join(cfg_in['wdir'], 'gaia_synth_fallback.csv')
+                got = _ktf.gaia_synth_csv(float(ra), float(dec), 0.35, fb, csv, rounds=1)
+                if got:
+                    config['catalog']['catalog_custom_fpath'] = csv
+                    print(f'[web] fallback catalogue ready: Gaia DR3 synthetic photometry, {got} stars '
+                          f'({" ".join(fb)}), used only where the other catalogues have no reference stars', flush=True)
+        except Exception as e:
+            print(f'[web] fallback catalogue skipped: {e}', flush=True)
     try:                                              # which catalogue calibrated each band (the Results table shows it)
         with open(tdir / 'kinder_catalogs.json', 'w') as f:
             json.dump({'default': str(config['catalog']['use_catalog']),

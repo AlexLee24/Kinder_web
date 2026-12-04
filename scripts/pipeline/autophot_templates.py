@@ -699,7 +699,7 @@ def gaia_cached(wdir, target):
 VIZIER_MIRRORS = ('https://vizier.cfa.harvard.edu', 'https://vizier.cds.unistra.fr', 'https://vizier.iucaa.in')
 
 
-def gaia_synth_csv(ra, dec, radius_deg, bands, out, timeout=30):
+def gaia_synth_csv(ra, dec, radius_deg, bands, out, timeout=30, rounds=3):
     """Gaia DR3 synthetic SDSS photometry (I/360/syntphot) around (ra, dec) as an AutoPhOT custom catalogue CSV
     (ra, dec, <band>, <band>_err); the number of stars written, 0 when no mirror answers. Used when the Gaia archive
     itself refuses (HTTP 429, AT2026alof u 2026-12-02)."""
@@ -714,7 +714,7 @@ def gaia_synth_csv(ra, dec, radius_deg, bands, out, timeout=30):
     q = urllib.parse.urlencode({'-source': 'I/360/syntphot', '-c': f'{ra:.6f} {dec:+.6f}', '-c.rd': f'{radius_deg:.4f}',
                                 '-out.max': '20000', '-out': ','.join(cols)})
     import time
-    tries = [(h, n) for n in range(3) for h in VIZIER_MIRRORS]    # a mirror that fails once often answers a minute later
+    tries = [(h, n) for n in range(rounds) for h in VIZIER_MIRRORS]    # a mirror that fails once often answers a minute later
     for host, n in tries:
         if n and host == VIZIER_MIRRORS[0]:
             time.sleep(20 * n)

@@ -166,6 +166,39 @@ from zeropoint import Zeropoint
 # =============================================================================
 
 
+
+# Kinder: catalogues to try, in order, when the selected one gives a band no reference stars.
+_KINDER_FALLBACK = {
+    "u": ("sdss", "gaia", "custom", "tic"),
+    "default": ("pan_starrs", "legacy", "sdss", "skymapper", "refcat", "gaia", "apass", "custom"),
+}
+
+
+def _kinder_fallback_catalogs(input_yaml, selected):
+    """The catalogues after `selected` that have a column for this image's band (from databases/catalog.yml)."""
+    band = input_yaml.get("imageFilter")
+    cat_cfg = input_yaml.get("catalog") or {}
+    order = cat_cfg.get("fallback_catalogs") or _KINDER_FALLBACK.get(band) or _KINDER_FALLBACK["default"]
+    try:
+        import yaml as _y
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "databases", "catalog.yml")) as fh:
+            have = _y.safe_load(fh) or {}
+    except Exception:
+        have = {}
+    norm = lambda c: "pan_starrs" if str(c).lower() in ("panstarrs", "pan-starrs", "ps1") else str(c).lower()
+    out = []
+    for c in order:
+        c = norm(c)
+        cols = have.get("panstarrs" if c == "pan_starrs" else c) or {}
+        if c == norm(selected) or c in out or band not in cols:
+            continue
+        if c == "custom":
+            fp = cat_cfg.get("catalog_custom_fpath")
+            if not fp or not os.path.isfile(str(fp)):
+                continue
+        out.append(c)
+    return out
+
 def _safe_wcs_from_header(header, silent=True):
     """
     Return a valid celestial WCS from a FITS header, else None.
@@ -4406,69 +4439,135 @@ def run_photometry():
             else:
                 _cat_region = None
 
-        if input_yaml["catalog"].get("build_catalog", False):
-            unCatalogSources = Calibrate_Catalog.build_complete_catalog(
-                target_coords=target_coords,
-                catalog_list=["refcat", "sdss", "pan_starrs", "apass", "2mass"],
-                max_separation=5,
-                radius=_cat_radius_arcmin,
-                regions=_cat_regions,
-            )
-        else:
-            unCatalogSources = Calibrate_Catalog.download(
-                target_coords=target_coords,
-                target_name=input_yaml["target_name"],
-                catalogName=selected_catalog_name,
-                catalog_custom_fpath=input_yaml["catalog"].get(
-                    "catalog_custom_fpath", None
-                ),
-                radius=_cat_radius_arcmin,
-                region=_cat_region,
-            )
+        # Kinder (2026-12-04): when the selected catalogue has no usable reference stars in this band (or its
+        # query fails), try the next catalogue that has the band, until none is left (AT2026alof u: "Measured
+        # (S/N 47) but no zero point: no reference stars in this band"). catalog.fallback_catalogs overrides
+        # the order; catalog.min_reference_stars (default 3) is the bar.
+        def _kinder_fetch_clean(selected_catalog_name, _cat_region, _cat_radius_arcmin):
+            if input_yaml["catalog"].get("build_catalog", False):
+                unCatalogSources = Calibrate_Catalog.build_complete_catalog(
+                    target_coords=target_coords,
+                    catalog_list=["refcat", "sdss", "pan_starrs", "apass", "2mass"],
+                    max_separation=5,
+                    radius=_cat_radius_arcmin,
+                    regions=_cat_regions,
+                )
+            else:
+                unCatalogSources = Calibrate_Catalog.download(
+                    target_coords=target_coords,
+                    target_name=input_yaml["target_name"],
+                    catalogName=selected_catalog_name,
+                    catalog_custom_fpath=input_yaml["catalog"].get(
+                        "catalog_custom_fpath", None
+                    ),
+                    radius=_cat_radius_arcmin,
+                    region=_cat_region,
+                )
 
-        #  Clean Catalog
+            #  Clean Catalog
+            width = image.shape[1]
+            height = image.shape[0]
+            border = 11
+
+            # Recalculate catalog pixel coordinates using post-alignment WCS
+            # The catalog was downloaded before alignment, so its pixel coordinates
+            # are based on the pre-alignment WCS. After SCAMP+SWarp alignment,
+            # the image is resampled and the WCS changes, so we must recalculate.
+            if "RA" in unCatalogSources.columns and "DEC" in unCatalogSources.columns:
+                try:
+                    coords = SkyCoord(
+                        ra=unCatalogSources["RA"].values * u.deg,
+                        dec=unCatalogSources["DEC"].values * u.deg,
+                        frame="icrs",
+                    )
+                    x_pix, y_pix = imageWCS.world_to_pixel(coords)
+                    unCatalogSources["x_pix"] = np.asarray(x_pix, dtype=float).ravel()
+                    unCatalogSources["y_pix"] = np.asarray(y_pix, dtype=float).ravel()
+                    logging.info(
+                        "Recalculated catalog pixel coordinates using post-alignment WCS"
+                    )
+                except Exception as e:
+                    logging.warning("Failed to recatalog pixel coordinates: %s", e)
+
+            CatalogSources = Calibrate_Catalog.clean(
+                selectedCatalog=unCatalogSources,
+                image_wcs=imageWCS,
+                catalogName=selected_catalog_name,
+                get_local_sources=False,
+                border=border,
+            )
+            # Deduplicate immediately after cleaning to prevent duplicates from propagating
+            if CatalogSources is not None and len(CatalogSources) > 0:
+                n_pre = len(CatalogSources)
+                CatalogSources = _remove_catalog_duplicates(
+                    CatalogSources, method="astropy", sep_threshold=0.1
+                )
+                n_post = len(CatalogSources)
+                if n_post < n_pre:
+                    logging.info(
+                        "Removed %s duplicates from cleaned catalog", n_pre - n_post
+                    )
+            return unCatalogSources, CatalogSources
+
+        def _kinder_usable(cs):
+            band = input_yaml.get("imageFilter")
+            if cs is None or len(cs) == 0 or band not in getattr(cs, "columns", ()):
+                return 0
+            return int(np.isfinite(pd.to_numeric(cs[band], errors="coerce")).sum())
+
+        def _kinder_region(name):
+            if isinstance(_cat_regions, dict) and _cat_regions:
+                r = _cat_regions.get(Catalog._normalize_catalog_name(str(name or ""))) or _cat_regions.get("default")
+                return r if isinstance(r, dict) else None
+            return None
+
+        _kinder_min = int(input_yaml["catalog"].get("min_reference_stars") or 3)
+        _kinder_tried = []
+        _kinder_queue = [selected_catalog_name] + [
+            c for c in _kinder_fallback_catalogs(input_yaml, selected_catalog_name)
+        ]
+        CatalogSources, unCatalogSources = None, None
+        for _kinder_cat in _kinder_queue:
+            try:
+                _u, _c = _kinder_fetch_clean(
+                    _kinder_cat,
+                    _cat_region if _kinder_cat == selected_catalog_name else _kinder_region(_kinder_cat),
+                    _cat_radius_arcmin,
+                )
+            except SystemExit:
+                raise
+            except Exception as _e:
+                logging.warning("Catalog %s failed for this image: %s", _kinder_cat, _e)
+                _kinder_tried.append("%s (failed)" % _kinder_cat)
+                if input_yaml["catalog"].get("build_catalog", False):
+                    raise
+                continue
+            _n = _kinder_usable(_c)
+            if _n >= _kinder_min or input_yaml["catalog"].get("build_catalog", False):
+                unCatalogSources, CatalogSources = _u, _c
+                if _kinder_cat != selected_catalog_name:
+                    log_status(
+                        "[kinder] %s: %d reference stars from %s after %s",
+                        input_yaml.get("imageFilter"), _n, _kinder_cat, ", ".join(_kinder_tried),
+                    )
+                    selected_catalog_name = _kinder_cat
+                    input_yaml["catalog"]["use_catalog"] = _kinder_cat
+                break
+            _kinder_tried.append("%s (%d stars)" % (_kinder_cat, _n))
+            if unCatalogSources is None or _n > _kinder_usable(CatalogSources):
+                unCatalogSources, CatalogSources = _u, _c
+        else:
+            log_status(
+                "[kinder] %s: no catalogue has enough reference stars here (%s)",
+                input_yaml.get("imageFilter"), ", ".join(_kinder_tried),
+            )
+        if unCatalogSources is None:
+            import pandas as _pd_k
+            unCatalogSources = _pd_k.DataFrame()
         width = image.shape[1]
         height = image.shape[0]
         border = 11
 
-        # Recalculate catalog pixel coordinates using post-alignment WCS
-        # The catalog was downloaded before alignment, so its pixel coordinates
-        # are based on the pre-alignment WCS. After SCAMP+SWarp alignment,
-        # the image is resampled and the WCS changes, so we must recalculate.
-        if "RA" in unCatalogSources.columns and "DEC" in unCatalogSources.columns:
-            try:
-                coords = SkyCoord(
-                    ra=unCatalogSources["RA"].values * u.deg,
-                    dec=unCatalogSources["DEC"].values * u.deg,
-                    frame="icrs",
-                )
-                x_pix, y_pix = imageWCS.world_to_pixel(coords)
-                unCatalogSources["x_pix"] = np.asarray(x_pix, dtype=float).ravel()
-                unCatalogSources["y_pix"] = np.asarray(y_pix, dtype=float).ravel()
-                logging.info(
-                    "Recalculated catalog pixel coordinates using post-alignment WCS"
-                )
-            except Exception as e:
-                logging.warning("Failed to recatalog pixel coordinates: %s", e)
-
-        CatalogSources = Calibrate_Catalog.clean(
-            selectedCatalog=unCatalogSources,
-            image_wcs=imageWCS,
-            catalogName=selected_catalog_name,
-            get_local_sources=False,
-            border=border,
-        )
-        # Deduplicate immediately after cleaning to prevent duplicates from propagating
-        if CatalogSources is not None and len(CatalogSources) > 0:
-            n_pre = len(CatalogSources)
-            CatalogSources = _remove_catalog_duplicates(
-                CatalogSources, method="astropy", sep_threshold=0.1
-            )
-            n_post = len(CatalogSources)
-            if n_post < n_pre:
-                logging.info(
-                    "Removed %s duplicates from cleaned catalog", n_pre - n_post
-                )
         if CatalogSources is None or len(CatalogSources) == 0:
             logging.warning(
                 "No catalog sources available after cleaning; skipping catalog-based calibration for this image."
