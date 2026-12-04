@@ -3554,7 +3554,10 @@ def _wcs_offset_at_position(
         med_offset_arcsec = float(np.median(offsets_arcsec))
         # Convert arcsec to pixels using local pixel scale from wcs_a
         try:
-            scales = wcs_a.proj_plane_pixel_scales()
+            # Kinder: the module function gives plain degrees; WCS.proj_plane_pixel_scales() gives Quantities that
+            # float() refuses, so this always fell back to 1"/px
+            from astropy.wcs.utils import proj_plane_pixel_scales as _ppps
+            scales = _ppps(wcs_a)
             pix_scale_arcsec = float(scales[0]) * 3600.0
         except Exception:
             pix_scale_arcsec = 1.0
