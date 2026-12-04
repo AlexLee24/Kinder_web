@@ -96,7 +96,7 @@ def _legacy_mark(bad, why=''):
         pass
 
 
-def _get_within(url, params, deadline):
+def _get_within(url, params, deadline, label=''):
     """The body of a GET that must finish within `deadline` seconds in all (requests' timeout is per read only)."""
     import time
 
@@ -105,8 +105,15 @@ def _get_within(url, params, deadline):
     with requests.get(url, params=params, headers={'User-Agent': UA}, timeout=TIMEOUT, stream=True) as r:
         r.raise_for_status()
         buf = bytearray()
+        start = last = time.monotonic()
+        total = int(r.headers.get('Content-Length') or 0)
         for chunk in r.iter_content(1 << 16):
             buf += chunk
+            now = time.monotonic()
+            if label and now - last >= 30:            # a slow server: say it is still coming, not stuck
+                last = now
+                log(f'{label}: still downloading, {len(buf) / 1e6:.1f}' + (f' of {total / 1e6:.0f}' if total else '')
+                    + f' MB after {now - start:.0f} s (gives up at {deadline} s)')
             if time.monotonic() > end:
                 raise TimeoutError(f'not done after {deadline} s')
         return bytes(buf)
@@ -159,7 +166,8 @@ def _legacy_cutout(params, band):
             if wait:
                 time.sleep(wait)
             try:
-                return _get_within('https://www.legacysurvey.org/viewer/fits-cutout', params, LEGACY_DEADLINE)
+                return _get_within('https://www.legacysurvey.org/viewer/fits-cutout', params, LEGACY_DEADLINE,
+                                   label=f'template {band}: Legacy {params.get("layer")}')
             except requests.HTTPError as e:
                 r = e.response
                 if r is None or r.status_code != 429 or i == len(LEGACY_429_WAITS):
@@ -520,6 +528,9 @@ def install(templates_module, force=None, bands=None):
                 for b in bands:
                     futures[b] = pool.submit(one, ra, dec, size, template_folder, b)
             f = futures.get(band) or futures.setdefault(band, pool.submit(one, ra, dec, size, template_folder, band))
+        if not f.done():
+            log(f'templates: waiting for the {band} template ({", ".join(b for b, x in futures.items() if not x.done())} '
+                'still downloading)')
         return f.result()
 
     templates_module.download_panstarrs_template = download
