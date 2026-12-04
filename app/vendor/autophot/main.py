@@ -174,6 +174,99 @@ _KINDER_FALLBACK = {
 }
 
 
+def _kinder_fix_flux_scale(diff_fpath, sci_fpath, input_yaml):
+    """Kinder: SFFT (ForceConv=REF) can solve a kernel that is wrong when only 5-15 stars constrain it.
+    AT2026alhu LOT vs Legacy (2026-12-04): FSCAL_CONV (the kernel sum) came out 1.4-2.2x the scale the stars
+    give (FSCAL_AP from matched apertures, FSCAL_PHOT from SExtractor; both matched the zeropoints) and the
+    host galaxy became a black trough with a white rim.  When AP and PHOT agree (within 15%) and CONV is off
+    by more than template_subtraction.kinder_fscal_fix_frac (default 0.15), two replacements are built on the
+    science grid:
+      A  the SFFT difference with its convolved template rescaled to the stars: D' = S - f (S - D)
+      B  the aligned template blurred by a Gaussian of sqrt(FWHM_sci^2 - FWHM_tpl^2), times the stars' scale
+    and the one with the smaller scatter around the target replaces the difference image.  Set the option
+    to 0 to keep SFFT's result as it is."""
+    try:
+        ts = (input_yaml or {}).get("template_subtraction", {}) or {}
+        lim = float(ts.get("kinder_fscal_fix_frac", 0.15))
+        if lim <= 0:
+            return
+        with fits.open(diff_fpath) as hd:
+            h = hd[0].header.copy()
+            diff = np.asarray(hd[0].data, dtype=float)
+        conv = float(h.get("FSCAL_CONV", 0) or 0)
+        phot = float(h.get("FSCAL_PHOT", 0) or 0)
+        ap = float(h.get("FSCAL_AP", 0) or 0)
+        nap = int(h.get("FSCAL_NAP", 0) or 0)
+        if str(h.get("CONVD", "") or "").strip().upper() != "REF" or conv <= 0 or phot <= 0 \
+                or h.get("KFSCALFX") is not None:
+            return
+        star = ap if (ap > 0 and nap >= 5) else phot
+        if ap > 0 and nap >= 5 and abs(ap - phot) / max(ap, phot) > 0.15:
+            return                            # the two star scales disagree: no trustworthy target
+        if abs(conv - star) / star <= lim:
+            return
+        sci_raw, sci_h = get_image_and_header(sci_fpath)
+        sci = np.asarray(sci_raw, dtype=float)
+        if sci.shape != diff.shape:
+            logging.info("Kinder flux-scale fix skipped: science %s and difference %s grids differ.",
+                         sci.shape, diff.shape)
+            return
+        sci = sci - np.nanmedian(sci)
+        bad = ~np.isfinite(diff)
+        f = star / conv
+        cands = {"SFFT rescaled": (1.0 - f) * sci + f * diff}
+        # B: Gaussian kernel on the aligned template AutoPhOT wrote next to the difference image
+        try:
+            from scipy.ndimage import gaussian_filter
+            d = os.path.dirname(diff_fpath)
+            tpls = [os.path.join(d, n) for n in os.listdir(d)
+                    if n.endswith("_template.fits") and not n.startswith("template_")]
+            if len(tpls) == 1:
+                tpl, tpl_h = get_image_and_header(tpls[0])
+                tpl = np.asarray(tpl, dtype=float)
+                fs = float(sci_h.get("FWHM", 0) or 0)
+                ft = float(tpl_h.get("FWHM", 0) or 0)
+                if tpl.shape == sci.shape and fs > ft > 0:
+                    tpl = np.nan_to_num(tpl - np.nanmedian(tpl))
+                    sig = np.sqrt(fs ** 2 - ft ** 2) / 2.3548
+                    cands["Gaussian kernel"] = sci - star * gaussian_filter(tpl, sig)
+        except Exception as e:
+            logging.info("Kinder Gaussian-kernel difference not built: %s", e)
+        ny, nx = diff.shape
+        tx = input_yaml.get("target_x_pix")
+        ty = input_yaml.get("target_y_pix")
+        try:
+            tx, ty = int(round(float(tx))), int(round(float(ty)))
+            assert 0 <= tx < nx and 0 <= ty < ny
+        except Exception:
+            tx, ty = nx // 2, ny // 2
+        box = (slice(max(0, ty - 100), ty + 100), slice(max(0, tx - 100), tx + 100))
+
+        def scatter(a):
+            v = a[box]
+            return float(np.nanstd(v[np.isfinite(v)])) if np.isfinite(v).any() else np.inf
+
+        scores = {k: scatter(v) for k, v in cands.items()}
+        scores_before = scatter(diff)
+        pick = min(scores, key=scores.get)
+        new = cands[pick]
+        new[bad] = np.nan
+        h["FSCAL_CON0"] = (conv, "Kinder: SFFT kernel scale before the fix")
+        h["FSCAL_CONV"] = (star, "Kinder: the stars' flux scale")
+        h["FSCAL"] = star
+        h["FSCAL_DISC"] = (abs(star - phot) / max(star, phot) * 100.0, "Kinder: after the fix")
+        h["KFSCALFX"] = (f, "Kinder: SFFT kernel scale x this = stars' scale")
+        h["KFSCALMT"] = (pick, "Kinder: difference image rebuilt with")
+        fits.PrimaryHDU(new.astype(np.float32), h).writeto(diff_fpath, overwrite=True)
+        logging.warning(
+            "Kinder: SFFT kernel flux scale %.1f is %.0f%% off the stars (%s %.1f); difference rebuilt with "
+            "the %s (scatter near the target %.1f -> %.1f; %s).",
+            conv, abs(conv - star) / star * 100.0, "FSCAL_AP" if star == ap else "FSCAL_PHOT", star, pick,
+            scores_before, scores[pick], ", ".join("%s %.1f" % kv for kv in scores.items()))
+    except Exception as e:  # never break a run over this
+        logging.info("Kinder flux-scale fix skipped: %s", e)
+
+
 def _kinder_fallback_catalogs(input_yaml, selected):
     """The catalogues after `selected` that have a column for this image's band (from databases/catalog.yml)."""
     band = input_yaml.get("imageFilter")
@@ -10853,6 +10946,7 @@ def run_photometry():
                                                 columns=["x_pix", "y_pix"],
                                             )
 
+                _kinder_sci_fpath = fpath
                 fpath, subtraction_mask, masked_centers, kernel_half_width = Templates(
                     input_yaml=input_yaml
                 ).subtract(
@@ -10888,6 +10982,7 @@ def run_photometry():
                     PreformSubtraction = False
                 else:
                     PreformSubtraction = True
+                    _kinder_fix_flux_scale(fpath, _kinder_sci_fpath, input_yaml)
 
                     # Stage-closing summary: method, matched priors, and
                     # global difference statistics.
