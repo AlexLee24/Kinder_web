@@ -624,6 +624,8 @@ def main():
     stacks = {os.path.realpath(os.path.join(top, k)) for k in stack_info}
     members = {os.path.realpath(os.path.join(top, m)) for v in stack_info.values() for m in v.get('members', [])}
 
+    only = set(json.loads(os.environ.get('KINDER_ONLY') or '[]'))
+
     def clean_selected(self):
         files = _clean(self)
         kept = files
@@ -631,6 +633,14 @@ def main():
             kept = [f for f in kept if os.path.realpath(os.path.dirname(f)) == top]
             if len(kept) != len(files):
                 print(f'[web] skip subfolders: {len(files) - len(kept)} FITS in subfolders not measured', flush=True)
+        if only:                                  # Results › Rerun: just these images (their AutoPhOT names)
+            def base(f):
+                b = os.path.splitext(os.path.basename(f))[0]
+                return b.replace(' ', '_').replace('.', '_').replace('_APT', '').replace('_ERROR', '')
+            pick = [f for f in kept if base(f) in only]
+            print(f'[web] measuring again: {", ".join(sorted(only))} ({len(pick)} file{"s" if len(pick) != 1 else ""}); '
+                  'the other results are kept', flush=True)
+            return pick
         is_stack = lambda f: os.path.realpath(f) in stacks
         n_stack = sum(map(is_stack, kept))
         if use_stack:

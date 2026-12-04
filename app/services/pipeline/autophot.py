@@ -1115,8 +1115,12 @@ def _start_lock():
             fcntl.flock(fh, fcntl.LOCK_UN)
 
 
-def start(tid, user=''):
+def start(tid, user='', only=None):
+    """Run AutoPhOT on the workspace. only: AutoPhOT image names (Results rows) to measure again by themselves —
+    the other images' results stay (AutoPhOT rebuilds LightCurve_Output.csv from every Output_*.csv), so the
+    previous run is not archived and the log is appended to."""
     d = tdir(tid)
+    only = sorted({_ap_base(n) for n in (only or []) if str(n).strip()})
     py, cwd = python(), root()
     if not RUNNER.is_file():
         raise NotConfigured(f'Runner script missing: {RUNNER}')
@@ -1132,7 +1136,14 @@ def start(tid, user=''):
         if not (str(cfg.get('ra') or '').strip() and str(cfg.get('dec') or '').strip()):
             raise PipelineError('Enter the target position (RA and Dec) first.')
         _parse_coord(cfg['ra'], cfg['dec'])
-        archive_previous(tid)                        # the previous run moves to legacy/<time>/
+        if only:
+            have = {_ap_base(p.name) for p in _fits_in(images_dir(tid), True)} | {_ap_base(p.name) for p in
+                                                                                  images_dir(tid).glob('stack_*.fit*')}
+            missing = [n for n in only if n not in have]
+            if missing:
+                raise PipelineError(f'The FITS of {", ".join(missing)} are no longer kept; it cannot be measured again.')
+        else:
+            archive_previous(tid)                    # the previous run moves to legacy/<time>/
         for name in ('result.json', 'exit.json'):
             (d / name).unlink(missing_ok=True)
         shutil.copyfile(d / 'target.json', d / RUN_CFG)
@@ -1141,7 +1152,11 @@ def start(tid, user=''):
             fifo.unlink()
         os.mkfifo(fifo, 0o600)
         sync_telescope_yml()
-        (d / 'web_run.log').write_text(f'$ autophot {d.name}\n')
+        if only:
+            with open(d / 'web_run.log', 'a') as f:
+                f.write(f'\n$ autophot {d.name} (again: {", ".join(only)})\n')
+        else:
+            (d / 'web_run.log').write_text(f'$ autophot {d.name}\n')
         log = open(d / 'web_run.log', 'a')           # append: answers written by the web page are kept
         rfd = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
         wfd = os.open(fifo, os.O_WRONLY)             # kept open in the child, so stdin never hits EOF
@@ -1150,7 +1165,8 @@ def start(tid, user=''):
             # cwd is the workspace, so whatever AutoPhOT drops in its working folder stays there;
             # the runner imports AutoPhOT from AUTOPHOT_DIR
             proc = subprocess.Popen([str(py), '-u', str(RUNNER), str(d)], cwd=str(d), stdin=rfd, stdout=log,
-                                    stderr=subprocess.STDOUT, text=True, env={**config.child_env(), 'AUTOPHOT_DIR': str(cwd)},
+                                    stderr=subprocess.STDOUT, text=True, env={**config.child_env(), 'AUTOPHOT_DIR': str(cwd),
+                                                                         **({'KINDER_ONLY': json.dumps(only)} if only else {})},
                                     start_new_session=True, pass_fds=(wfd,))
         except Exception:
             log.close()
