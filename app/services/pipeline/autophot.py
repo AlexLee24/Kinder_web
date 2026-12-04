@@ -508,6 +508,9 @@ def _build_cfg(tid, body, old, user):
             'ts_forceconv': _pick(body, old, 'ts_forceconv', TS_FORCECONV, 'REF'),
             # measure only the box around the target that the template covers (scripts/pipeline/autophot_web_run.py)
             'ts_crop': _flag(body, old, 'ts_crop', True),
+            # AutoPhOT's own plate solve on top of the one done before the run (off: AT2026alhu LOT 2026-12-04, its
+            # order-4 re-solve over-fitted by 132 px and every template alignment was rejected)
+            'resolve_wcs': _flag(body, old, 'resolve_wcs', False),
             'wdir': str(runs_root() / '.wdir'), 'created': old.get('created') or time.time(),
             'created_by': old.get('created_by') or user}
 

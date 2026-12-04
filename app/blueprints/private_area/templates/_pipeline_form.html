@@ -117,6 +117,8 @@
     </div>
 </div>
 <p class="pl-cov" data-cov="catalog" aria-live="polite" hidden></p>
+<label class="pl-toggle"><input type="checkbox" name="resolve_wcs"{% if cfg.resolve_wcs %} checked{% endif %}>
+    <span><b>Re-solve the WCS</b><small>Off: keep the astrometry each image already has (solved before the run). On: AutoPhOT solves every image again, which can over-fit the distortion and break template alignment</small></span></label>
 <label class="pl-toggle"><input type="checkbox" name="stack"{% if cfg.stack %} checked{% endif %}>
     <span><b>Stack each night</b><small>Combine the frames of each filter and night, then measure the stacks</small></span></label>
 <fieldset class="pl-optsec" data-show-if="stack"{% if not cfg.stack %} hidden{% endif %}>
