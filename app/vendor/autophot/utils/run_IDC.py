@@ -1279,9 +1279,10 @@ class ImageDistortionCorrector:
                         from wcs import get_wcs as _get_wcs_for_err
                         _wcs_err = _get_wcs_for_err(fits.getheader(fits_image))
                         if _wcs_err is not None:
-                            _ps = np.asarray(
-                                _wcs_err.proj_plane_pixel_scales(), float
-                            )
+                            # Kinder: module function (plain degrees); the WCS method returns Quantities
+                            # that np.asarray(float) refuses, so this always used the 0.1585"/px fallback
+                            from astropy.wcs.utils import proj_plane_pixel_scales as _ppps
+                            _ps = np.asarray(_ppps(_wcs_err), float)
                             if np.all(np.isfinite(_ps)) and np.all(_ps > 0):
                                 pixel_scale = float(np.mean(_ps))
                                 _pixscale_src = "image WCS"
