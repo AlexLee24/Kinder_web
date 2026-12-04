@@ -22,6 +22,7 @@ import json
 import os
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 SURVEYS = {
@@ -57,7 +58,31 @@ def _get(url, params=None, timeout=TIMEOUT):
     return r
 
 
-LEGACY_DEADLINE = 480        # s for one Legacy cutout in all (a slow server trickles a 20 MB cutout for minutes)
+LEGACY_DEADLINE = 240        # s for one Legacy cutout in all (a slow server trickles a 20 MB cutout for minutes)
+LEGACY_COOLDOWN = 3600       # s: after Legacy timed out or failed, later bands / runs go straight to the next survey
+LEGACY_HEALTH = Path(tempfile.gettempdir()) / 'kinder_legacy_health.json'
+
+
+def _legacy_bad_since():
+    """Seconds since Legacy last timed out / failed, if within LEGACY_COOLDOWN (shared by every run on this machine)."""
+    import time
+    try:
+        h = json.loads(LEGACY_HEALTH.read_text())
+        age = time.time() - float(h.get('at', 0))
+        return (age, h.get('why', '')) if age < LEGACY_COOLDOWN else None
+    except (OSError, ValueError):
+        return None
+
+
+def _legacy_mark(bad, why=''):
+    import time
+    try:
+        if bad:
+            LEGACY_HEALTH.write_text(json.dumps({'at': time.time(), 'why': str(why)[:200]}))
+        else:
+            LEGACY_HEALTH.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def _get_within(url, params, deadline):
@@ -123,7 +148,13 @@ def fetch_legacy(ra, dec, size, dest, band):
     from astropy.io import fits
     if band not in 'griz':
         return None
+    bad = _legacy_bad_since()
+    if bad:
+        log(f'template {band}: Legacy was slow or failing {bad[0] / 60:.0f} min ago ({bad[1]}); '
+            'skipping it, going straight to Pan-STARRS')
+        return None
     npix = min(LEGACY_MAX_PIX, int(round(size * 60 / LEGACY_PIXSCALE)))
+    errors = 0
     for layer in LEGACY_LAYERS:
         try:
             log(f'template {band}: downloading Legacy {layer} ({npix}×{npix} px; the server can take a few minutes)')
@@ -136,9 +167,11 @@ def fetch_legacy(ra, dec, size, dest, band):
                 head = hdu.header.copy()
         except TimeoutError as e:
             log(f'template {band}: Legacy {layer} too slow ({e}); trying the next survey')
+            _legacy_mark(True, f'{layer} too slow')
             return None
         except Exception as e:
             log(f'template {band}: Legacy {layer} cutout failed ({e})')
+            errors += 1
             continue
         if data.ndim == 3:
             data = data[0]
@@ -150,7 +183,10 @@ def fetch_legacy(ra, dec, size, dest, band):
         head.update({'TELESCOP': 'LEGACY', 'INSTRUME': 'SURVEY', 'FILTER': band, 'LSLAYER': layer})
         out = Path(dest) / f'legacy_{band}_band_template.fits'
         fits.PrimaryHDU(data, head).writeto(out, overwrite=True)
+        _legacy_mark(False)
         return out
+    if errors == len(LEGACY_LAYERS):                  # server errors on every layer (not just no coverage here)
+        _legacy_mark(True, 'cutout failed')
     return None
 
 
@@ -369,17 +405,24 @@ def pick(ra, dec, size, template_folder, band, fetch=None, autophot_fns=None, fo
     best = None                                       # (side, survey, path, tmpdir)
     tmps = []
     force_gap = False                                 # the forced survey has an image here, but no data at the target
+    timings = {}                                      # survey -> seconds its download took (kept in the marker)
     try:
         for survey in order:
             tmp = Path(tempfile.mkdtemp(prefix=f'kinder-tpl-{band}-'))
             tmps.append(tmp)
             fn = fetch[survey]
             kwargs = {'autophot_fn': autophot_fns[survey]} if survey in autophot_fns else {}
+            t0 = time.monotonic()
             try:
                 path = fn(ra, dec, size, tmp, band, **kwargs)
             except Exception as e:
                 log(f'template {band}: {LABELS.get(survey, survey)} failed ({e})')
                 path = None
+            took = round(time.monotonic() - t0, 1)
+            timings[survey] = took
+            if took >= 1:
+                log(f'template {band}: {LABELS.get(survey, survey)} download took {took:.0f} s'
+                    + ('' if path else ' (nothing usable)'))
             if not path or not Path(path).is_file():
                 continue
             try:
@@ -409,7 +452,8 @@ def pick(ra, dec, size, template_folder, band, fetch=None, autophot_fns=None, fo
         shutil.copyfile(path, folder / name)
         (folder / MARKER).write_text(json.dumps({'version': MARKER_VERSION, 'survey': survey, 'size': size, 'side': round(side, 2), 'file': name,
                                                  'force': force, 'force_gap': force_gap and survey != force,
-                                                 'tried': list(order[:order.index(survey) + 1])}))
+                                                 'tried': list(order[:order.index(survey) + 1]),
+                                                 'timings': timings}))
         log(f'template {band}: using {LABELS.get(survey, survey)}')
         return str(folder / name)
     finally:
