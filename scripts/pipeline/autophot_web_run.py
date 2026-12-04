@@ -594,6 +594,12 @@ def main():
     # Re-solve the WCS (web option, off by default): every frame already got astrometry before the run
     # (ensure_astrometry); AutoPhOT solving again can over-fit SIP (AT2026alhu LOT: 132 px) and wreck alignment.
     config.setdefault('wcs', {})['redo_wcs'] = bool(cfg_in.get('resolve_wcs'))
+    # Accept an alignment whose measured offsets pass but whose evidence is only "limited" (warn: noisy
+    # centroid errors, clustered stars), as the daily AUTO run does. AT2026alhu LOT vs SkyMapper: SCAMP+SWarp
+    # RMS 0.6 px was thrown away for wrms_norm alone, so no subtraction. Alignments over the RMS/offset gates still fail.
+    _ts = config.setdefault('template_subtraction', {})
+    _ts['alignment_require_verification'] = False
+    _ts['alignment_fail_on_poor_coverage'] = False
     for key, value in (cfg_in.get('overrides') or {}).items():          # 網頁「全部設定」改過的值：'photometry.detection_limit' → 5.0
         *path, last = key.split('.')
         d = config
