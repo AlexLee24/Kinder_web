@@ -194,13 +194,16 @@ def fetch_legacy(ra, dec, size, dest, band):
         log(f'template {band}: Legacy was slow or failing {bad[0] / 60:.0f} min ago ({bad[1]}); '
             'skipping it, going straight to Pan-STARRS')
         return None
-    npix = min(LEGACY_MAX_PIX, int(round(size * 60 / LEGACY_PIXSCALE)))
+    # The viewer cuts at most LEGACY_MAX_PIX px: past 13.1′ at the native 0.262″ use coarser pixels so the whole
+    # size asked for comes back (a LOT frame is 13′; a 9′ box left AT2026alhu with 6 stars for SFFT).
+    pixscale = max(LEGACY_PIXSCALE, round(size * 60 / LEGACY_MAX_PIX + 0.0005, 3))
+    npix = min(LEGACY_MAX_PIX, int(round(size * 60 / pixscale)))
     errors = 0
     for layer in LEGACY_LAYERS:
         try:
-            log(f'template {band}: downloading Legacy {layer} ({npix}×{npix} px; the server can take a few minutes)')
+            log(f'template {band}: downloading Legacy {layer} ({npix}×{npix} px at {pixscale:g}″; the server can take a few minutes)')
             content = _legacy_cutout({'ra': f'{ra:.6f}', 'dec': f'{dec:.6f}', 'layer': layer,
-                                      'pixscale': LEGACY_PIXSCALE, 'bands': band, 'size': npix}, band)
+                                      'pixscale': pixscale, 'bands': band, 'size': npix}, band)
             with fits.open(io.BytesIO(content)) as hdul:
                 hdu = next(h for h in hdul if h.data is not None)
                 data = np.asarray(hdu.data, dtype='float32')
