@@ -168,13 +168,12 @@ def generate_single_script(name, ra, dec, mag, priority, is_lot="False", Repeat=
         
     script += header
     script += "\n"
-    if int(Repeat) > 0:
-        script += f"#REPEAT {Repeat}\n"
-        
     script += f"#BINNING {all_bins}\n"
     script += f"#FILTER {all_filters}\n"
     script += f"#INTERVAL {all_exp_times}\n"
     script += f"#COUNT {all_count}\n"
+    if int(Repeat) > 0:                            # ACP: #REPEAT goes right before the target line, after #COUNT
+        script += f"#REPEAT {Repeat}\n"
     script += f";# mag: {_one_line(mag)} mag\n"
     script += f"{name}\t{_one_line(ra)}\t{_one_line(dec)}\n"
     script += "#WAITFOR 1\n\n\n"
