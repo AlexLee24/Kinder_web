@@ -54,10 +54,40 @@ _CASTOR_PRESETS_PATH = str(CASTOR_SRC / 'castorGUI' / 'data' / 'presets.json')
 NO_FLATNESS = True
 
 
+# Per-filter moonless sky that CASTOR's presets do not give yet (environment.mu_dark / zodiacal_share, as g r i
+# have). Without one a filter falls back to the site's mu_dark (Lulin 21.5), which made z' darker than i' (20.04):
+# wrong way round, z' sky is about a magnitude brighter. 2026-12-14: z' ~18.9 mag/arcsec^2 moonless total, the
+# typical dark-site value (SDSS APO 18.8, DES 18.7) shifted by Lulin's i' offset; not measured at Lulin.
+# mu_dark is the local part with the zodiacal share split out, as CASTOR's g r i entries are.
+SKY_OVERRIDES = {
+    'lulin': {
+        'Sloan_z': {'mu_dark': 19.01, 'zodiacal_share': 0.10},
+    },
+}
+
+
+def apply_sky_overrides_doc(doc):
+    """SKY_OVERRIDES into the raw presets document (what the browser's Advanced mode reads)."""
+    for site, filters in SKY_OVERRIDES.items():
+        prof = (doc.get('profiles') or {}).get(site) or {}
+        for key, env in filters.items():
+            f = (prof.get('filters') or {}).get(key)
+            if isinstance(f, dict) and not (f.get('environment') or {}).get('mu_dark'):
+                f['environment'] = {**(f.get('environment') or {}), **env}
+    return doc
+
+
 def castor_presets():
-    """CASTOR's preset catalogue as Kinder uses it (castorCLI.presets.load), the flatness term zeroed."""
+    """CASTOR's preset catalogue as Kinder uses it (castorCLI.presets.load), the flatness term zeroed and
+    SKY_OVERRIDES filled in."""
     from castorCLI import presets
     cat = presets.load(_CASTOR_PRESETS_PATH)
+    for site, filters in SKY_OVERRIDES.items():
+        prof = cat.profiles.get(site)
+        for key, env in filters.items():
+            f = prof.filters.get(key) if prof else None
+            if f is not None and not (f.environment and f.environment.mu_dark):
+                f.environment = presets.BandSky(**{**(f.environment.model_dump() if f.environment else {}), **env})
     if NO_FLATNESS:
         for prof in cat.profiles.values():
             for cam in prof.cameras.values():
