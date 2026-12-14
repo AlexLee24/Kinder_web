@@ -200,6 +200,21 @@ def _mount_of(p):
     return str(p)
 
 
+def nas():
+    """The lab NAS's size and free space, as saved the last time Kinder mounted it (NAS backup, DATA counts),
+    or None when the NAS is not set up or never mounted."""
+    try:
+        from app.services.bots import nas_backup as nb
+        if not nb.configured():
+            return None
+        sp = nb.space()
+        if not sp or not sp.get('total'):
+            return {'configured': True, 'target': nb.target_label()}
+        return {**sp, 'configured': True, 'used_pct': round(sp['used'] * 100.0 / max(1, sp['total']), 1)}
+    except Exception:
+        return None
+
+
 def pipeline():
     out = {'running': 0, 'workspaces': 0}
     try:
@@ -230,7 +245,7 @@ def snapshot():
     """Everything the page shows that is cheap to read."""
     t0 = time.perf_counter()
     out = {'time': time.time(), 'host': host(), 'process': process(), 'top': top_procs(),
-           'disks': disks(), 'pipeline': pipeline(), 'db_pool': db_pool(), 'sizes': sizes_cached()}
+           'disks': disks(), 'nas': nas(), 'pipeline': pipeline(), 'db_pool': db_pool(), 'sizes': sizes_cached()}
     out['took_ms'] = round((time.perf_counter() - t0) * 1000, 1)
     return out
 

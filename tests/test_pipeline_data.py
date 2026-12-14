@@ -226,3 +226,20 @@ def test_the_leader_board_sorts_every_way(tmp_path, monkeypatch):
     assert top('oldest')[0] == 'SN 2024ggi'
     assert ds.top_targets('span', 'all', 1)[0]['span_days'] == 91
     assert top('bogus') == top('frames')
+
+
+def test_every_nas_mount_saves_its_space_for_admin_system(tmp_path, monkeypatch):
+    from app.services.bots import nas_backup as nb
+    from app.services.system import monitor
+    monkeypatch.setattr(nb, 'SPACE_FILE', tmp_path / 'nas_space.json')
+    monkeypatch.setenv('NAS_IP', '10.0.0.9')
+    monkeypatch.setenv('NAS_PATH', 'great_data/Auto_Backup')
+    monkeypatch.setattr(nb, 'find_mount', lambda ip, share: tmp_path)     # already mounted (e.g. Finder)
+    assert monitor.nas() == {'configured': True, 'target': 'smb://10.0.0.9/great_data/Auto_Backup'}
+    mp, ours = nb.mount(nb.settings())
+    assert (mp, ours) == (tmp_path, False)
+    n = monitor.nas()
+    assert n['total'] > 0 and 0 <= n['used_pct'] <= 100 and n['target'] == 'smb://10.0.0.9/great_data/Auto_Backup' and n['at']
+    monkeypatch.delenv('NAS_IP')
+    monkeypatch.delenv('NAS_PATH')
+    assert monitor.nas() is None
