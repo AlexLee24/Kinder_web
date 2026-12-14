@@ -3,7 +3,7 @@ import os
 import logging
 from flask import render_template, request, jsonify, Response
 from . import astronomy_tools_bp
-from .helpers import (NO_FLATNESS, _CASTOR_ETC_BODY_PATH, _CASTOR_ETC_SIMPLE_BODY_PATH, _CASTOR_PRESETS_PATH,
+from .helpers import (NO_FLATNESS, apply_sky_overrides_doc, _CASTOR_ETC_BODY_PATH, _CASTOR_ETC_SIMPLE_BODY_PATH, _CASTOR_PRESETS_PATH,
                       castor_presets, zero_flatness)
 
 logger = logging.getLogger(__name__)
@@ -48,6 +48,7 @@ def api_exposure_time_calculator_presets():
             cam = (prof.get('cameras') or {}).get(key)
             if isinstance(cam, dict):
                 cam['name'] = name
+    apply_sky_overrides_doc(doc)                 # per-filter skies CASTOR lacks (helpers.SKY_OVERRIDES)
     if NO_FLATNESS:                              # the flatness term is left out on Kinder (helpers.NO_FLATNESS)
         for prof in (doc.get('profiles') or {}).values():
             for cam in (prof.get('cameras') or {}).values():

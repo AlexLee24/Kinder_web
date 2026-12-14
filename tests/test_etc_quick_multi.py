@@ -40,3 +40,15 @@ def test_single_filter_keeps_old_shape(client):
     data = r.get_json()
     assert r.status_code == 200 and not data.get('multi')
     assert data['recommended'] and data['limit_mag'] > 19
+
+
+def test_lulin_z_sky_is_brighter_than_i(client):
+    """z' had no sky of its own and took the site's 21.5 (darker than i'); helpers.SKY_OVERRIDES fixes it."""
+    sky = {}
+    for f in ('Sloan_i', 'Sloan_z'):
+        r = client.post('/api/exposure_time_calculator/quick', json={
+            **BASE, 'goal': 'solve_limit', 'filters': [f], 'single_exp_time': 300, 'num_exposures': 1})
+        sky[f] = r.get_json()['results'][0]['conditions']['sky_mag_arcsec2']
+    assert sky['Sloan_z'] < sky['Sloan_i'] and 18.5 < sky['Sloan_z'] < 19.5
+    doc = client.get('/api/exposure_time_calculator/presets').get_json()
+    assert doc['profiles']['lulin']['filters']['Sloan_z']['environment']['mu_dark'] == 19.01
