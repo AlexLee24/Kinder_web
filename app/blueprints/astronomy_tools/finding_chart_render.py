@@ -91,6 +91,24 @@ def _fits_to_png(fits_data_2d, fits_header=None, use_zscale=False):
     img_pil = img_pil.transpose(Image.FLIP_TOP_BOTTOM)  # FITS is South-up
     return img_pil, angle_applied
 
+def _desi_hips2fits(band, ra_deg, dec_deg, fov_arcmin, fmt, logs, timeout=45):
+    """DESI Legacy Surveys DR10 from CDS hips2fits, for when legacysurvey.org's cutout service is down (it answered
+    503 on 2026-12-15). band 'color' -> the grz colour HiPS; fmt 'jpg' or 'fits'. North up, east left (TAN)."""
+    hips = 'CDS/P/DESI-Legacy-Surveys/DR10/' + ('color' if band == 'color' else band)
+    url = 'https://alasky.cds.unistra.fr/hips-image-services/hips2fits?' + urlencode({
+        'hips': hips, 'width': 900, 'height': 900, 'fov': fov_arcmin / 60.0, 'projection': 'TAN',
+        'ra': ra_deg, 'dec': dec_deg, 'format': fmt,
+    })
+    logs.append(f'[DESI] fallback: CDS hips2fits {hips} ({fmt})')
+    try:
+        r = requests.get(url, timeout=timeout)
+    except Exception as e:
+        logs.append(f'[DESI] hips2fits failed: {e}')
+        return None
+    logs.append(f'[DESI] hips2fits HTTP {r.status_code}  size={len(r.content)} bytes')
+    return r.content if r.status_code == 200 and len(r.content) > 1000 else None
+
+
 def _fetch_survey_image(survey, ra_deg, dec_deg, fov_arcmin):
     """Fetch cutout image bytes from the selected survey.
     Returns (bytes_or_None, list_of_log_strings)."""
@@ -142,9 +160,14 @@ def _fetch_survey_image(survey, ra_deg, dec_deg, fov_arcmin):
                     'ra': ra_deg, 'dec': dec_deg, 'size': 900, 'layer': layer, 'pixscale': f'{pixscale:.4f}',
                 })
                 logs.append(f'[DESI] GET color JPG  pixscale={pixscale:.4f}"')
-                r = requests.get(url, timeout=timeout)
-                logs.append(f'[DESI] HTTP {r.status_code}  size={len(r.content)} bytes')
-                return (r.content if r.status_code == 200 else None), logs
+                try:
+                    r = requests.get(url, timeout=timeout)
+                    logs.append(f'[DESI] HTTP {r.status_code}  size={len(r.content)} bytes')
+                    if r.status_code == 200:
+                        return r.content, logs
+                except Exception as e:
+                    logs.append(f'[DESI] legacysurvey.org failed: {e}')
+                return _desi_hips2fits('color', ra_deg, dec_deg, fov_arcmin, 'jpg', logs), logs
             else:
                 band = survey.split('-')[-1].lower()
                 url = 'https://www.legacysurvey.org/viewer/cutout.fits?' + urlencode({
@@ -152,11 +175,18 @@ def _fetch_survey_image(survey, ra_deg, dec_deg, fov_arcmin):
                     'pixscale': f'{pixscale:.4f}', 'bands': band,
                 })
                 logs.append(f'[DESI] GET {band}-band FITS  pixscale={pixscale:.4f}"')
-                r = requests.get(url, timeout=timeout)
-                logs.append(f'[DESI] HTTP {r.status_code}  size={len(r.content)} bytes')
-                if r.status_code == 200:
+                content = None
+                try:
+                    r = requests.get(url, timeout=timeout)
+                    logs.append(f'[DESI] HTTP {r.status_code}  size={len(r.content)} bytes')
+                    content = r.content if r.status_code == 200 else None
+                except Exception as e:
+                    logs.append(f'[DESI] legacysurvey.org failed: {e}')
+                if content is None:
+                    content = _desi_hips2fits(band, ra_deg, dec_deg, fov_arcmin, 'fits', logs)
+                if content is not None:
                     from astropy.io import fits as afits
-                    hdu = afits.open(io.BytesIO(r.content))
+                    hdu = afits.open(io.BytesIO(content))
                     raw = hdu[0].data
                     if raw.ndim == 3:
                         raw = raw[0]
@@ -285,9 +315,28 @@ def _fetch_survey_fits(survey, ra_deg, dec_deg, fov_arcmin):
                 'pixscale': f'{pixscale:.4f}', 'bands': bands,
             })
             logs.append(f'[DESI] GET FITS bands={bands} pixscale={pixscale:.4f}"')
-            r = requests.get(url, timeout=timeout)
-            logs.append(f'[DESI] HTTP {r.status_code}  size={len(r.content)} bytes')
-            return (r.content if r.status_code == 200 else None), logs
+            try:
+                r = requests.get(url, timeout=timeout)
+                logs.append(f'[DESI] HTTP {r.status_code}  size={len(r.content)} bytes')
+                if r.status_code == 200:
+                    return r.content, logs
+            except Exception as e:
+                logs.append(f'[DESI] legacysurvey.org failed: {e}')
+            if len(bands) == 1:
+                return _desi_hips2fits(bands, ra_deg, dec_deg, fov_arcmin, 'fits', logs), logs
+            # colour: the three bands from hips2fits as one (3, ny, nx) cube, as legacysurvey.org gives it
+            from astropy.io import fits as afits
+            import numpy as np
+            planes, hdr = [], None
+            for b in bands:
+                raw = _desi_hips2fits(b, ra_deg, dec_deg, fov_arcmin, 'fits', logs)
+                if raw is None:
+                    return None, logs
+                h = afits.open(io.BytesIO(raw))[0]
+                planes.append(h.data); hdr = hdr or h.header
+            hdr = hdr.copy(); hdr['BANDS'] = bands
+            buf = io.BytesIO(); afits.PrimaryHDU(np.array(planes), header=hdr).writeto(buf)
+            return buf.getvalue(), logs
 
         if survey.startswith('PS1'):
             size_px = 900
