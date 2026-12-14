@@ -282,9 +282,20 @@ def _summary(name, entries):
     }
 
 
-def search(q='', tel='', filt='', year='', where='', limit=20, offset=0) -> dict:
+#: Search orders: key → (label, sort key, newest/largest first).
+SORTS = {
+    'newest': ('Newest', lambda r: (r['last'], r['name']), True),
+    'oldest': ('Oldest', lambda r: (r['first'], r['name']), False),
+    'name': ('Name A–Z', lambda r: (_key(r['name']), r['name']), False),
+    'frames': ('Most frames', lambda r: (r['frames'], r['last']), True),
+    'nights': ('Most nights', lambda r: (r['nights'], r['frames']), True),
+    'exposure': ('Most exposure', lambda r: (r['exp_h'], r['frames']), True),
+}
+
+
+def search(q='', tel='', filt='', year='', where='', limit=20, offset=0, sort='newest') -> dict:
     """Targets whose folder name holds q (spaces, case and AT/SN prefixes ignored), narrowed by telescope,
-    filter, year and place; newest first, `limit` at a time from `offset`.
+    filter, year and place; in the order `sort` names (SORTS), `limit` at a time from `offset`.
     {'results': [...], 'total': n, 'offset', 'generated'}."""
     data = _load_targets()
     by_name = defaultdict(list)
@@ -298,24 +309,45 @@ def search(q='', tel='', filt='', year='', where='', limit=20, offset=0) -> dict
         if items:
             by_name[_key(t['name'])].append({**t, 'items': items})
     rows = [_summary(_display(es), es) for es in by_name.values()]
-    rows.sort(key=lambda r: (r['last'], r['name']), reverse=True)
+    _label, key, reverse = SORTS.get(sort) or SORTS['newest']
+    rows.sort(key=key, reverse=reverse)
     offset = max(0, int(offset or 0))
     return {'results': rows[offset:offset + limit], 'total': len(rows), 'offset': offset,
             'generated': data.get('generated')}
 
 
-TOP_BY = {'frames': 'Frames', 'nights': 'Nights', 'exp_h': 'Exposure'}
+#: Leader Board orders: key → (label, sort key, largest/latest first).
+TOP_BY = {
+    'frames': ('Frames', lambda r: (r['frames'], r['last']), True),
+    'nights': ('Nights', lambda r: (r['nights'], r['frames']), True),
+    'exp_h': ('Exposure', lambda r: (r['exp_h'], r['frames']), True),
+    'filters': ('Filters', lambda r: (len(r['filters']), r['frames']), True),
+    'span': ('Longest followed', lambda r: (_days(r['first'], r['last']), r['nights']), True),
+    'newest': ('Latest', lambda r: (r['last'], r['frames']), True),
+    'oldest': ('Earliest', lambda r: (r['first'], -r['frames']), False),
+}
+
+
+def _days(a, b):
+    try:
+        return (datetime.fromisoformat(b) - datetime.fromisoformat(a)).days
+    except (TypeError, ValueError):
+        return 0
 
 
 def top_targets(by='frames', where='all', n=10) -> list:
-    """The most observed targets: by frames, nights or exposure, in one place or both."""
+    """The Leader Board: targets ranked by one of TOP_BY (frames, nights, exposure, filters, span, latest,
+    earliest), in one place or both."""
     by = by if by in TOP_BY else 'frames'
     groups = defaultdict(list)
     for t in _load_targets().get('targets', []):
         if where in ('all', '', None) or t['where'] == where:
             groups[_key(t['name'])].append(t)
     rows = [_summary(_display(es), es) for es in groups.values()]
-    rows.sort(key=lambda r: (r[by], r['frames'], r['last']), reverse=True)
+    _label, key, reverse = TOP_BY[by]
+    rows.sort(key=key, reverse=reverse)
+    for r in rows:
+        r['span_days'] = _days(r['first'], r['last'])
     return rows[:n]
 
 
