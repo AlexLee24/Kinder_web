@@ -26,6 +26,7 @@ from app.paths import DATA_DIR
 logger = logging.getLogger(__name__)
 
 STATS_FILE = DATA_DIR / 'pipeline' / 'data_stats.json'
+TARGETS_FILE = DATA_DIR / 'pipeline' / 'data_targets.json'      # per target: filters × nights, for the search
 WHERE = ('studio', 'nas')
 WHERE_LABELS = {'studio': 'Studio', 'nas': 'NAS'}
 
@@ -89,8 +90,10 @@ def _is_fits(name: str) -> bool:
 
 
 def scan_root(root: Path) -> dict:
-    """{'rows': {(tel, cam, filter, year): [frames, exposure s, {nights}, {targets}]}, 'files', 'unparsed', …}."""
+    """{'rows': {(tel, cam, filter, year): [frames, exposure s, {nights}, {targets}]},
+        'targets': {target: {(tel, cam, filter, night): [frames, exposure s]}}, 'files', 'unparsed', …}."""
     rows: dict = defaultdict(lambda: [0, 0.0, set(), set()])
+    tindex: dict = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))
     files = unparsed = 0
     samples = []
     first = last = None
@@ -114,9 +117,12 @@ def scan_root(root: Path) -> dict:
                 r[1] += p['exp']
                 r[2].add(p['night'])
                 r[3].add(target)
+                t = tindex[target][(p['tel'], p['cam'], p['filter'], p['night'])]
+                t[0] += 1
+                t[1] += p['exp']
                 first = p['night'] if first is None or p['night'] < first else first
                 last = p['night'] if last is None or p['night'] > last else last
-    return {'rows': rows, 'files': files, 'unparsed': unparsed, 'unparsed_samples': samples,
+    return {'rows': rows, 'targets': tindex, 'files': files, 'unparsed': unparsed, 'unparsed_samples': samples,
             'first': first, 'last': last}
 
 
@@ -154,6 +160,7 @@ def refresh() -> dict:
     """Scan both places and save the result; returns a short summary (the routine's step result)."""
     t0 = time.monotonic()
     out = {'generated': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'where': {}, 'rows': []}
+    targets = []
     for where in WHERE:
         info = {'ok': False, 'path': '', 'error': ''}
         unmount = None
@@ -171,10 +178,15 @@ def refresh() -> dict:
             info.update(ok=True, files=res['files'], unparsed=res['unparsed'],
                         unparsed_samples=res['unparsed_samples'], first=res['first'], last=res['last'],
                         targets=len(set().union(*(r[3] for r in res['rows'].values()))) if res['rows'] else 0)
-            for (tel, cam, filt, year), (n, exp, nights, targets) in res['rows'].items():
+            for (tel, cam, filt, year), (n, exp, nights, tnames) in res['rows'].items():
                 out['rows'].append({'where': where, 'tel': tel, 'cam': cam, 'filter': filt, 'year': year,
                                     'frames': n, 'exp_h': round(exp / 3600, 3), 'nights': sorted(nights),
-                                    'targets': sorted(targets)})
+                                    'targets': sorted(tnames)})
+            for name, cells in res['targets'].items():
+                targets.append({'name': name, 'where': where, 'path': str(root / name),
+                                'items': sorted(([tel, cam, filt, night, n, round(exp, 1)]
+                                                 for (tel, cam, filt, night), (n, exp) in cells.items()),
+                                                key=lambda x: (x[3], x[0], x[1], x[2]))})
         except Exception as e:
             logger.warning('data stats: %s scan failed: %s', where, e)
             info['error'] = str(e)[:300]
@@ -187,6 +199,16 @@ def refresh() -> dict:
     tmp = STATS_FILE.with_suffix('.tmp')
     tmp.write_text(json.dumps(out))
     tmp.replace(STATS_FILE)
+    # A place that could not be scanned keeps its previous targets, so a NAS that is offline for a day does not
+    # empty the search.
+    failed_now = {w for w in WHERE if not out['where'][w]['ok']}
+    if failed_now:
+        old = _load_targets()
+        targets += [t for t in old.get('targets', []) if t.get('where') in failed_now]
+    tmp = TARGETS_FILE.with_suffix('.tmp')
+    tmp.write_text(json.dumps({'generated': out['generated'], 'targets': targets}, separators=(',', ':')))
+    tmp.replace(TARGETS_FILE)
+    _targets_cache.clear()
     done = {w: out['where'][w].get('files', 0) for w in WHERE if out['where'][w]['ok']}
     failed = {w: out['where'][w]['error'] for w in WHERE if not out['where'][w]['ok']}
     if failed and not done:
@@ -199,6 +221,144 @@ def load() -> dict | None:
         return json.loads(STATS_FILE.read_text())
     except (OSError, ValueError):
         return None
+
+
+# ── target search ─────────────────────────────────────────────────────────────────────────────────────────
+
+_targets_cache: dict = {}
+ITEM_KEYS = ('tel', 'cam', 'filter', 'night', 'frames', 'exp_s')
+
+
+def _load_targets() -> dict:
+    try:
+        mtime = TARGETS_FILE.stat().st_mtime
+    except OSError:
+        return {}
+    if _targets_cache.get('mtime') != mtime:
+        try:
+            _targets_cache.update(mtime=mtime, data=json.loads(TARGETS_FILE.read_text()))
+        except (OSError, ValueError):
+            return {}
+    return _targets_cache['data']
+
+
+def _norm(s: str) -> str:
+    return re.sub(r'[^a-z0-9]', '', (s or '').lower())
+
+
+def _bare(s: str) -> str:
+    """'AT 2026afqt', 'SN2026afqt', '2026afqt' → '2026afqt' (TNS prefixes are often left off in folder names)."""
+    return re.sub(r'^(at|sn|tde|frb|grb|ep)(?=\d)', '', _norm(s))
+
+
+def _matches(name: str, q: str) -> bool:
+    if not q:
+        return True
+    n, nq = _norm(name), _norm(q)
+    return nq in n or (_bare(q) and _bare(q) in _bare(name))
+
+
+def _key(name: str) -> str:
+    """One target, however its folders are spelled: 'SN2025wny', '2025wny' and 'SN 2025wny' are the same."""
+    return _bare(name) or _norm(name)
+
+
+def _display(entries) -> str:
+    """The folder name with the most frames stands for the target."""
+    return max(entries, key=lambda e: (sum(i[4] for i in e['items']), e['name']))['name']
+
+
+def _summary(name, entries):
+    items = [dict(zip(ITEM_KEYS, i)) for e in entries for i in e['items']]
+    nights = sorted({i['night'] for i in items})
+    return {
+        'name': name,
+        'where': [w for w in WHERE if any(e['where'] == w for e in entries)],
+        'instruments': sorted({f"{i['tel']} · {i['cam']}" for i in items}),
+        'filters': _order({i['filter'] for i in items}, FILTER_ORDER),
+        'frames': sum(i['frames'] for i in items),
+        'exp_h': round(sum(i['exp_s'] for i in items) / 3600, 2),
+        'nights': len(nights), 'first': nights[0] if nights else '', 'last': nights[-1] if nights else '',
+    }
+
+
+def search(q='', tel='', filt='', year='', where='', limit=20, offset=0) -> dict:
+    """Targets whose folder name holds q (spaces, case and AT/SN prefixes ignored), narrowed by telescope,
+    filter, year and place; newest first, `limit` at a time from `offset`.
+    {'results': [...], 'total': n, 'offset', 'generated'}."""
+    data = _load_targets()
+    by_name = defaultdict(list)
+    for t in data.get('targets', []):
+        if where and t['where'] != where:
+            continue
+        if not _matches(t['name'], q):
+            continue
+        items = [i for i in t['items'] if (not tel or i[0] == tel) and (not filt or i[2] == filt)
+                 and (not year or i[3].startswith(str(year)))]
+        if items:
+            by_name[_key(t['name'])].append({**t, 'items': items})
+    rows = [_summary(_display(es), es) for es in by_name.values()]
+    rows.sort(key=lambda r: (r['last'], r['name']), reverse=True)
+    offset = max(0, int(offset or 0))
+    return {'results': rows[offset:offset + limit], 'total': len(rows), 'offset': offset,
+            'generated': data.get('generated')}
+
+
+TOP_BY = {'frames': 'Frames', 'nights': 'Nights', 'exp_h': 'Exposure'}
+
+
+def top_targets(by='frames', where='all', n=10) -> list:
+    """The most observed targets: by frames, nights or exposure, in one place or both."""
+    by = by if by in TOP_BY else 'frames'
+    groups = defaultdict(list)
+    for t in _load_targets().get('targets', []):
+        if where in ('all', '', None) or t['where'] == where:
+            groups[_key(t['name'])].append(t)
+    rows = [_summary(_display(es), es) for es in groups.values()]
+    rows.sort(key=lambda r: (r[by], r['frames'], r['last']), reverse=True)
+    return rows[:n]
+
+
+def detail(name: str) -> dict | None:
+    """One target: where it is (paths) and every night with its filters, frames and exposure."""
+    entries = [t for t in _load_targets().get('targets', []) if _key(t['name']) == _key(name)]
+    if not entries:
+        return None
+    name = _display(entries)
+    nights = defaultdict(list)
+    per_filter = defaultdict(lambda: {'frames': 0, 'exp_s': 0.0, 'nights': set()})
+    for e in entries:
+        for i in e['items']:
+            it = dict(zip(ITEM_KEYS, i))
+            nights[(it['night'], e['where'])].append(it)
+            pf = per_filter[(it['tel'], it['cam'], it['filter'])]
+            pf['frames'] += it['frames']
+            pf['exp_s'] += it['exp_s']
+            pf['nights'].add(it['night'])
+    return {
+        **_summary(name, entries),
+        'places': [{'where': e['where'], 'label': WHERE_LABELS[e['where']], 'path': e['path'], 'folder': e['name'],
+                    'frames': sum(i[4] for i in e['items'])} for e in entries],
+        'by_filter': [{'tel': k[0], 'cam': k[1], 'filter': k[2], 'frames': v['frames'],
+                       'exp_h': round(v['exp_s'] / 3600, 2), 'nights': len(v['nights'])}
+                      for k, v in sorted(per_filter.items(),
+                                         key=lambda kv: (kv[0][0], kv[0][1],
+                                                         FILTER_ORDER.index(kv[0][2]) if kv[0][2] in FILTER_ORDER else 99))],
+        'nights_list': [{'night': n, 'where': w, 'label': WHERE_LABELS[w],
+                         'rows': [{'tel': i['tel'], 'cam': i['cam'], 'filter': i['filter'], 'frames': i['frames'],
+                                   'exp_s': i['exp_s']} for i in sorted(its, key=lambda i: (i['tel'], i['cam'],
+                                   FILTER_ORDER.index(i['filter']) if i['filter'] in FILTER_ORDER else 99))]}
+                        for (n, w), its in sorted(nights.items(), reverse=True)],
+    }
+
+
+def search_options() -> dict:
+    """Telescopes, filters and years that occur, for the search form."""
+    tels, filts, years = set(), set(), set()
+    for t in _load_targets().get('targets', []):
+        for i in t['items']:
+            tels.add(i[0]); filts.add(i[2]); years.add(i[3][:4])
+    return {'tels': sorted(tels), 'filters': _order(filts, FILTER_ORDER), 'years': sorted(years, reverse=True)}
 
 
 # ── tables for the page ─────────────────────────────────────────────────────────────────────────────────────

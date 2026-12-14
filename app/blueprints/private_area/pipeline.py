@@ -168,12 +168,17 @@ def pipeline_data():
         return guard
     where = request.args.get('where', 'all')
     where = where if where in _DATA_WHERE else 'all'
+    top_by = request.args.get('top', 'frames')
+    top_by = top_by if top_by in data_stats.TOP_BY else 'frames'
+    top_n = 25 if request.args.get('more') else 10
     stats = data_stats.load()
     from app.services.jobs import routines
     return render_template('pipeline_data.html', current_path='/pipeline', stats=stats, where=where,
                            where_labels={'all': 'All', **data_stats.WHERE_LABELS},
                            t=data_stats.tables(stats, where) if stats else None,
-                           running=routines.is_running('data_stats'), is_admin=_is_admin())
+                           running=routines.is_running('data_stats'), is_admin=_is_admin(),
+                           options=data_stats.search_options(), top_by=top_by, top_n=top_n, top_by_labels=data_stats.TOP_BY,
+                           top=data_stats.top_targets(top_by, where, top_n))
 
 
 @private_area_bp.route('/pipeline/data/refresh', methods=['POST'])
@@ -188,6 +193,30 @@ def pipeline_data_refresh():
     threading.Thread(target=routines.run, args=('data_stats',), kwargs={'manual': True},
                      name='data_stats', daemon=True).start()
     return jsonify({'success': True, 'running': True})
+
+
+@private_area_bp.route('/pipeline/data/targets')
+def pipeline_data_targets():
+    """DATA › Find a target: matching targets (q, tel, filter, year, where), newest first."""
+    if 'user' not in session or not can_access_page(PAGE_KEY):
+        return jsonify({'success': False, 'error': 'Access denied.'}), 403
+    a = request.args
+    where = a.get('where', '')
+    res = data_stats.search(q=a.get('q', '')[:80], tel=a.get('tel', ''), filt=a.get('filter', ''),
+                            year=a.get('year', '')[:4], where=where if where in data_stats.WHERE else '',
+                            offset=a.get('offset', 0, type=int), limit=10)
+    return jsonify({'success': True, **res})
+
+
+@private_area_bp.route('/pipeline/data/target')
+def pipeline_data_target():
+    """One target: its places (paths) and every night with filters, frames and exposure."""
+    if 'user' not in session or not can_access_page(PAGE_KEY):
+        return jsonify({'success': False, 'error': 'Access denied.'}), 403
+    d = data_stats.detail(request.args.get('name', ''))
+    if d is None:
+        return jsonify({'success': False, 'error': 'No such target.'}), 404
+    return jsonify({'success': True, 'target': d})
 
 
 @private_area_bp.route('/pipeline/data/status')

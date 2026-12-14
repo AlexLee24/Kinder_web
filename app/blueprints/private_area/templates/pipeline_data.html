@@ -9,6 +9,7 @@
 
 {% block bar_left %}<p class="kw-lead">Calibrated Lulin frames on this server and the lab NAS, by year, filter and camera.</p>{% endblock %}
 {% block bar_right %}
+    {% if stats %}<span class="pd-last">Last update <time datetime="{{ stats.generated }}" data-utc8>{{ stats.generated }}</time></span>{% endif %}
     {% if is_admin %}<button type="button" class="kw-btn kw-btn-sm" id="pdRefresh"{% if running %} disabled{% endif %}>{{ 'Counting…' if running else 'Count again' }}</button>{% endif %}
 {% endblock %}
 
@@ -61,6 +62,77 @@
         <div class="kw-kpi"><span class="kw-kpi-label">Targets</span><b>{{ '{:,}'.format(tot.targets) }}</b><small>target folders</small></div>
     </div>
 
+    <section class="kw-panel pd-find" aria-labelledby="pdFindTitle"
+             data-search-url="{{ url_for('private_area.pipeline_data_targets') }}"
+             data-target-url="{{ url_for('private_area.pipeline_data_target') }}">
+        <div class="kw-panel-head"><h2 id="pdFindTitle">Find a target</h2><span class="kw-panel-meta" id="pdFindCount" aria-live="polite"></span></div>
+        <form class="pd-find-form" id="pdFindForm" role="search" autocomplete="off" onsubmit="return false">
+            <label class="pd-f pd-f-q"><span>Target</span>
+                <input type="search" name="q" id="pdQ" placeholder="e.g. 2026afqt" spellcheck="false" autocapitalize="off"></label>
+            <label class="pd-f"><span>Telescope</span>
+                <select name="tel"><option value="">Any</option>{% for x in options.tels %}<option>{{ x }}</option>{% endfor %}</select></label>
+            <label class="pd-f"><span>Filter</span>
+                <select name="filter"><option value="">Any</option>{% for x in options.filters %}<option>{{ x }}</option>{% endfor %}</select></label>
+            <label class="pd-f"><span>Year</span>
+                <select name="year"><option value="">Any</option>{% for x in options.years %}<option>{{ x }}</option>{% endfor %}</select></label>
+            <label class="pd-f"><span>Place</span>
+                <select name="where"><option value="">Any</option>{% for w in ('studio', 'nas') %}<option value="{{ w }}">{{ where_labels[w] }}</option>{% endfor %}</select></label>
+        </form>
+        <div class="kw-table-wrap pd-wrap pd-results-wrap">
+            <table class="kw-table pd-results">
+                <thead><tr><th scope="col">Target</th><th scope="col">Filters</th><th scope="col">Nights</th><th scope="col" class="pd-c">Frames</th><th scope="col">Place</th></tr></thead>
+                <tbody id="pdResults"><tr><td colspan="5" class="kw-muted">Loading…</td></tr></tbody>
+            </table>
+        </div>
+        <div class="pd-more-row"><button type="button" class="kw-btn kw-btn-sm" id="pdMore" hidden>Show more</button></div>
+        <div class="pd-detail" id="pdDetail" hidden></div>
+    </section>
+
+    {% set wq = {} if where == 'all' else {'where': where} %}
+    <section class="kw-panel pd-top" aria-labelledby="pdTopTitle">
+        <div class="kw-panel-head">
+            <h2 id="pdTopTitle">Most observed targets</h2>
+            <nav class="kw-seg" aria-label="Rank by">
+                {% for k, label in top_by_labels.items() %}
+                <a class="kw-seg-item{% if k == top_by %} is-on{% endif %}" href="{{ url_for('private_area.pipeline_data', top=k if k != 'frames' else None, more=1 if top_n > 10 else None, **wq) }}#pdTopTitle"{% if k == top_by %} aria-current="page"{% endif %}>{{ label }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+        {% if top %}
+        <div class="kw-table-wrap pd-wrap">
+            <table class="kw-table pd-table pd-toptable">
+                <thead><tr>
+                    <th scope="col">#</th><th scope="col">Target</th>
+                    <th scope="col" class="pd-c{% if top_by == 'frames' %} is-by{% endif %}">Frames</th>
+                    <th scope="col" class="pd-c{% if top_by == 'exp_h' %} is-by{% endif %}">Exposure</th>
+                    <th scope="col" class="pd-c{% if top_by == 'nights' %} is-by{% endif %}">Nights</th>
+                    <th scope="col">Filters</th><th scope="col">Last night</th><th scope="col">Place</th>
+                </tr></thead>
+                <tbody>
+                    {% for r in top %}
+                    <tr>
+                        <td class="pd-rank">{{ loop.index }}</td>
+                        <th scope="row"><a href="{{ url_for('private_area.pipeline_data', target=r.name, **wq) }}" class="pd-hit-btn" data-pd-target="{{ r.name }}">{{ r.name }}</a><span class="pd-sub">{{ r.instruments|join(', ') }}</span></th>
+                        <td class="pd-c">{{ '{:,}'.format(r.frames) }}</td>
+                        <td class="pd-c">{{ '{:,.0f} h'.format(r.exp_h) if r.exp_h >= 10 else ('{:.1f} h'.format(r.exp_h) if r.exp_h >= 0.05 else '< 0.1 h') }}</td>
+                        <td class="pd-c">{{ r.nights }}</td>
+                        <td>{% for f in r.filters %}<span class="pd-filt">{{ f }}</span>{% endfor %}</td>
+                        <td class="pd-nowrap">{{ r.last }}</td>
+                        <td>{% for w in r.where %}<span class="kw-chip pd-place-{{ w }}">{{ where_labels[w] }}</span> {% endfor %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="pd-top-more">
+            {% if top_n > 10 %}<a href="{{ url_for('private_area.pipeline_data', top=top_by if top_by != 'frames' else None, **wq) }}#pdTopTitle">Show top 10</a>
+            {% else %}<a href="{{ url_for('private_area.pipeline_data', top=top_by if top_by != 'frames' else None, more=1, **wq) }}#pdTopTitle">Show top 25</a>{% endif %}
+        </p>
+        {% else %}
+        <p class="kw-panel-desc">No targets counted yet.</p>
+        {% endif %}
+    </section>
+
     <section class="kw-panel pd-where" aria-labelledby="pdWhereTitle">
         <div class="kw-panel-head">
             <h2 id="pdWhereTitle">Where the frames are</h2>
@@ -86,7 +158,7 @@
             </li>
             {% endfor %}
         </ul>
-        <p class="pd-updated">Counted <time datetime="{{ stats.generated }}" data-utc8>{{ stats.generated }}</time>{% if running %} · counting again now{% endif %}</p>
+        <p class="pd-updated">Last update <time datetime="{{ stats.generated }}" data-utc8>{{ stats.generated }}</time>{% if running %} · counting again now{% endif %}</p>
     </section>
 
     <section class="kw-panel" aria-labelledby="pdYearTitle">
@@ -118,6 +190,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/pipeline_data.js') }}"></script>
 <script>
 (function () {
     // Times are stored in UTC: show them as UTC+8, like the rest of the Lab.

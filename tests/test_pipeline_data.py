@@ -108,3 +108,95 @@ def test_the_data_tab_renders_the_tables(client_factory, monkeypatch, tmp_path, 
 def test_only_admins_count_again(client_factory, no_account_rows):
     r = client_factory('member').post('/pipeline/data/refresh', json={})
     assert r.status_code == 403
+
+
+def _targets_file(tmp_path, monkeypatch):
+    targets = [
+        {'name': 'AT2026afqt', 'where': 'studio', 'path': '/s/AT2026afqt',
+         'items': [['SLT', 'DZ936', "g'", '2026-11-21', 3, 450.0], ['SLT', 'DZ936', "r'", '2026-11-21', 1, 150.0],
+                   ['SLT', 'DZ936', "g'", '2026-12-01', 2, 300.0]]},
+        {'name': 'AT2026afqt', 'where': 'nas', 'path': '/n/AT2026afqt',
+         'items': [['LOT', 'Sophia', "i'", '2026-09-01', 4, 1200.0]]},
+        {'name': 'SN 2024ggi', 'where': 'nas', 'path': '/n/SN 2024ggi',
+         'items': [['SLT', 'DU934P', "g'", '2024-04-14', 40, 12000.0]]},
+    ] + [{'name': f'T{i:03d}', 'where': 'nas', 'path': f'/n/T{i:03d}',
+          'items': [['SLT', 'DU934P', "r'", f'2025-01-{1 + i % 28:02d}', 1, 60.0]]} for i in range(30)]
+    f = tmp_path / 'data_targets.json'
+    f.write_text(json.dumps({'generated': '2026-12-14T08:00:00+00:00', 'targets': targets}))
+    monkeypatch.setattr(ds, 'TARGETS_FILE', f)
+    ds._targets_cache.clear()
+
+
+def test_search_ignores_case_spaces_and_tns_prefixes(tmp_path, monkeypatch):
+    _targets_file(tmp_path, monkeypatch)
+    for q in ('afqt', 'AT 2026AFQT', 'SN2026afqt', '2026afqt'):
+        assert [r['name'] for r in ds.search(q)['results']] == ['AT2026afqt'], q
+    assert [r['name'] for r in ds.search('2024ggi')['results']] == ['SN 2024ggi']
+    hit = ds.search('afqt')['results'][0]
+    assert hit['where'] == ['studio', 'nas'] and hit['frames'] == 10 and hit['nights'] == 3
+    assert hit['filters'] == ["g'", "r'", "i'"] and hit['first'] == '2026-09-01' and hit['last'] == '2026-12-01'
+
+
+def test_search_narrows_by_telescope_filter_year_and_place(tmp_path, monkeypatch):
+    _targets_file(tmp_path, monkeypatch)
+    assert ds.search('afqt', tel='LOT')['results'][0]['frames'] == 4
+    assert ds.search('afqt', filt="r'")['results'][0]['frames'] == 1
+    assert ds.search('afqt', where='studio')['results'][0]['where'] == ['studio']
+    assert ds.search('', year='2024')['total'] == 1
+    assert ds.search('afqt', year='2023')['total'] == 0
+
+
+def test_search_pages_newest_first(tmp_path, monkeypatch):
+    _targets_file(tmp_path, monkeypatch)
+    first = ds.search('', limit=10)
+    assert first['total'] == 32 and len(first['results']) == 10 and first['results'][0]['name'] == 'AT2026afqt'
+    rest = ds.search('', limit=10, offset=30)
+    assert len(rest['results']) == 2 and rest['offset'] == 30
+
+
+def test_a_target_lists_its_places_filters_and_nights(tmp_path, monkeypatch):
+    _targets_file(tmp_path, monkeypatch)
+    d = ds.detail('AT2026afqt')
+    assert {p['where']: p['path'] for p in d['places']} == {'studio': '/s/AT2026afqt', 'nas': '/n/AT2026afqt'}
+    assert [n['night'] for n in d['nights_list']] == ['2026-12-01', '2026-11-21', '2026-09-01']
+    assert d['nights_list'][1]['rows'] == [{'tel': 'SLT', 'cam': 'DZ936', 'filter': "g'", 'frames': 3, 'exp_s': 450.0},
+                                           {'tel': 'SLT', 'cam': 'DZ936', 'filter': "r'", 'frames': 1, 'exp_s': 150.0}]
+    g = next(f for f in d['by_filter'] if f['filter'] == "g'")
+    assert g['frames'] == 5 and g['nights'] == 2
+    assert ds.detail('nothing') is None
+
+
+def test_most_observed_targets(tmp_path, monkeypatch):
+    _targets_file(tmp_path, monkeypatch)
+    assert [r['name'] for r in ds.top_targets('frames', 'all', 2)] == ['SN 2024ggi', 'AT2026afqt']
+    assert ds.top_targets('nights', 'all', 1)[0]['name'] == 'AT2026afqt'
+    assert ds.top_targets('frames', 'studio', 5)[0]['frames'] == 6
+
+
+def test_search_api_and_detail_api(client_factory, monkeypatch, tmp_path, no_account_rows):
+    _targets_file(tmp_path, monkeypatch)
+    from app.blueprints.private_area import pipeline as pl
+    monkeypatch.setattr(pl, 'can_access_page', lambda key: True)
+    c = client_factory('member')
+    r = c.get('/pipeline/data/targets?q=afqt').get_json()
+    assert r['success'] and r['total'] == 1 and r['results'][0]['name'] == 'AT2026afqt'
+    r = c.get('/pipeline/data/targets?offset=10').get_json()
+    assert r['offset'] == 10 and len(r['results']) == 10
+    r = c.get('/pipeline/data/target?name=AT2026afqt').get_json()
+    assert r['success'] and len(r['target']['nights_list']) == 3
+    assert c.get('/pipeline/data/target?name=nope').status_code == 404
+
+
+def test_one_target_however_its_folders_are_spelled(tmp_path, monkeypatch):
+    f = tmp_path / 'data_targets.json'
+    f.write_text(json.dumps({'generated': 'x', 'targets': [
+        {'name': 'SN2025wny', 'where': 'studio', 'path': '/s/SN2025wny', 'items': [['LOT', 'Sophia', "r'", '2025-12-01', 5, 1500.0]]},
+        {'name': '2025wny', 'where': 'nas', 'path': '/n/2025wny', 'items': [['LOT', 'Sophia', "g'", '2025-11-06', 2, 600.0]]},
+    ]}))
+    monkeypatch.setattr(ds, 'TARGETS_FILE', f)
+    ds._targets_cache.clear()
+    hit, = ds.search('wny')['results']
+    assert hit['name'] == 'SN2025wny' and hit['frames'] == 7 and hit['where'] == ['studio', 'nas']
+    d = ds.detail('2025wny')
+    assert d['name'] == 'SN2025wny' and {p['folder'] for p in d['places']} == {'SN2025wny', '2025wny'}
+    assert len(ds.top_targets()) == 1
