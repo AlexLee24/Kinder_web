@@ -200,17 +200,85 @@ def _mount_of(p):
     return str(p)
 
 
+def _nas_check_file():
+    from app.services.bots import nas_backup as nb
+    return nb.SPACE_FILE.with_name('nas_check.json')
+
+
+def _nas_check_state():
+    """{'started', 'finished', 'error'} of the last Check now — a file, because gunicorn's workers share no memory."""
+    try:
+        return json.loads(_nas_check_file().read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _nas_check_write(**state):
+    f = _nas_check_file()
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix('.tmp')
+        tmp.write_text(json.dumps(state))
+        tmp.replace(f)
+    except OSError:
+        pass
+
+
+NAS_CHECK_TIMEOUT = 180          # a check older than this is taken as dead (mount_smbfs gives up after 90 s)
+
+
+def nas_checking():
+    st = _nas_check_state()
+    return bool(st.get('started') and not st.get('finished') and time.time() - st['started'] < NAS_CHECK_TIMEOUT)
+
+
+def check_nas():
+    """Admin › System › Check now: mount the NAS, save its space, unmount (unless the NAS backup bot is using the
+    mount). Runs in the background; returns False when a check is already going."""
+    if nas_checking():
+        return False
+    _nas_check_write(started=time.time(), finished=None, error='')
+    threading.Thread(target=_nas_check_thread, name='nas-check', daemon=True).start()
+    return True
+
+
+def _nas_check_thread():
+    error = ''
+    try:
+        from app.services.bots import nas_backup as nb
+        problem = nb.setup_problem()
+        if problem:
+            raise RuntimeError(problem)
+        mp, ours = nb.mount(nb.settings())        # mount() saves the space (record_space)
+        if ours:
+            busy = False
+            try:
+                from app.services.jobs import routines
+                busy = routines.is_running('nas_backup')
+            except Exception:
+                pass
+            if not busy:
+                nb.unmount(mp)
+    except Exception as e:                        # the reason is shown on the page
+        error = str(e)[:300]
+        logger.warning('NAS check failed: %s', error)
+    _nas_check_write(started=_nas_check_state().get('started'), finished=time.time(), error=error)
+
+
 def nas():
-    """The lab NAS's size and free space, as saved the last time Kinder mounted it (NAS backup, DATA counts),
-    or None when the NAS is not set up or never mounted."""
+    """The lab NAS's size and free space, as saved the last time Kinder mounted it (NAS backup, DATA counts,
+    Check now), or None when the NAS is not set up. 'checking' / 'check_error' describe Check now."""
     try:
         from app.services.bots import nas_backup as nb
         if not nb.configured():
             return None
+        st = _nas_check_state()
+        extra = {'configured': True, 'target': nb.target_label(), 'checking': nas_checking(),
+                 'check_error': st.get('error') or ''}
         sp = nb.space()
         if not sp or not sp.get('total'):
-            return {'configured': True, 'target': nb.target_label()}
-        return {**sp, 'configured': True, 'used_pct': round(sp['used'] * 100.0 / max(1, sp['total']), 1)}
+            return extra
+        return {**sp, **extra, 'used_pct': round(sp['used'] * 100.0 / max(1, sp['total']), 1)}
     except Exception:
         return None
 

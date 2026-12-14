@@ -105,7 +105,11 @@
                 d.nas.total
                     ? gauge('NAS · ' + d.nas.target, d.nas.used_pct, bytes(d.nas.free) + ' free of ' + bytes(d.nas.total) + ' · checked ' + when(Date.parse(d.nas.at) / 1000))
                     : gauge('NAS · ' + d.nas.target, 0, 'Not checked yet: it is measured each time the NAS backup or DATA counts mount it'),
-                el('div', { class: 'sys-holds' }, [el('span', { class: 'kw-chip', text: 'NAS backup' }), el('span', { class: 'kw-chip', text: 'Old calibrated frames' })])) : null);
+                el('div', { class: 'sys-holds' }, [
+                    el('span', { class: 'kw-chip', text: 'NAS backup' }), el('span', { class: 'kw-chip', text: 'Old calibrated frames' }),
+                    el('button', { type: 'button', class: 'kw-btn kw-btn-sm sys-nas-check', id: 'sysNasCheck', disabled: !!d.nas.checking,
+                        title: 'Mount the NAS, measure its space, unmount', text: d.nas.checking ? 'Checking…' : 'Check now' })]),
+                d.nas.check_error && !d.nas.checking ? el('p', { class: 'sys-nas-error', text: 'Last check failed: ' + d.nas.check_error }) : null) : null);
 
         const s = p.self || {};
         put($('sysProc'), ...facts([
@@ -181,6 +185,16 @@
         $('sysSizeMeta').textContent = 'Counting…';
         try { await fetch('/api/admin/system/sizes', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* the next poll shows it */ }
         setTimeout(load, 1500);
+    });
+    // Check now (NAS): the panel is redrawn on every poll, so the click is caught on the panel.
+    $('sysDisks').addEventListener('click', async ev => {
+        const b = ev.target.closest('#sysNasCheck');
+        if (!b || b.disabled) return;
+        b.disabled = true;
+        b.textContent = 'Checking…';
+        try { await fetch('/api/admin/system/nas_check', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* the next poll shows it */ }
+        setTimeout(load, 1500);
+        setTimeout(load, 6000);
     });
     start();
 })();

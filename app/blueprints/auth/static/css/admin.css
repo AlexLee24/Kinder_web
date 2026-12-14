@@ -351,6 +351,8 @@ a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
 .sys-disk { padding: 10px 0; }
 .sys-disk + .sys-disk { border-top: 1px solid var(--kw-hairline); }
 .sys-holds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sys-holds .sys-nas-check { margin-left: auto; }
+.sys-nas-error { margin: 6px 0 0; font-size: max(0.8rem, 11px); color: var(--kw-red, #ff6b6b); }
 
 .sys-facts { display: grid; grid-template-columns: minmax(130px, auto) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 0.84rem; }
 .sys-facts dt { color: var(--kw-text-muted); }

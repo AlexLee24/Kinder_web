@@ -66,8 +66,8 @@ def test_route_count_is_stable(app):
     # (rows, one row, a point, its cutouts, rerun).
     # 461 with Admin › Site temporary API keys (/admin/site/temp_keys GET + POST, …/<id>/revoke).
     # 462 with POST /api/v1/auto_phot/<id>/stop.
-    # 478 with DATA search (/pipeline/data/targets, …/target). 476 with Pipeline › DATA (/pipeline/data, …/refresh, …/status). 473 with /templates/delete. 472 with shared calibrated frames (/pipeline/calibrated/<token>, …/file, …/results.zip, share + stop APIs).
-    assert sum(1 for _ in app.url_map.iter_rules()) == 478
+    # 479 with POST /api/admin/system/nas_check. 478 with DATA search (/pipeline/data/targets, …/target). 476 with Pipeline › DATA (/pipeline/data, …/refresh, …/status). 473 with /templates/delete. 472 with shared calibrated frames (/pipeline/calibrated/<token>, …/file, …/results.zip, share + stop APIs).
+    assert sum(1 for _ in app.url_map.iter_rules()) == 479
 
 
 def test_duplicate_rules_keep_precedence(app):

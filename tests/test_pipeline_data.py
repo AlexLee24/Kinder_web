@@ -235,7 +235,9 @@ def test_every_nas_mount_saves_its_space_for_admin_system(tmp_path, monkeypatch)
     monkeypatch.setenv('NAS_IP', '10.0.0.9')
     monkeypatch.setenv('NAS_PATH', 'great_data/Auto_Backup')
     monkeypatch.setattr(nb, 'find_mount', lambda ip, share: tmp_path)     # already mounted (e.g. Finder)
-    assert monitor.nas() == {'configured': True, 'target': 'smb://10.0.0.9/great_data/Auto_Backup'}
+    monkeypatch.setattr(monitor, '_nas_check_file', lambda: tmp_path / 'nas_check.json')
+    assert monitor.nas() == {'configured': True, 'target': 'smb://10.0.0.9/great_data/Auto_Backup',
+                             'checking': False, 'check_error': ''}
     mp, ours = nb.mount(nb.settings())
     assert (mp, ours) == (tmp_path, False)
     n = monitor.nas()
@@ -256,3 +258,36 @@ def test_nas_space_comes_from_df_not_the_32_bit_statvfs(monkeypatch):
     monkeypatch.setattr(nb.subprocess, 'run', lambda *a, **k: sp.CompletedProcess(a, 1, stdout='', stderr='no'))
     monkeypatch.setattr(nb.shutil, 'disk_usage', lambda p: type('U', (), {'total': 25633800192, 'free': 34227052544})())
     assert nb.disk_space('/x') is None                                  # free > total: not believed
+
+
+def test_check_now_mounts_measures_and_unmounts(tmp_path, monkeypatch):
+    from app.services.bots import nas_backup as nb
+    from app.services.system import monitor
+    monkeypatch.setattr(nb, 'SPACE_FILE', tmp_path / 'nas_space.json')
+    monkeypatch.setattr(monitor, '_nas_check_file', lambda: tmp_path / 'nas_check.json')
+    monkeypatch.setenv('NAS_IP', '10.0.0.9')
+    monkeypatch.setenv('NAS_PATH', 'great_data/Auto_Backup')
+    monkeypatch.setenv('NAS_USER', 'u')
+    monkeypatch.setenv('NAS_PWD', 'p')
+    calls = []
+    def fake_mount(s):
+        nb.record_space(tmp_path)
+        calls.append('mount')
+        return tmp_path, True
+    monkeypatch.setattr(nb, 'mount', fake_mount)
+    monkeypatch.setattr(nb, 'unmount', lambda mp: calls.append('unmount'))
+    monkeypatch.setattr(monitor.threading, 'Thread', lambda target, **k: type('T', (), {'start': lambda self: target()})())
+    assert monitor.check_nas() is True
+    assert calls == ['mount', 'unmount']
+    n = monitor.nas()
+    assert n['total'] > 0 and n['checking'] is False and n['check_error'] == ''
+
+    def failing(s):
+        raise RuntimeError('Mounting smb://10.0.0.9/great_data timed out')
+    monkeypatch.setattr(nb, 'mount', failing)
+    assert monitor.check_nas() is True
+    assert 'timed out' in monitor.nas()['check_error']
+
+
+def test_check_now_is_admin_only(client_factory, no_account_rows):
+    assert client_factory('member').post('/api/admin/system/nas_check').status_code == 403

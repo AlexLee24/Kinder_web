@@ -37,3 +37,13 @@ def api_system_sizes():
     started = monitor.refresh_sizes(force=True)
     logger.info('admin: %s asked for a folder size recount (started=%s)', session['user'].get('email'), started)
     return jsonify({'success': True, 'started': started})
+
+
+@system_status_bp.route('/api/admin/system/nas_check', methods=['POST'])
+def api_system_nas_check():
+    """Check the NAS's free space now: mount, measure, unmount (in the background)."""
+    if not _is_admin():
+        return jsonify({'error': 'Access denied'}), 403
+    started = monitor.check_nas()
+    logger.info('admin: %s asked for a NAS space check (started=%s)', session['user'].get('email'), started)
+    return jsonify({'success': True, 'started': started})
