@@ -41,6 +41,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+from app.paths import DATA_DIR
+
 from . import status
 
 BOT = 'nas_backup'
@@ -52,6 +54,7 @@ CALIBRATED_DAYS = 60
 FOLDERS = ('RAW_IMG_Sync', 'MasterBDF', 'Calibrated_Science')
 FITS = ('.fits', '.fit', '.fts')
 MOUNT_BASE = Path.home() / 'Library' / 'Kinder' / 'nas'
+SPACE_FILE = DATA_DIR / 'nas_space.json'          # the share's free space, for Admin › System › Disks
 PART = '.kinder-part'
 # Synology's thumbnail/index folders, copied along with nights rsynced off a Synology: a Synology share refuses
 # to create them (ENOENT), so they are deleted here instead of moved
@@ -320,10 +323,34 @@ def find_mount(ip, share):
     return None
 
 
+def record_space(mp):
+    """Save the share's size and free space (Admin › System › Disks shows it; the NAS is not mounted otherwise)."""
+    try:
+        du = shutil.disk_usage(mp)
+        SPACE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = SPACE_FILE.with_suffix('.tmp')
+        tmp.write_text(json.dumps({'total': du.total, 'free': du.free, 'used': du.total - du.free,
+                                   'at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+                                   'target': target_label()}))
+        tmp.replace(SPACE_FILE)
+    except OSError as e:
+        log.warning('Could not read or save the NAS space: %s', e)
+
+
+def space():
+    """The last saved NAS size and free space, or None."""
+    try:
+        return json.loads(SPACE_FILE.read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def mount(s):
-    """(mount point, mounted_by_us). Raises RuntimeError with mount_smbfs's reason (password hidden)."""
+    """(mount point, mounted_by_us). Raises RuntimeError with mount_smbfs's reason (password hidden).
+    Every mount also saves the share's free space (record_space)."""
     found = find_mount(s['ip'], s['share'])
     if found:
+        record_space(found)
         return found, False
     mp = MOUNT_BASE / s['share']
     mp.mkdir(parents=True, exist_ok=True)
@@ -337,6 +364,7 @@ def mount(s):
         for secret in {s['pwd'], quote(s['pwd'], safe='')} - {''}:
             why = why.replace(secret, '***')
         raise RuntimeError(f"Mounting smb://{s['ip']}/{s['share']} failed: {why}")
+    record_space(mp)
     return mp, True
 
 
@@ -411,6 +439,7 @@ def step(root, on_line, should_stop=lambda: False, today=None):
             if not finished:
                 break
     finally:
+        record_space(mp)                                  # after the moves, for Admin › System
         if ours:
             unmount(mp)
     on_line(f'NAS archive: {total_files} files, {_gb(total_bytes)} moved' + (f', {errors} failed' if errors else ''))

@@ -99,7 +99,13 @@
 
         put($('sysDisks'), ...(d.disks || []).map(v => el('div', { class: 'sys-disk' },
             gauge(v.mount, v.used_pct, bytes(v.free) + ' free of ' + bytes(v.total)),
-            el('div', { class: 'sys-holds' }, v.holds.map(x => el('span', { class: 'kw-chip' + (x.exists ? '' : ' kw-chip-red'), title: x.path + (x.exists ? '' : ' (not on this machine)'), text: x.label }))))));
+            el('div', { class: 'sys-holds' }, v.holds.map(x => el('span', { class: 'kw-chip' + (x.exists ? '' : ' kw-chip-red'), title: x.path + (x.exists ? '' : ' (not on this machine)'), text: x.label }))))),
+            // The lab NAS: not mounted between runs, so its space is what the last mount saw.
+            d.nas ? el('div', { class: 'sys-disk' },
+                d.nas.total
+                    ? gauge('NAS · ' + d.nas.target, d.nas.used_pct, bytes(d.nas.free) + ' free of ' + bytes(d.nas.total) + ' · checked ' + when(Date.parse(d.nas.at) / 1000))
+                    : gauge('NAS · ' + d.nas.target, 0, 'Not checked yet: it is measured each time the NAS backup or DATA counts mount it'),
+                el('div', { class: 'sys-holds' }, [el('span', { class: 'kw-chip', text: 'NAS backup' }), el('span', { class: 'kw-chip', text: 'Old calibrated frames' })])) : null);
 
         const s = p.self || {};
         put($('sysProc'), ...facts([
