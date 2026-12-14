@@ -659,3 +659,23 @@ dialog.rd-share .kw-modal-card { box-sizing: border-box; }
     .pd-results tr.pd-hit > td:nth-child(4)::before { content: "Frames "; color: var(--kw-text-muted); }
     .pd-results tr:not(.pd-hit) td { display: block; padding: 12px 14px; }
 }
+/* Phones: each Leader Board row is a card — rank and name, then frames · exposure · nights, filters, dates, place. */
+@media (max-width: 640px) {
+    .pd-top .pd-wrap { overflow: visible; }
+    .pd-toptable thead { display: none; }
+    .pd-toptable, .pd-toptable tbody { display: block; width: 100%; }
+    .pd-toptable tr { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; width: 100%;
+        padding: 11px 14px; border-bottom: 1px solid var(--kw-hairline); }
+    .pd-toptable tr:last-child { border-bottom: 0; }
+    .pd-toptable tr > * { display: block; padding: 0; border: 0; text-align: left; }
+    .pd-toptable .pd-rank { width: auto; }
+    .pd-toptable tr > th { flex: 1 1 calc(100% - 3em); min-width: 0; }
+    .pd-toptable tr > th .pd-sub { white-space: normal; }
+    .pd-toptable tr > td:nth-child(3)::after { content: " frames"; color: var(--kw-text-muted); }
+    .pd-toptable tr > td:nth-child(5)::after { content: " nights"; color: var(--kw-text-muted); }
+    .pd-toptable tr > td:nth-child(3) { margin-left: 2.1em; }
+    .pd-toptable tr > td:nth-child(6) { flex: 1 0 100%; padding-left: 2.1em; }
+    .pd-toptable tr > td:nth-child(7) { padding-left: 2.1em; }
+    .pd-toptable tr > td:nth-child(8):not(:empty) { padding-left: 0; }
+    .pd-toptable tr > td:nth-child(7) .pd-sub { display: inline; margin-left: 6px; }
+}

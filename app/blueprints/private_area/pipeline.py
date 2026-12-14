@@ -177,7 +177,7 @@ def pipeline_data():
                            where_labels={'all': 'All', **data_stats.WHERE_LABELS},
                            t=data_stats.tables(stats, where) if stats else None,
                            running=routines.is_running('data_stats'), is_admin=_is_admin(),
-                           options=data_stats.search_options(), top_by=top_by, top_n=top_n, top_by_labels=data_stats.TOP_BY,
+                           options=data_stats.search_options(), sorts={k: v[0] for k, v in data_stats.SORTS.items()}, top_by=top_by, top_n=top_n, top_by_labels={k: v[0] for k, v in data_stats.TOP_BY.items()},
                            top=data_stats.top_targets(top_by, where, top_n))
 
 
@@ -204,7 +204,7 @@ def pipeline_data_targets():
     where = a.get('where', '')
     res = data_stats.search(q=a.get('q', '')[:80], tel=a.get('tel', ''), filt=a.get('filter', ''),
                             year=a.get('year', '')[:4], where=where if where in data_stats.WHERE else '',
-                            offset=a.get('offset', 0, type=int), limit=10)
+                            offset=a.get('offset', 0, type=int), limit=10, sort=a.get('sort', 'newest'))
     return jsonify({'success': True, **res})
 
 

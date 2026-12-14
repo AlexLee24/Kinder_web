@@ -200,3 +200,29 @@ def test_one_target_however_its_folders_are_spelled(tmp_path, monkeypatch):
     d = ds.detail('2025wny')
     assert d['name'] == 'SN2025wny' and {p['folder'] for p in d['places']} == {'SN2025wny', '2025wny'}
     assert len(ds.top_targets()) == 1
+
+
+def test_search_sorts_as_asked(tmp_path, monkeypatch):
+    _targets_file(tmp_path, monkeypatch)
+    names = lambda sort: [r['name'] for r in ds.search('', limit=40, sort=sort)['results']]  # noqa: E731
+    assert names('newest')[0] == 'AT2026afqt'
+    assert names('oldest')[0] == 'SN 2024ggi'
+    assert names('frames')[0] == 'SN 2024ggi' and names('frames')[1] == 'AT2026afqt'
+    assert names('nights')[0] == 'AT2026afqt'
+    assert names('exposure')[0] == 'SN 2024ggi'
+    assert names('name')[:2] == ['SN 2024ggi', 'AT2026afqt']          # 2024ggi < 2026afqt < T000…
+    assert names('bogus') == names('newest')
+
+
+def test_the_leader_board_sorts_every_way(tmp_path, monkeypatch):
+    _targets_file(tmp_path, monkeypatch)
+    top = lambda by: [r['name'] for r in ds.top_targets(by, 'all', 40)]  # noqa: E731
+    assert top('frames')[0] == 'SN 2024ggi'
+    assert top('nights')[0] == 'AT2026afqt'
+    assert top('exp_h')[0] == 'SN 2024ggi'
+    assert top('filters')[0] == 'AT2026afqt'                        # g', r', i'
+    assert top('span')[0] == 'AT2026afqt'                           # 2026-09-01 … 2026-12-01
+    assert top('newest')[0] == 'AT2026afqt'
+    assert top('oldest')[0] == 'SN 2024ggi'
+    assert ds.top_targets('span', 'all', 1)[0]['span_days'] == 91
+    assert top('bogus') == top('frames')

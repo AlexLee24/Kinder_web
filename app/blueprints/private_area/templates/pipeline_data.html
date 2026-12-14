@@ -91,8 +91,8 @@
     {% set wq = {} if where == 'all' else {'where': where} %}
     <section class="kw-panel pd-top" aria-labelledby="pdTopTitle">
         <div class="kw-panel-head">
-            <h2 id="pdTopTitle">Most observed targets</h2>
-            <nav class="kw-seg" aria-label="Rank by">
+            <h2 id="pdTopTitle">Leader Board</h2>
+            <nav class="kw-seg pd-top-seg" aria-label="Sort the Leader Board by">
                 {% for k, label in top_by_labels.items() %}
                 <a class="kw-seg-item{% if k == top_by %} is-on{% endif %}" href="{{ url_for('private_area.pipeline_data', top=k if k != 'frames' else None, more=1 if top_n > 10 else None, **wq) }}#pdTopTitle"{% if k == top_by %} aria-current="page"{% endif %}>{{ label }}</a>
                 {% endfor %}
@@ -106,7 +106,9 @@
                     <th scope="col" class="pd-c{% if top_by == 'frames' %} is-by{% endif %}">Frames</th>
                     <th scope="col" class="pd-c{% if top_by == 'exp_h' %} is-by{% endif %}">Exposure</th>
                     <th scope="col" class="pd-c{% if top_by == 'nights' %} is-by{% endif %}">Nights</th>
-                    <th scope="col">Filters</th><th scope="col">Last night</th><th scope="col">Place</th>
+                    <th scope="col"{% if top_by == 'filters' %} class="is-by"{% endif %}>Filters</th>
+                    <th scope="col" class="pd-nowrap{% if top_by in ('span', 'newest', 'oldest') %} is-by{% endif %}">Nights from – to</th>
+                    <th scope="col">Place</th>
                 </tr></thead>
                 <tbody>
                     {% for r in top %}
@@ -117,7 +119,7 @@
                         <td class="pd-c">{{ '{:,.0f} h'.format(r.exp_h) if r.exp_h >= 10 else ('{:.1f} h'.format(r.exp_h) if r.exp_h >= 0.05 else '< 0.1 h') }}</td>
                         <td class="pd-c">{{ r.nights }}</td>
                         <td>{% for f in r.filters %}<span class="pd-filt">{{ f }}</span>{% endfor %}</td>
-                        <td class="pd-nowrap">{{ r.last }}</td>
+                        <td class="pd-nowrap">{{ r.first }}{% if r.last != r.first %} – {{ r.last }}{% endif %}<span class="pd-sub">{{ r.span_days }} days</span></td>
                         <td>{% for w in r.where %}<span class="kw-chip pd-place-{{ w }}">{{ where_labels[w] }}</span> {% endfor %}</td>
                     </tr>
                     {% endfor %}
