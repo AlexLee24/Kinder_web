@@ -16,7 +16,12 @@ from flask import g, has_request_context, request, session
 
 # (group key, icon, label, [(href, label, page key), …]) — icons are _shell.html icon names.
 LAB_NAV = [
-    ('pipeline', 'stack', 'Pipeline', [('/pipeline', 'Pipeline', 'pipeline')]),
+    # Pipeline's three tabs are one page for access: one key, so one rule opens all three.
+    ('pipeline', 'stack', 'Pipeline', [
+        ('/pipeline/reduction', 'Reduction', 'pipeline'),
+        ('/pipeline', 'Photometry', 'pipeline'),
+        ('/pipeline/data', 'DATA', 'pipeline'),
+    ]),
     ('detect', 'shield-check', 'DETECT', [
         ('/detect', 'TNS-DETECT', 'detect_tns'),
         ('/detect/lsst', 'LSST-DETECT', 'detect_lsst'),
@@ -41,9 +46,15 @@ LAB_NAV = [
 ]
 
 LAB_KEY = 'lab'
-PAGES = [key for _g, _i, _l, views in LAB_NAV for _h, _vl, key in views]
-PAGE_HREFS = {key: href for _g, _i, _l, views in LAB_NAV for href, _vl, key in views}
-PAGE_LABELS = {key: (glabel if len(views) == 1 else f'{glabel} › {vlabel}')
+# A key that several tabs share (Pipeline) is one page: listed once, guarded from its shortest href (every tab's
+# URL starts with it), named after its group.
+PAGES = list(dict.fromkeys(key for _g, _i, _l, views in LAB_NAV for _h, _vl, key in views))
+PAGE_HREFS = {}
+for _g, _i, _l, _views in LAB_NAV:
+    for _href, _vl, _key in _views:
+        if _key not in PAGE_HREFS or len(_href) < len(PAGE_HREFS[_key]):
+            PAGE_HREFS[_key] = _href
+PAGE_LABELS = {key: (glabel if len({k for _h, _v, k in views}) == 1 else f'{glabel} › {vlabel}')
                for _g, _i, glabel, views in LAB_NAV for _h, vlabel, key in views}
 
 LEVELS = {'signed_in': 'Signed-in users', 'member': 'GREAT Lab members', 'admin': 'Admins only'}

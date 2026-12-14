@@ -1,0 +1,153 @@
+{% extends '_base.html' %}
+{#- Pipeline › DATA (/pipeline/data): calibrated Lulin frames by year, filter and camera, on this server (Studio) and
+    on the lab NAS. The routine data_stats counts them daily from file names (app/services/pipeline/data_stats.py). -#}
+{% block title %}Pipeline data - Kinder{% endblock %}
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline.css') }}">
+    <meta name="description" content="Calibrated Lulin frames by year, filter and camera">
+{% endblock %}
+
+{% block bar_left %}<p class="kw-lead">Calibrated Lulin frames on this server and the lab NAS, by year, filter and camera.</p>{% endblock %}
+{% block bar_right %}
+    {% if is_admin %}<button type="button" class="kw-btn kw-btn-sm" id="pdRefresh"{% if running %} disabled{% endif %}>{{ 'Counting…' if running else 'Count again' }}</button>{% endif %}
+{% endblock %}
+
+{% macro num(c) -%}
+{%- if c and c.frames -%}<span class="pd-n">{{ '{:,}'.format(c.frames) }}</span><span class="pd-h">{{ '{:,.0f} h'.format(c.exp_h) if c.exp_h >= 10 else ('{:.1f} h'.format(c.exp_h) if c.exp_h >= 0.05 else '< 0.1 h') }}</span>
+{%- else -%}<span class="pd-zero">–</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro grid(p, corner, row_fmt=None) %}
+<div class="kw-table-wrap pd-wrap">
+    <table class="kw-table pd-table">
+        <thead><tr>
+            <th scope="col">{{ corner }}</th>
+            {% for c in p.cols %}<th scope="col" class="pd-c">{{ c }}</th>{% endfor %}
+            {% if p.cols|length > 1 %}<th scope="col" class="pd-c pd-tot">Total</th>{% endif %}
+        </tr></thead>
+        <tbody>
+            {% for r in p.rows %}
+            <tr>
+                <th scope="row">{{ r }}</th>
+                {% for c in p.cols %}<td class="pd-c">{{ num(p.cells.get((r, c))) }}</td>{% endfor %}
+                {% if p.cols|length > 1 %}<td class="pd-c pd-tot">{{ num(p.row_tot.get(r)) }}</td>{% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% if p.rows|length > 1 %}
+        <tfoot><tr>
+            <th scope="row">Total</th>
+            {% for c in p.cols %}<td class="pd-c">{{ num(p.col_tot.get(c)) }}</td>{% endfor %}
+            {% if p.cols|length > 1 %}<td class="pd-c pd-tot">{{ num(p.total) }}</td>{% endif %}
+        </tr></tfoot>
+        {% endif %}
+    </table>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="kw-page pl-page pd-page" data-running="{{ '1' if running else '' }}">
+    {% if not stats %}
+    <section class="kw-panel">
+        <div class="kw-panel-head"><h2>Not counted yet</h2></div>
+        <p class="kw-panel-desc">The routine <b>Calibrated data statistics</b> counts the frames once a day.{% if is_admin %} Count again starts it now; it takes about a minute.{% endif %}</p>
+    </section>
+    {% else %}
+    {% set tot = t.total %}
+    <div class="kw-kpis pd-kpis">
+        <div class="kw-kpi"><span class="kw-kpi-label">Frames</span><b>{{ '{:,}'.format(tot.frames) }}</b><small>{{ where_labels[where] }}</small></div>
+        <div class="kw-kpi"><span class="kw-kpi-label">Exposure</span><b>{{ '{:,.0f}'.format(tot.exp_h) }} h</b><small>summed over frames</small></div>
+        <div class="kw-kpi"><span class="kw-kpi-label">Nights</span><b>{{ '{:,}'.format(tot.nights) }}</b><small>with a calibrated frame</small></div>
+        <div class="kw-kpi"><span class="kw-kpi-label">Targets</span><b>{{ '{:,}'.format(tot.targets) }}</b><small>target folders</small></div>
+    </div>
+
+    <section class="kw-panel pd-where" aria-labelledby="pdWhereTitle">
+        <div class="kw-panel-head">
+            <h2 id="pdWhereTitle">Where the frames are</h2>
+            <nav class="kw-seg" aria-label="Show">
+                {% for w in ('all', 'studio', 'nas') %}
+                <a class="kw-seg-item{% if w == where %} is-on{% endif %}" href="{{ url_for('private_area.pipeline_data', where=w) if w != 'all' else url_for('private_area.pipeline_data') }}"{% if w == where %} aria-current="page"{% endif %}>{{ where_labels[w] }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+        <ul class="pd-places">
+            {% for w in ('studio', 'nas') %}
+            {% set info = stats.where.get(w) or {} %}
+            <li class="pd-place{% if not info.ok %} is-bad{% endif %}">
+                <span class="kw-dot {{ 'is-ok' if info.ok else 'is-bad' }}"></span>
+                <b>{{ where_labels[w] }}</b>
+                {% if info.ok %}
+                <span>{{ '{:,}'.format(info.files) }} frames · {{ info.targets }} targets · {{ info.first }} to {{ info.last }}</span>
+                <code>{{ info.path }}</code>
+                {% if info.unparsed %}<span class="kw-muted">{{ info.unparsed }} file names not understood, left out</span>{% endif %}
+                {% else %}
+                <span>Not counted: {{ info.error or 'no result' }}</span>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        <p class="pd-updated">Counted <time datetime="{{ stats.generated }}" data-utc8>{{ stats.generated }}</time>{% if running %} · counting again now{% endif %}</p>
+    </section>
+
+    <section class="kw-panel" aria-labelledby="pdYearTitle">
+        <div class="kw-panel-head"><h2 id="pdYearTitle">By year and camera</h2></div>
+        {{ grid(t.year_inst, 'Year') }}
+    </section>
+
+    <section class="kw-panel" aria-labelledby="pdFilterTitle">
+        <div class="kw-panel-head"><h2 id="pdFilterTitle">By filter and camera</h2></div>
+        {{ grid(t.filter_inst, 'Filter') }}
+    </section>
+
+    {% for inst in t.per_inst %}
+    <section class="kw-panel" aria-labelledby="pdInst{{ loop.index }}">
+        <div class="kw-panel-head"><h2 id="pdInst{{ loop.index }}">{{ inst.label }}: by year and filter</h2><span class="kw-panel-meta">{{ '{:,}'.format(inst.table.total.frames) }} frames</span></div>
+        {{ grid(inst.table, 'Year') }}
+    </section>
+    {% endfor %}
+
+    {% if where == 'all' %}
+    <section class="kw-panel" aria-labelledby="pdPlaceTitle">
+        <div class="kw-panel-head"><h2 id="pdPlaceTitle">By year: Studio and NAS</h2></div>
+        <p class="kw-panel-desc">The NAS backup moves a target folder to the NAS once its newest frame is 60 days old.</p>
+        {{ grid(t.where_year, 'Year') }}
+    </section>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    // Times are stored in UTC: show them as UTC+8, like the rest of the Lab.
+    document.querySelectorAll('time[data-utc8]').forEach(function (el) {
+        var d = new Date(el.getAttribute('datetime'));
+        if (isNaN(d)) return;
+        var t = new Date(d.getTime() + 8 * 3600e3).toISOString();
+        el.textContent = t.slice(0, 10) + ' ' + t.slice(11, 16) + ' UTC+8';
+    });
+    var page = document.querySelector('.pd-page');
+    var btn = document.getElementById('pdRefresh');
+    function poll() {
+        fetch('{{ url_for("private_area.pipeline_data_status") }}', {credentials: 'same-origin'})
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (d.running) { setTimeout(poll, 3000); } else { location.reload(); } })
+            .catch(function () { setTimeout(poll, 5000); });
+    }
+    if (page && page.dataset.running) setTimeout(poll, 3000);
+    if (btn) btn.addEventListener('click', function () {
+        btn.disabled = true;
+        btn.textContent = 'Counting…';
+        fetch('{{ url_for("private_area.pipeline_data_refresh") }}', {method: 'POST', credentials: 'same-origin',
+              headers: {'Content-Type': 'application/json'}, body: '{}'})
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.success) { setTimeout(poll, 3000); }
+                else { btn.disabled = false; btn.textContent = 'Count again'; alert(d.error || 'Could not start.'); }
+            })
+            .catch(function () { btn.disabled = false; btn.textContent = 'Count again'; });
+    });
+})();
+</script>
+{% endblock %}

@@ -31,7 +31,7 @@
         ('games', 'gamepad', 'Games', '', [('/games', 'Games')]),
         ('lobby', 'external', 'Game Lobby', '', [('https://eauastro.com/lobby?lang=en', 'Game Lobby')]),
     ]),
-] + ([('lab', 'flask', 'Lab', _lab[0][4][0][0], '', _lab)] if _lab else []) %}
+] + ([('lab', 'flask', 'Lab', ('/pipeline' if _lab[0][0] == 'pipeline' else _lab[0][4][0][0]), '', _lab)] if _lab else []) %}
 {# Bottom of the rail: links out, the admin hub (its own side menu inside the page) and personal settings #}
 {% set nav_end = [
     ('about', 'info', 'About', '', '', [
@@ -113,7 +113,9 @@
 {% macro ic(name, size=None) -%}
 <svg class="sh-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"{% if size %} width="{{ size }}" height="{{ size }}"{% endif %}>{{ _icons.get(name, '')|safe }}</svg>
 {%- endmacro %}
-{% set view_icons = {'/detect': 'shield-check', '/detect/archives': 'archive', '/detect/lsst': 'telescope', '/detect/crossmatch': 'target', '/daily_trigger': 'send', '/direct_trigger': 'bolt', '/bots': 'robot', '/documents': 'file', '/greatlab_info': 'building', '/special_run/euclid_slsn': 'bolt', '/special_run/lens_sim': 'lens'} %}
+{# A group whose sidebar link is not its first tab (Pipeline opens on Photometry; Reduction is listed first) #}
+{% set group_home = {'pipeline': '/pipeline'} %}
+{% set view_icons = {'/pipeline/reduction': 'flask', '/pipeline': 'chart-line', '/pipeline/data': 'database', '/detect': 'shield-check', '/detect/archives': 'archive', '/detect/lsst': 'telescope', '/detect/crossmatch': 'target', '/daily_trigger': 'send', '/direct_trigger': 'bolt', '/bots': 'robot', '/documents': 'file', '/greatlab_info': 'building', '/special_run/euclid_slsn': 'bolt', '/special_run/lens_sim': 'lens'} %}
 
 {% macro _link(href, cls='', extra='') -%}
 <a href="{{ href }}"{% if cls %} class="{{ cls }}"{% endif %}{% if is_ext(href) %} target="_blank" rel="noopener noreferrer"{% endif %} {{ extra|safe }}
@@ -123,7 +125,7 @@
 <div class="sh-fly" role="menu">
     <div class="sh-fly-h">{{ label }}</div>
     {% for gkey, gic, glabel, gneed, vs in groups if allowed(gneed) %}
-    {{ _link(vs[0][0], 'is-on' if gkey == ns.grp and key == ns.sec else '', 'role="menuitem"') }}>{{ ic(gic) }}<span>{{ glabel }}{% if is_ext(vs[0][0]) %} ↗{% endif %}</span></a>
+    {{ _link(group_home.get(gkey, vs[0][0]), 'is-on' if gkey == ns.grp and key == ns.sec else '', 'role="menuitem"') }}>{{ ic(gic) }}<span>{{ glabel }}{% if is_ext(vs[0][0]) %} ↗{% endif %}</span></a>
     {% endfor %}
     {% if key == 'about' %}<div data-pwa-install hidden><a href="#" role="menuitem">{{ ic('download') }}<span>Install Kinder app</span></a></div>{% endif %}
 </div>
@@ -142,7 +144,7 @@
         {% for key, icon, label, href, need, groups in nav + nav_end if key in more_keys and allowed(need) %}
         <div class="sh-fly-h">{{ label }}</div>
         {% for gkey, gic, glabel, gneed, vs in groups if allowed(gneed) and gkey != 'triggers' %}
-        {{ _link(vs[0][0], 'is-on' if gkey == ns.grp and key == ns.sec else '', 'role="menuitem"') }}>{{ ic(gic) }}<span>{{ glabel }}{% if is_ext(vs[0][0]) %} ↗{% endif %}</span></a>
+        {{ _link(group_home.get(gkey, vs[0][0]), 'is-on' if gkey == ns.grp and key == ns.sec else '', 'role="menuitem"') }}>{{ ic(gic) }}<span>{{ glabel }}{% if is_ext(vs[0][0]) %} ↗{% endif %}</span></a>
         {% endfor %}
         {% endfor %}
         {#- Settings and installing the app follow the About links (as they did in the About sheet) -#}
@@ -187,7 +189,7 @@
 {% if vis|length > 1 %}
 <div class="sh-tabs" role="navigation" aria-label="{{ label }}">
     {% for gkey, gic, glabel, gneed, vs in vis %}
-    {{ _link(vs[0][0], 'is-on' if gkey == ns.grp else '', 'aria-current="page"' if gkey == ns.grp else '') }}>{{ ic(gic) }}<span>{{ glabel }}{% if is_ext(vs[0][0]) %} ↗{% endif %}</span></a>
+    {{ _link(group_home.get(gkey, vs[0][0]), 'is-on' if gkey == ns.grp else '', 'aria-current="page"' if gkey == ns.grp else '') }}>{{ ic(gic) }}<span>{{ glabel }}{% if is_ext(vs[0][0]) %} ↗{% endif %}</span></a>
     {% endfor %}
 </div>
 {% endif %}

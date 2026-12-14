@@ -26,7 +26,7 @@ from flask import (
 
 from app.core import rate_limit
 from app.services.pipeline import autophot as ap
-from app.services.pipeline import calibrated, reduce
+from app.services.pipeline import calibrated, data_stats, reduce
 from app.services.pipeline import config as pconfig
 
 from . import private_area_bp
@@ -155,6 +155,48 @@ def pipeline_reduction():
     return render_template('pipeline.html', current_path='/pipeline', stage='reduction', stages=pconfig.STAGES,
                            ready=all(c['ok'] for c in checks) and not error, checks=checks, labels={}, workspaces=[],
                            error=error, batches=batches, upload_chunk=_upload_chunk(), keep_days=reduce.KEEP_DAYS)
+
+
+_DATA_WHERE = ('all', 'studio', 'nas')
+
+
+@private_area_bp.route('/pipeline/data')
+def pipeline_data():
+    """Pipeline › DATA: calibrated frames by year, filter and camera, on this server and on the NAS."""
+    guard = _page_guard()
+    if guard:
+        return guard
+    where = request.args.get('where', 'all')
+    where = where if where in _DATA_WHERE else 'all'
+    stats = data_stats.load()
+    from app.services.jobs import routines
+    return render_template('pipeline_data.html', current_path='/pipeline', stats=stats, where=where,
+                           where_labels={'all': 'All', **data_stats.WHERE_LABELS},
+                           t=data_stats.tables(stats, where) if stats else None,
+                           running=routines.is_running('data_stats'), is_admin=_is_admin())
+
+
+@private_area_bp.route('/pipeline/data/refresh', methods=['POST'])
+def pipeline_data_refresh():
+    """Admins: count again now (the routine data_stats, in the background)."""
+    if not _is_admin():
+        return jsonify({'success': False, 'error': 'Admins only.'}), 403
+    from app.services.jobs import routines
+    if routines.is_running('data_stats'):
+        return jsonify({'success': True, 'running': True})
+    import threading
+    threading.Thread(target=routines.run, args=('data_stats',), kwargs={'manual': True},
+                     name='data_stats', daemon=True).start()
+    return jsonify({'success': True, 'running': True})
+
+
+@private_area_bp.route('/pipeline/data/status')
+def pipeline_data_status():
+    if 'user' not in session or not can_access_page(PAGE_KEY):
+        return jsonify({'success': False}), 403
+    from app.services.jobs import routines
+    stats = data_stats.load() or {}
+    return jsonify({'success': True, 'running': routines.is_running('data_stats'), 'generated': stats.get('generated')})
 
 
 def _batch(bid):
