@@ -588,6 +588,7 @@ dialog.rd-share .kw-modal-card { box-sizing: border-box; }
 .pd-table th[scope="row"] { font-weight: 600; color: var(--kw-text-white); white-space: nowrap; }
 /* The row label stays put while a wide table scrolls sideways (phones). Solid, or the numbers show through. */
 .pd-table th:first-child { position: sticky; left: 0; z-index: 1; background: rgb(22, 22, 27); }
+.pd-toptable th:first-child { position: static; background: none; }
 .pd-table .pd-c { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pd-table td.pd-c { line-height: 1.25; }
 .pd-n { display: block; color: var(--kw-text-white); }
@@ -598,4 +599,63 @@ dialog.rd-share .kw-modal-card { box-sizing: border-box; }
 .pd-table tfoot .pd-n { font-weight: 600; }
 @media (max-width: 640px) {
     .pd-table th, .pd-table td { padding: 9px 10px; }
+}
+
+/* DATA › Find a target and Most observed targets */
+.pd-find-form { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(100px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.pd-f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pd-f span { font-size: max(0.78rem, 11px); color: var(--kw-text-muted); }
+.pd-f input, .pd-f select {
+    height: 38px; min-width: 0; padding: 0 12px; box-sizing: border-box;
+    border-radius: 10px; border: 1px solid var(--kw-border); background: rgba(255, 255, 255, 0.04);
+    color: var(--kw-text-white); font: inherit; font-size: 0.9rem;
+}
+.pd-f select option { background: rgb(22, 22, 27); }
+.pd-f input:focus, .pd-f select:focus { outline: none; border-color: var(--kw-accent); }
+.pd-results tr.pd-hit { cursor: pointer; }
+.pd-results tr.pd-hit.is-on { background: var(--kw-accent-dim); }
+.pd-results th[scope="row"], .pd-toptable th[scope="row"] { font-weight: 600; }
+.pd-hit-btn { all: unset; cursor: pointer; color: var(--kw-text-white); font-weight: 600; }
+.pd-hit-btn:hover, .pd-hit-btn:focus-visible { color: var(--kw-accent); text-decoration: underline; }
+.pd-sub { display: block; margin-top: 2px; font-size: max(0.76rem, 11px); font-weight: 400; color: var(--kw-text-muted); white-space: nowrap; }
+.pd-sub-inline { font-size: max(0.78rem, 11px); color: var(--kw-text-muted); }
+.pd-nowrap { white-space: nowrap; }
+.pd-filt { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 7px; border-radius: 6px; font-size: max(0.78rem, 11px);
+    background: rgba(255, 255, 255, 0.07); color: var(--kw-text-primary); white-space: nowrap; }
+.pd-more-row { display: flex; justify-content: center; margin-top: 10px; }
+.pd-more-row:has(> [hidden]) { display: none; }
+.pd-detail { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--kw-border); }
+.pd-detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 10px; }
+.pd-detail-head h3 { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--kw-text-white); }
+.pd-detail-head .pd-close { margin-left: auto; }
+.pd-paths { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.pd-paths li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pd-paths code { font-family: var(--kw-font-mono); font-size: max(0.8rem, 11px); color: var(--kw-text-secondary); overflow-wrap: anywhere; }
+.pd-nights-title { margin: 16px 0 8px; font-size: 0.95rem; font-weight: 600; color: var(--kw-text-white); }
+.pd-nights td, .pd-nights th { vertical-align: top; }
+.pd-top-more { margin: 10px 0 0; font-size: 0.86rem; }
+.pd-top-more a { color: var(--kw-accent); text-decoration: none; }
+.pd-rank { width: 2.5em; color: var(--kw-text-muted); font-variant-numeric: tabular-nums; }
+.pd-toptable th.is-by { color: var(--kw-accent); }
+.pd-place-nas { background: rgba(96, 165, 250, 0.14); color: #93c5fd; }
+@media (max-width: 760px) {
+    .pd-find-form { grid-template-columns: 1fr 1fr; }
+    .pd-f-q { grid-column: 1 / -1; }
+}
+.pd-last { font-size: max(0.8rem, 11px); color: var(--kw-text-muted); white-space: nowrap; margin-right: 8px; align-self: center; }
+/* Phones: each search hit is a card (name, then filters, nights, frames and place on one wrapped line). */
+@media (max-width: 640px) {
+    .pd-results-wrap { overflow: visible; }
+    .pd-results thead { display: none; }
+    .pd-results, .pd-results tbody, .pd-results tr { display: block; width: 100%; }
+    .pd-results tr.pd-hit { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 11px 14px;
+        border-bottom: 1px solid var(--kw-hairline); }
+    .pd-results tr.pd-hit:last-child { border-bottom: 0; }
+    .pd-results tr.pd-hit > * { display: block; padding: 0; border: 0; text-align: left; }
+    .pd-results tr.pd-hit > th { flex: 1 0 100%; }
+    .pd-results tr.pd-hit > td:nth-child(2) { flex: 1 0 100%; }
+    .pd-results tr.pd-hit .pd-sub { display: inline; margin: 0 0 0 6px; }
+    .pd-results tr.pd-hit > td:nth-child(3)::before { content: "Nights "; color: var(--kw-text-muted); }
+    .pd-results tr.pd-hit > td:nth-child(4)::before { content: "Frames "; color: var(--kw-text-muted); }
+    .pd-results tr:not(.pd-hit) td { display: block; padding: 12px 14px; }
 }
