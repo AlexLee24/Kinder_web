@@ -223,3 +223,24 @@
 
 /* phone: the date-time field needs the full width to show its value */
 @media (max-width: 480px) { .etc-simple-when { grid-template-columns: 1fr; } }
+
+/* Kinder: extra filters as ticks, and the per-filter answer table */
+.etc-simple-filters { margin-top: -4px; }
+.etc-simple-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.etc-simple-chips label { position: relative; display: flex; cursor: pointer; }
+.etc-simple-chips input { position: absolute; opacity: 0; pointer-events: none; }
+.etc-simple-chips span {
+    display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; box-sizing: border-box;
+    border: 1px solid var(--kw-border-med); border-radius: 999px;
+    color: var(--kw-text-muted); font-size: 0.82rem; font-weight: 600; white-space: nowrap;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+.etc-simple-chips label:hover span { color: var(--kw-text-primary); }
+.etc-simple-chips input:checked + span { background: rgba(255, 255, 255, 0.15); color: var(--kw-text-white); }
+.etc-simple-chips input:focus-visible + span { box-shadow: var(--kw-focus-ring); }
+.etc-simple-limit { margin-top: 10px; }
+.etc-simple-multi td, .etc-simple-multi th { white-space: nowrap; }
+.etc-simple-form .kw-field[hidden] { display: none; }
+@media (max-width: 420px) {
+    .etc-simple-seg span { padding: 0 4px; font-size: 0.78rem; }
+}

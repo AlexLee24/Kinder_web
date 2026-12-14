@@ -114,9 +114,41 @@
         var profile = currentProfile();
         fill(el('qs-telescope'), entries(profile.telescopes), saved && saved.telescope);
         fill(el('qs-filter'), entries(profile.filters), saved && saved.filter);
+        syncFilterChips(saved && saved.extra_filters);
         fill(el('qs-camera'), entries(profile.cameras), (saved && saved.camera) || defaultCamera(profile, el('qs-telescope').value));
         syncSiteNotes();
     }
+
+    /* Kinder: every filter but the one in the select, as ticks; the ticked ones are calculated too. */
+    function syncFilterChips(ticked) {
+        var box = el('qs-filters');
+        if (!box) { return; }
+        var keep = ticked || extraFilters();
+        var first = el('qs-filter').value;
+        box.innerHTML = '';
+        entries(currentProfile().filters).forEach(function (f) {
+            if (f.key === first) { return; }
+            var lab = document.createElement('label');
+            var box2 = document.createElement('input');
+            box2.type = 'checkbox'; box2.value = f.key; box2.checked = keep.indexOf(f.key) >= 0;
+            var span = document.createElement('span'); span.textContent = f.name;
+            lab.appendChild(box2); lab.appendChild(span); box.appendChild(lab);
+        });
+    }
+    // Blue to red (u g r i z, then anything else as listed), so the answer table reads like a spectrum.
+    function filterOrder(list) {
+        var WHEEL = 'ugrizy';
+        function rank(key, i) {
+            var m = /(?:^|_)([ugrizy])'?$/i.exec(key);
+            return m ? WHEEL.indexOf(m[1].toLowerCase()) : 10 + i;
+        }
+        return list.map(function (k, i) { return [rank(k, i), k]; })
+            .sort(function (a, b) { return a[0] - b[0]; }).map(function (p) { return p[1]; });
+    }
+    function extraFilters() {
+        return Array.prototype.map.call(document.querySelectorAll('#qs-filters input:checked'), function (i) { return i.value; });
+    }
+    el('qs-filter').addEventListener('change', function () { syncFilterChips(); });
 
     function syncSiteNotes() {
         var profile = currentProfile();
@@ -173,7 +205,10 @@
     function syncGoal() {
         var goal = currentGoal();
         form.querySelectorAll('[data-qs-goal]').forEach(function (group) {
-            group.hidden = group.getAttribute('data-qs-goal') !== goal;
+            group.hidden = group.getAttribute('data-qs-goal').split(' ').indexOf(goal) < 0;
+        });
+        form.querySelectorAll('[data-qs-hide-goal]').forEach(function (group) {
+            group.hidden = group.getAttribute('data-qs-hide-goal').split(' ').indexOf(goal) >= 0;
         });
     }
     form.querySelectorAll('input[name="goal"]').forEach(function (radio) { radio.addEventListener('change', syncGoal); });
@@ -181,7 +216,8 @@
     function formValues() {
         return {
             site: el('qs-site').value, telescope: el('qs-telescope').value,
-            camera: el('qs-camera').value, filter: el('qs-filter').value,
+            camera: el('qs-camera').value, filter: el('qs-filter').value, extra_filters: extraFilters(),
+            limit_snr: el('qs-limit-snr').value,
             ra: el('qs-ra').value.trim(), dec: el('qs-dec').value.trim(),
             mag: el('qs-mag').value, goal: currentGoal(), target_snr: el('qs-snr').value,
             single_exp_time: el('qs-exp').value, num_exposures: el('qs-num').value,
@@ -329,6 +365,10 @@
             }).join('') + '</div>';
         }
         html += conditionsHtml(data);
+        if (data.limit_mag != null) {
+            html += '<div class="kw-kpis etc-simple-limit">' + kpi('Limiting magnitude', data.limit_mag.toFixed(2),
+                'S/N ' + (+data.limit_snr) + ' with ' + (data.goal === 'solve_snr' ? 'these frames' : 'the suggested frames')) + '</div>';
+        }
         // Wide panels lay the plan and the other options side by side (etc_simple.css).
         var detail = data.rows && data.rows.length;
         html = '<div class="etc-simple-main">' + html + '</div><div class="etc-simple-detail">' +
@@ -350,6 +390,62 @@
         }
     }
 
+    /* Kinder: several filters, or the limiting magnitude: one row per filter. */
+    function renderMulti(data) {
+        var res = data.results || [];
+        var goal = data.goal;
+        var lim = +data.limit_snr;
+        var first = res[0] || {};
+        var labels0 = first.labels || {};
+        function frames(r) {
+            var c = r.goal === 'solve_time' ? r.recommended : r.chosen;
+            return c ? fmtSeconds(c.exp_s) + ' × ' + c.frames : '—';
+        }
+        function total(r) {
+            var c = r.goal === 'solve_time' ? r.recommended : r.chosen;
+            return c ? fmtDuration(c.total_s) : '—';
+        }
+        function snr(r) {
+            if (r.goal === 'solve_snr' && r.chosen) { return r.chosen.snr.toFixed(1); }
+            if (r.goal === 'solve_time' && r.recommended) { return r.recommended.snr.toFixed(1); }
+            return '—';
+        }
+        function note(r) {
+            var c = r.goal === 'solve_time' ? r.recommended : r.chosen;
+            if (r.status === 'below_horizon') { return 'Below the horizon'; }
+            if (r.status === 'saturated' || (c && c.saturates)) { return 'Saturates'; }
+            if (r.status === 'unreachable') { return 'SNR not reachable'; }
+            if (r.status === 'impractical') { return 'Very long'; }
+            return '';
+        }
+        var anyNote = res.some(function (r) { return note(r); });
+        var head = goal === 'solve_limit' ? 'Limiting magnitude' : goal === 'solve_snr' ? 'Expected SNR' : 'Suggested exposures';
+        var sub = goal === 'solve_limit' ? 'S/N ' + lim + ' with ' + fmtSeconds(+first.chosen.exp_s) + ' × ' + plural(first.chosen.frames, 'frame')
+            : goal === 'solve_snr' ? 'per filter, limiting magnitude at S/N ' + lim
+            : 'to reach SNR ' + (+first.target_snr) + ', limiting magnitude at S/N ' + lim;
+        var html = '<div class="etc-simple-main">' +
+            '<div class="etc-simple-hero"><div class="kw-eyebrow">' + esc(head) + '</div><div class="etc-simple-sub">' + esc(sub) + '</div></div>' +
+            '<div class="kw-table-wrap"><table class="kw-table etc-simple-table etc-simple-multi"><thead><tr><th>Filter</th>' +
+            (goal === 'solve_limit' ? '' : '<th>Frames</th><th>Total</th><th>SNR</th>') +
+            '<th>Limit (S/N ' + esc(lim) + ')</th><th>Sky</th>' + (anyNote ? '<th></th>' : '') + '</tr></thead><tbody>' +
+            res.map(function (r) {
+                var name = (r.labels && r.labels.optic_filter) || r.filter;
+                return '<tr><td>' + esc(name) + '</td>' +
+                    (goal === 'solve_limit' ? '' : '<td>' + esc(frames(r)) + '</td><td>' + esc(total(r)) + '</td><td>' + esc(snr(r)) + '</td>') +
+                    '<td><b>' + (r.limit_mag != null ? r.limit_mag.toFixed(2) : '—') + '</b></td>' +
+                    '<td>' + (r.conditions ? r.conditions.sky_mag_arcsec2.toFixed(2) : '—') + '</td>' +
+                    (anyNote ? '<td class="kw-muted">' + esc(note(r)) + '</td>' : '') + '</tr>';
+            }).join('') + '</tbody></table></div>';
+        if (first.conditions) { html += conditionsHtml(first); }
+        html += '</div><div class="etc-simple-detail"><p class="etc-simple-foot">' +
+            esc([labels0.telescope, labels0.camera].filter(Boolean).join(' · ')) + ', seeing ' + (first.conditions ? first.conditions.fwhm_arcsec : '') +
+            '″. Sky in mag/arcsec² with the moon. Limiting magnitude: the AB magnitude whose frames reach S/N ' + esc(lim) +
+            ' (point source, CASTOR’s noise budget). Pick one filter for the full table of frame options.</p></div>';
+        body.innerHTML = html;
+        body.classList.remove('has-detail');
+        result.scrollTop = 0;
+    }
+
     function renderError(message) {
         body.classList.remove('has-detail');
         body.innerHTML = '<div class="etc-simple-alerts"><div class="etc-simple-alert is-error">' + esc(message) + '</div></div>';
@@ -367,12 +463,12 @@
         event.preventDefault();
         var v = formValues();
         store(FORM_KEY, v);
-        if (!v.ra || !v.dec || v.mag === '') {
+        if (!v.ra || !v.dec || (v.mag === '' && v.goal !== 'solve_limit')) {
             setState('');
-            renderError('Enter the target’s RA, Dec and magnitude.');
+            renderError(v.goal === 'solve_limit' ? 'Enter the target’s RA and Dec.' : 'Enter the target’s RA, Dec and magnitude.');
             return;
         }
-        if (v.goal === 'solve_snr' && (v.single_exp_time === '' || v.num_exposures === '')) {
+        if (v.goal !== 'solve_time' && (v.single_exp_time === '' || v.num_exposures === '')) {
             setState('');
             renderError('Enter the exposure time and the number of exposures.');
             return;
@@ -393,9 +489,10 @@
             body: JSON.stringify(Object.assign({
                 goal: v.goal,
                 site: v.site, telescope: v.telescope, camera: v.camera, filter: v.filter,
-                ra: v.ra, dec: v.dec, mag: parseFloat(v.mag),
+                filters: filterOrder([v.filter].concat(v.extra_filters)), limit_snr: parseFloat(v.limit_snr) || 5,
+                ra: v.ra, dec: v.dec, mag: v.goal === 'solve_limit' ? null : parseFloat(v.mag),
                 fwhm: parseFloat(v.fwhm), observing_time_utc: when.toISOString().replace(/\.\d{3}Z$/, 'Z')
-            }, v.goal === 'solve_snr'
+            }, v.goal !== 'solve_time'
                 ? { single_exp_time: parseFloat(v.single_exp_time), num_exposures: parseFloat(v.num_exposures) }
                 : { target_snr: parseFloat(v.target_snr) }))
         }).then(function (response) {
@@ -405,7 +502,7 @@
             });
         }).then(function (data) {
             setState('');
-            render(data);
+            if (data.multi) { renderMulti(data); } else { render(data); }
         }).catch(function (err) {
             if (err.name === 'AbortError') { return; }
             setState('');
@@ -443,7 +540,8 @@
         if (saved.target_snr) { el('qs-snr').value = saved.target_snr; }
         if (saved.single_exp_time) { el('qs-exp').value = saved.single_exp_time; }
         if (saved.num_exposures) { el('qs-num').value = saved.num_exposures; }
-        setGoal(saved.goal === 'solve_snr' ? 'solve_snr' : 'solve_time');
+        if (saved.limit_snr) { el('qs-limit-snr').value = saved.limit_snr; }
+        setGoal(['solve_snr', 'solve_limit'].indexOf(saved.goal) >= 0 ? saved.goal : 'solve_time');
         el('qs-time').value = defaultTime();
         syncTimeNote();
     }).catch(function () {

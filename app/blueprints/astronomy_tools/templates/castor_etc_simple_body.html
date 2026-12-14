@@ -41,6 +41,12 @@
                         <select class="kw-select" id="qs-filter" name="filter"></select>
                     </div>
                 </div>
+                <!-- Kinder: more filters at once. The select above is the first; ticks here add the others,
+                     and the answer becomes one row per filter. -->
+                <div class="kw-field etc-simple-filters">
+                    <span class="etc-simple-label" id="qs-filters-label">Also calculate</span>
+                    <div class="etc-simple-chips" id="qs-filters" role="group" aria-labelledby="qs-filters-label"></div>
+                </div>
                 <p class="etc-simple-caveat" id="qs-caveat" hidden></p>
 
                 <div class="kw-panel-head etc-simple-head"><h2>Target</h2></div>
@@ -56,7 +62,7 @@
                         <input type="text" id="qs-dec" name="dec" placeholder="+20:00:00 or 20.0" autocomplete="off" spellcheck="false">
                     </div>
                 </div>
-                <div class="kw-field">
+                <div class="kw-field" data-qs-hide-goal="solve_limit">
                     <label for="qs-mag">Magnitude (AB)</label>
                     <input type="number" id="qs-mag" name="mag" step="any" placeholder="e.g. 19.5">
                 </div>
@@ -69,12 +75,13 @@
                     <div class="etc-simple-seg" role="radiogroup" aria-labelledby="qs-goal-label">
                         <label><input type="radio" name="goal" value="solve_snr"><span>Solve for SNR</span></label>
                         <label><input type="radio" name="goal" value="solve_time" checked><span>Solve for Exposures</span></label>
+                        <label><input type="radio" name="goal" value="solve_limit"><span>Limiting Mag</span></label>
                     </div>
                 </div>
                 <!-- One row at every width, like the single Target SNR field it swaps with, so
                      switching the goal never moves what is below. The unit sits in the field,
                      as Advanced shows it, which keeps the labels short enough for a phone. -->
-                <div class="kw-grid-2 etc-simple-pair etc-simple-keep etc-simple-goal" data-qs-goal="solve_snr" hidden>
+                <div class="kw-grid-2 etc-simple-pair etc-simple-keep etc-simple-goal" data-qs-goal="solve_snr solve_limit" hidden>
                     <div class="kw-field">
                         <label for="qs-exp">Single Exposure Time</label>
                         <span class="etc-simple-unit" data-unit="s">
@@ -91,6 +98,11 @@
                         <label for="qs-snr">Target SNR</label>
                         <input type="number" id="qs-snr" name="target_snr" step="any" min="0" value="10">
                     </div>
+                </div>
+                <!-- Kinder: the S/N the limiting magnitude is quoted at, for every goal -->
+                <div class="kw-field">
+                    <label for="qs-limit-snr">Limiting magnitude at S/N</label>
+                    <input type="number" id="qs-limit-snr" name="limit_snr" step="any" min="0" value="5">
                 </div>
 
                 <div class="kw-panel-head etc-simple-head"><h2>When</h2></div>
