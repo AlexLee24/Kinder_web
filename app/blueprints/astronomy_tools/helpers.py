@@ -59,6 +59,7 @@ NO_FLATNESS = True
 # wrong way round, z' sky is about a magnitude brighter. 2026-12-14: z' ~18.9 mag/arcsec^2 moonless total, the
 # typical dark-site value (SDSS APO 18.8, DES 18.7) shifted by Lulin's i' offset; not measured at Lulin.
 # mu_dark is the local part with the zodiacal share split out, as CASTOR's g r i entries are.
+# Inert since CASTOR #61 measured Lulin's z' sky on 1267 frames (18.71 band, LOT 18.89): kept for a CASTOR without it.
 SKY_OVERRIDES = {
     'lulin': {
         'Sloan_z': {'mu_dark': 19.01, 'zodiacal_share': 0.10},

@@ -2349,6 +2349,9 @@ html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); scr
 .pa-target-box .pa-btn-auto-exp:hover { background: rgba(255, 255, 255, 0.09); }
 .pa-target-box .pa-btn-auto-exp svg { color: var(--tw-t2); }
 .pa-target-box .pa-auto-snr { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--tw-t2); white-space: nowrap; }
+/* Seeing, transparency and Ignore Moon wrap to a line of their own together, never apart */
+.pa-target-box .pa-auto-conds { display: inline-flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
+.pa-target-box .pa-auto-exp-row .pa-auto-cond input:not([type="checkbox"]) { width: 60px; }
 .pa-target-box .pa-auto-exp-row .pa-auto-snr input:not([type="checkbox"]) { width: 72px; padding: 0 10px; font-family: var(--kw-font-mono, monospace); }
 .pa-target-box .pa-auto-cam { width: auto !important; max-width: 170px; }
 .pa-target-box .pa-auto-exp-hint { display: block; min-height: 16px; margin: 0; font-size: 0.75rem; line-height: 16px; font-style: normal; color: var(--tw-warn); }

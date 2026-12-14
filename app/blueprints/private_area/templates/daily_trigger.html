@@ -923,9 +923,17 @@
                                 <input type="number" id="obs-auto-snr" value="" min="3" max="500" step="1" placeholder="Auto" onchange="onAutoSnrChange()">
                             </label>
                             <select id="obs-auto-camera" class="pa-auto-cam" aria-label="Camera" title="Camera" onchange="onAutoCameraChange()"><option value="">Auto (last used)</option></select>
-                            <label class="pa-auto-snr" for="obs-auto-nomoon" title="Plan for a moonless sky: CASTOR leaves the Moon's light out">
-                                <input type="checkbox" id="obs-auto-nomoon" onchange="onAutoMoonChange()"> Ignore Moon
-                            </label>
+                            <span class="pa-auto-conds" role="group" aria-label="Observing conditions">
+                                <label class="pa-auto-snr pa-auto-cond" for="obs-auto-fwhm" title="Image FWHM CASTOR plans for, arcsec. Blank: the telescope's typical night (SLT 2.3, LOT 1.6)">Seeing
+                                    <input type="number" id="obs-auto-fwhm" value="" min="0.5" max="10" step="0.1" placeholder="Auto" onchange="onAutoCondChange()">
+                                </label>
+                                <label class="pa-auto-snr pa-auto-cond" for="obs-auto-transp" title="Transparency: the share of a clear night's light that gets through (thin cloud). Blank: Lulin's typical night (0.91); 1 = clear">Transp.
+                                    <input type="number" id="obs-auto-transp" value="" min="0.05" max="1" step="0.01" placeholder="Auto" onchange="onAutoCondChange()">
+                                </label>
+                                <label class="pa-auto-snr" for="obs-auto-nomoon" title="Plan for a moonless sky: CASTOR leaves the Moon's light out">
+                                    <input type="checkbox" id="obs-auto-nomoon" onchange="onAutoMoonChange()"> Ignore Moon
+                                </label>
+                            </span>
                         </div>
                     </div>
                     <div id="filter-rows-container" class="pa-xp-wrap"></div>

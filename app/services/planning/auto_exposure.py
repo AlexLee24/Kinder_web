@@ -284,23 +284,87 @@ class _NoMoon:
         return frag
 
 
-def _fwhm(cat):
+class _Env:
+    """The preset catalogue with environment fields set for this plan (transparency from the form, …)."""
+    def __init__(self, cat, **env):
+        self._cat, self._env = cat, env
+
+    def __getattr__(self, k):
+        return getattr(self._cat, k)
+
+    def resolve(self, *a, **kw):
+        frag = self._cat.resolve(*a, **kw)
+        frag.setdefault('environment', {}).update(self._env)
+        return frag
+
+
+def _fwhm(cat, telescope=TELESCOPE):
+    """The typical delivered FWHM on that telescope (CASTOR TelescopeEntry.median_fwhm), else the site's seeing."""
     try:
+        rig = cat.profile(SITE).telescopes.get(telescope)
+        if rig is not None and getattr(rig, 'median_fwhm', None):
+            return float(rig.median_fwhm)
         return float(cat.profile(SITE).median_seeing_fwhm or 1.4)
     except Exception:
         return 1.4
 
 
-def plan_filter(castor_filter, ra, dec, mag, snr, when, min_exp=None, telescope=TELESCOPE, camera=None, moon=True):
+def _transparency(cat):
+    """The site's typical-night transparency (CASTOR environment.transparency), 1 = clear."""
+    try:
+        return float(cat.profile(SITE).environment.transparency or 1.0)
+    except Exception:
+        return 1.0
+
+
+FWHM_RANGE, TRANSPARENCY_RANGE = (0.5, 10.0), (0.05, 1.0)
+
+
+def clean_conditions(raw):
+    """{'fwhm', 'transparency'} a person set for a target (blank: the telescope's typical value), or {}."""
+    out = {}
+    for key, (lo, hi) in (('fwhm', FWHM_RANGE), ('transparency', TRANSPARENCY_RANGE)):
+        try:
+            v = float((raw or {}).get(key))
+        except (TypeError, ValueError):
+            continue
+        if lo <= v <= hi:
+            out[key] = round(v, 3)
+    return out
+
+
+def conditions(telescope=TELESCOPE, cond=None):
+    """(fwhm, transparency, defaults) a plan uses: what the person set, else the telescope's typical values."""
+    _, cat = _castor()
+    d = {'fwhm': _fwhm(cat, telescope), 'transparency': _transparency(cat)}
+    c = clean_conditions(cond)
+    return c.get('fwhm', d['fwhm']), c.get('transparency', d['transparency']), d
+
+
+def _castor_has_transparency():
+    try:
+        from castor import schema
+        return 'transparency' in schema.EnvironmentCondition.model_fields
+    except Exception:
+        return False
+
+
+def _catalogue_for(cat, moon, transparency):
+    if _castor_has_transparency():          # CASTOR #63; an older CASTOR plans for a clear night
+        cat = _Env(cat, transparency=transparency)
+    return cat if moon else _NoMoon(cat)
+
+
+def plan_filter(castor_filter, ra, dec, mag, snr, when, min_exp=None, telescope=TELESCOPE, camera=None, moon=True, cond=None):
     """CASTOR's plan for one filter on SLT (or LOT), frames at least min_exp s (default: MIN_EXP_S of that filter on
     SLT, MIN_EXP_LOT_S on LOT): {'status', 'exp', 'count', 'elapsed', 'snr', 'sat_s'} (exp None when no frame works)."""
     if min_exp is None:
         min_exp = MIN_EXP_LOT_S if telescope == 'LOT' else next((MIN_EXP_S[sf] for sf, _, cf in BANDS if cf == castor_filter), 60)
     plan, cat = _castor()
-    if not moon:                        # plan for a moonless sky (the form's "Ignore the Moon")
-        cat = _NoMoon(cat)
+    fwhm, transparency, _ = conditions(telescope, cond)
+    cat = _catalogue_for(cat, moon, transparency)     # moon False: a moonless sky (the form's "Ignore the Moon")
     kw = dict(site=SITE, telescope=telescope, camera=camera_for(telescope, camera), optic_filter=castor_filter, ra=float(ra), dec=float(dec),
-              mag=float(mag), observing_time_utc=when.isoformat().replace('+00:00', 'Z'), fwhm=_fwhm(cat))
+              mag=float(mag), observing_time_utc=when.isoformat().replace('+00:00', 'Z'), fwhm=fwhm)
     r = plan.compute_plan(cat, **kw, target_snr=float(snr))
     rec, status = r.get('recommended'), r.get('status')
     if not rec:
@@ -328,13 +392,13 @@ def plan_filter(castor_filter, ra, dec, mag, snr, when, min_exp=None, telescope=
             'snr': round(float(rec['snr']), 1), 'sat_s': round(t_sat, 1), 'sky': _num(r['conditions'].get('sky_mag_arcsec2'))}
 
 
-def snr_for(castor_filter, ra, dec, mag, exp, count, when, telescope=TELESCOPE, camera=None, moon=True):
+def snr_for(castor_filter, ra, dec, mag, exp, count, when, telescope=TELESCOPE, camera=None, moon=True, cond=None):
     """CASTOR's S/N for count frames of exp s in one filter at `when` (the target form: frames typed by hand)."""
     plan, cat = _castor()
-    if not moon:
-        cat = _NoMoon(cat)
+    fwhm, transparency, _ = conditions(telescope, cond)
+    cat = _catalogue_for(cat, moon, transparency)
     kw = dict(site=SITE, telescope=telescope, camera=camera_for(telescope, camera), optic_filter=castor_filter, ra=float(ra), dec=float(dec),
-              mag=float(mag), observing_time_utc=when.isoformat().replace('+00:00', 'Z'), fwhm=_fwhm(cat))
+              mag=float(mag), observing_time_utc=when.isoformat().replace('+00:00', 'Z'), fwhm=fwhm)
     row = plan.compute_snr(cat, **kw, single_exp_time=float(exp), num_exposures=int(count))['chosen']
     return round(float(row['snr']), 1)
 
@@ -352,7 +416,7 @@ def moon_effect(castor_filter, ra, dec, when, telescope=TELESCOPE, camera=None):
     brightening (mag/arcsec2); factor = 10**(0.4 dmag) is the extra exposure a sky-limited target needs."""
     plan, cat = _castor()
     kw = dict(site=SITE, telescope=telescope, camera=camera_for(telescope, camera), optic_filter=castor_filter, ra=float(ra),
-              dec=float(dec), mag=20.0, observing_time_utc=when.isoformat().replace('+00:00', 'Z'), fwhm=_fwhm(cat),
+              dec=float(dec), mag=20.0, observing_time_utc=when.isoformat().replace('+00:00', 'Z'), fwhm=_fwhm(cat, telescope),
               single_exp_time=60, num_exposures=1)
     lit = plan.compute_snr(cat, **kw)['conditions']
     dark = plan.compute_snr(_NoMoon(cat), **kw)['conditions']
@@ -383,7 +447,7 @@ def clean_mags(m):
 
 
 def compute(name, ra, dec, typed_mag=None, snr=None, choice=None, day=None, detections=None, now_mjd=None,
-            telescope=TELESCOPE, camera=None, mags_set=None, moon=True):
+            telescope=TELESCOPE, camera=None, mags_set=None, moon=True, cond=None):
     """The target's plan for tonight for the filters picked (choice), at its own S/N or (snr None) auto_snr's.
     Raises NoMagnitude when there is nothing to compute it from."""
     picked = selection(choice)
@@ -402,7 +466,7 @@ def compute(name, ra, dec, typed_mag=None, snr=None, choice=None, day=None, dete
     when, alt = best_time(ra, dec, day)
     filters, notes = {}, []
     for sf, b, cf in BANDS:
-        p = plan_filter(cf, ra, dec, mags[sf]['mag'], snr, when, telescope=telescope, camera=camera, moon=moon)
+        p = plan_filter(cf, ra, dec, mags[sf]['mag'], snr, when, telescope=telescope, camera=camera, moon=moon, cond=cond)
         filters[sf] = {**p, **mags[sf]}
         if p['exp'] is None:
             notes.append(f'{b}: {WHY.get(p["status"], p["status"])}')
@@ -424,7 +488,13 @@ def compute(name, ra, dec, typed_mag=None, snr=None, choice=None, day=None, dete
             'camera_name': CAMERAS[telescope][camera_for(telescope, camera)], 'camera_auto': camera_auto, 'snr': snr, 'snr_auto': snr_auto, 'brightest': round(brightest, 2), 'selected': picked, 'total_s': total,
             'filters': filters, 'options': options, 'plan': plan, 'too_long': total > MAX_TOTAL_S,
             'max_total_s': MAX_TOTAL_S, 'min_exp_s': MIN_EXP_S, 'notes': notes, 'latest': _latest(mags),
-            'moon': moon_fx, 'moon_ignored': not moon}
+            'moon': moon_fx, 'moon_ignored': not moon, 'conditions': _conditions_out(telescope, cond)}
+
+
+def _conditions_out(telescope, cond):
+    """What the plan assumed, and the defaults, for the form: {'fwhm', 'transparency', 'default': {...}, 'custom'}."""
+    fwhm, transparency, d = conditions(telescope, cond)
+    return {'fwhm': fwhm, 'transparency': transparency, 'default': d, 'custom': bool(clean_conditions(cond))}
 
 
 def _latest(mags):
@@ -448,7 +518,7 @@ def apply(target, **kw):
     res = compute(target['name'], target['ra'], target['dec'], None,          # its stored mag may be old: not used target.get('auto_snr') or None,
                   target.get('auto_plan'), telescope=(target.get('telescope') or TELESCOPE).upper(),
                   camera=target.get('auto_camera'), mags_set=target.get('auto_mags'),
-                  moon=not target.get('auto_no_moon'), **kw)
+                  moon=not target.get('auto_no_moon'), cond=target.get('auto_conditions'), **kw)
     set_auto_exposure_result(target['id'], res, filters=res['plan'] or None, mag=latest_mag(res))
     return res
 
