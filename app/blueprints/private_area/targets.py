@@ -58,13 +58,21 @@ def _auto_exposure(data, telescope):
     try:
         res = ae.compute(data.get('name'), _parse_ra_deg(data.get('ra')), _parse_dec_deg(data.get('dec')),
                          None, snr, choice, telescope=telescope, camera=camera, mags_set=mags_set,
-                         moon=not data.get('auto_no_moon'))   # typed: MAG column only
+                         moon=not data.get('auto_no_moon'), cond=ae_conditions(data))   # typed: MAG column only
     except ae.NoMagnitude as e:
         return auto, snr, choice, None, str(e), camera
     except Exception:
         logger.exception('auto exposure for %s', data.get('name'))
         return auto, snr, choice, None, 'Could not compute the auto exposure plan (CASTOR).', camera
     return auto, snr, choice, res, None, camera
+
+
+def ae_conditions(data):
+    """Seeing and transparency typed in the form ({'fwhm', 'transparency'}; blank: the telescope's typical
+    values), as stored on the target, or None."""
+    from app.services.planning.auto_exposure import clean_conditions
+    raw = data.get('auto_conditions') if isinstance(data.get('auto_conditions'), dict) else {}
+    return clean_conditions(raw) or None
 
 
 def ae_mags(data):
@@ -143,6 +151,7 @@ def api_observation_targets():
             auto_camera=_cam,
             auto_mags=ae_mags(data),
             auto_no_moon=bool(data.get('auto_no_moon')),
+            auto_conditions=ae_conditions(data),
             phot_stack=phot_stack(data),
             filters=data.get('filters', []),
             plan=data.get('plan'),
@@ -257,6 +266,7 @@ def api_observation_target_update(target_id):
         auto_camera=_cam,
         auto_mags=ae_mags(data),
         auto_no_moon=bool(data.get('auto_no_moon')),
+        auto_conditions=ae_conditions(data),
         phot_stack=phot_stack(data),
         filters=data.get('filters', []),
         plan=data.get('plan'),
@@ -379,7 +389,8 @@ def api_auto_exposure_snr():
         if sf not in bands or not (5 <= mag <= 30 and 0 < exp <= 3600 and 1 <= count <= 200):
             return jsonify({'error': 'Filter u g r i z, mag 5 to 30, 1 to 3600 s, 1 to 200 frames'}), 400
         try:
-            out[sf] = ae.snr_for(bands[sf], ra, dec, mag, exp, count, when, telescope=tel, camera=camera, moon=not data.get('no_moon'))
+            out[sf] = ae.snr_for(bands[sf], ra, dec, mag, exp, count, when, telescope=tel, camera=camera, moon=not data.get('no_moon'),
+                                 cond=ae_conditions(data))
         except Exception:
             logger.exception('S/N for %s', sf)
             out[sf] = None

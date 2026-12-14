@@ -358,6 +358,7 @@ function openTargetModal(telescope) {
     photStack = {};
     { const c = document.getElementById('obs-phot-rescue'); if (c) c.checked = true; }
     autoNoMoon = false; _syncNoMoon();
+    autoCond = {}; _syncCond(null);
     xpDraft = {}; xpSnr = {}; lastAutoKey = '';
     const ah = document.getElementById('auto-exp-hint'); if (ah) ah.innerText = '';
     toggleTelescopeUI(telescope);
@@ -504,6 +505,21 @@ function _fillAutoCameras(telescope) {
 let autoMags = {};
 let photStack = {};              // auto photometry: frames per point per filter (obs.targets.phot_stack); missing = automatic
 let autoNoMoon = false;          // plan for a moonless sky (obs.targets.auto_no_moon)
+let autoCond = {};               // seeing / transparency typed (obs.targets.auto_conditions); missing = the typical night
+function _syncCond(res) {
+    const f = document.getElementById('obs-auto-fwhm'), t = document.getElementById('obs-auto-transp');
+    const d = (res && res.conditions && res.conditions.default) || null;
+    if (f) { f.value = autoCond.fwhm != null ? autoCond.fwhm : ''; f.placeholder = d ? String(d.fwhm) : 'Auto'; }
+    if (t) { t.value = autoCond.transparency != null ? autoCond.transparency : ''; t.placeholder = d ? String(d.transparency) : 'Auto'; }
+}
+function onAutoCondChange() {
+    autoCond = {};
+    const f = parseFloat((document.getElementById('obs-auto-fwhm') || {}).value);
+    const t = parseFloat((document.getElementById('obs-auto-transp') || {}).value);
+    if (isFinite(f)) autoCond.fwhm = f;
+    if (isFinite(t)) autoCond.transparency = t;
+    if (autoResult) applyAutoExposure();
+}
 function _syncNoMoon() { const c = document.getElementById('obs-auto-nomoon'); if (c) c.checked = autoNoMoon; }
 function onAutoMoonChange() {
     autoNoMoon = !!document.getElementById('obs-auto-nomoon').checked;
@@ -623,6 +639,7 @@ async function applyAutoExposure() {
         auto_camera: autoCamera,
         auto_mags: autoMags,
         auto_no_moon: autoNoMoon,
+        auto_conditions: autoCond,
         telescope: document.getElementById('obs-telescope').value
     };
     if (!body.name || !body.ra || !body.dec) { say('Enter the name and coordinates first'); return; }
@@ -640,6 +657,7 @@ async function applyAutoExposure() {
             return;
         }
         autoResult = data.result;
+        _syncCond(autoResult);                  // the defaults it used show in the blank fields
         _fillAutoCameras(autoResult.telescope);
         xpDraft = {}; xpSnr = {};
         lastAutoKey = _autoKey();
@@ -681,7 +699,8 @@ async function _xpFetchSnr() {
     try {
         const r = await _apiFetch('/api/auto_exposure/snr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: _apiStringify({
             ra: document.getElementById('obs-ra').value.trim(), dec: document.getElementById('obs-dec').value.trim(),
-            telescope: res.telescope, camera: res.camera_auto ? '' : res.camera, when: res.when, no_moon: autoNoMoon, rows }) });
+            telescope: res.telescope, camera: res.camera_auto ? '' : res.camera, when: res.when, no_moon: autoNoMoon,
+            auto_conditions: autoCond, rows }) });
         const d = await r.json().catch(() => ({}));
         if (autoResult !== res) { rows.forEach(x => xpSnrBusy.delete(x.filter)); return; }
         done(d.success ? d.snr : null);
@@ -897,6 +916,7 @@ async function addObservationTarget(event) {
         auto_camera: autoCamera,
         auto_mags: autoMags,
         auto_no_moon: autoNoMoon,
+        auto_conditions: autoCond,
         phot_stack: photStack,
         filters: obsFilters,
         plan: plan,
@@ -1597,6 +1617,7 @@ async function editTarget(id) {
     autoCamera = t.auto_camera || '';
     autoMags = Object.assign({}, t.auto_mags || {});
     autoNoMoon = !!t.auto_no_moon; _syncNoMoon();
+    autoCond = Object.assign({}, t.auto_conditions || {}); _syncCond(t.auto_result);
     photStack = Object.assign({}, t.phot_stack || {});
     { const c = document.getElementById('obs-phot-rescue'); if (c) c.checked = photStack.rescue !== false; }
     const snrEl = document.getElementById('obs-auto-snr');
