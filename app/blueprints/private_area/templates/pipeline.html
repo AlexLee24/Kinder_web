@@ -1,13 +1,14 @@
 {% extends '_base.html' %}
-{#- Pipeline hub (/pipeline, on the navigation: no big title) and the Reduction stage (/pipeline/reduction, a sub-page:
-    keeps its page head). pipeline.js drives the New workspace wizard. -#}
+{#- Pipeline › Photometry (/pipeline) and Pipeline › Reduction (/pipeline/reduction): two of the Pipeline tabs
+    (Reduction | Photometry | DATA, drawn by the shell from lab_pages.LAB_NAV). pipeline.js drives the New
+    workspace wizard. -#}
 {% block title %}Pipeline - Kinder{% endblock %}
 {% block head %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline.css') }}">
     <meta name="description" content="Reduce and measure images from any telescope">
 {% endblock %}
 
-{% block bar_left %}{% if stage == 'reduction' %}<p class="kw-lead">Drop raw Lulin frames: the lab's reduction pipeline calibrates them with its master bias, dark and flat (or the ones you add), solves every frame with astrometry.net, and keeps the results {{ keep_days }} days to download or send on to AutoPhOT.</p>{% else %}<p class="kw-lead">Turn images from any telescope into a calibrated light curve. Drop a folder of FITS: Kinder reads the headers, names a workspace after them, and you set the target and run AutoPhOT on the next page. Workspaces are private until you share them.</p>{% endif %}{% endblock %}
+{% block bar_left %}{% if stage == 'reduction' %}<p class="kw-lead">Raw Lulin frames, calibrated and plate-solved by the lab pipeline; results kept {{ keep_days }} days.</p>{% else %}<p class="kw-lead">Images from any telescope to a calibrated light curve, with AutoPhOT.</p>{% endif %}{% endblock %}
 {% block bar_right %}
     <a class="kw-btn kw-btn-sm" href="{{ url_for('private_area.pipeline_telescopes') }}">Telescopes</a>
 {% endblock %}
@@ -16,26 +17,6 @@
     {% from '_pipeline_form.html' import pl_drop, pl_step, pl_ws_card with context %}
 
     <div class="kw-page pl-page" data-chunk="{{ upload_chunk or 0 }}">
-        <nav class="pl-stages" aria-label="Pipeline stages">
-            {% for s in stages %}
-            {% set here = s.key == stage %}
-            <a class="pl-stage{% if here %} is-on{% endif %}{% if not s.ready %} is-planned{% endif %}"
-               href="{{ url_for('private_area.pipeline_reduction') if s.key == 'reduction' else url_for('private_area.pipeline') }}"
-               {% if here %}aria-current="page"{% endif %}>
-                <span class="pl-stage-top">
-                    <b>{{ s.label }}</b>
-                    {% if not s.ready %}<span class="kw-chip">Planned</span>
-                    {% elif s.key == 'reduction' and batches is defined and stage == 'reduction' %}<span class="kw-chip kw-chip-gold">{{ batches|length }} batch{{ '' if batches|length == 1 else 'es' }}</span>
-                    {% elif s.key == 'photometry' and stage == 'reduction' %}
-                    {% elif s.key == 'photometry' and ready %}<span class="kw-chip kw-chip-gold">{{ workspaces|length }} workspace{{ '' if workspaces|length == 1 else 's' }}</span>
-                    {% elif s.key == 'photometry' %}<span class="kw-chip kw-chip-red">Not set up</span>{% endif %}
-                </span>
-                {% if s.tool %}<span class="pl-stage-tool">{{ s.tool }}</span>{% endif %}
-                <span class="pl-stage-about">{{ s.about }}</span>
-            </a>
-            {% if not loop.last %}<span class="pl-stage-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>{% endif %}
-            {% endfor %}
-        </nav>
 
         {% if stage == 'reduction' %}
         {% include '_pipeline_reduction_home.html' %}

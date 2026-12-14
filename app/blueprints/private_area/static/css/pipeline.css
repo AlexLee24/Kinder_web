@@ -15,33 +15,6 @@
 .pl-spacer { flex: 1; }
 .pl-nocase { text-transform: none; }
 
-/* ── Stages ── */
-.pl-stages { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 10px; }
-.pl-stage {
-    display: flex; flex-direction: column; gap: 4px;
-    padding: 14px 16px;
-    border-radius: var(--kw-radius-lg);
-    background: var(--kw-card-bg);
-    border: 1px solid var(--kw-border);
-    color: var(--kw-text-primary);
-    text-decoration: none;
-    transition: border-color var(--kw-transition-fast), background var(--kw-transition-fast);
-}
-.pl-stage:hover { border-color: var(--kw-border-med); }
-.pl-stage.is-on { border-color: var(--kw-accent); background: linear-gradient(var(--kw-accent-dim), var(--kw-accent-dim)), var(--kw-card-bg); }
-.pl-stage.is-planned:not(.is-on) { border-style: dashed; }
-.pl-stage-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.pl-stage-top b { font-size: 1rem; font-weight: 500; color: var(--kw-text-white); }
-.pl-stage.is-on .pl-stage-top b { color: var(--kw-accent); }
-.pl-stage-tool { font-size: max(0.78rem, 11px); color: var(--kw-text-secondary); }
-.pl-stage-about { font-size: 0.8rem; line-height: 1.5; color: var(--kw-text-muted); }
-.pl-stage-arrow { display: flex; align-items: center; color: var(--kw-text-faint); }
-.pl-stage-arrow svg { width: 20px; height: 20px; }
-@media (max-width: 640px) {
-    .pl-stages { grid-template-columns: 1fr; }
-    .pl-stage-arrow { justify-content: center; transform: rotate(90deg); height: 16px; }
-}
-
 .pl-planned p, .pl-setup p { margin: 0 0 10px; font-size: 0.88rem; line-height: 1.65; color: var(--kw-text-secondary); max-width: 70ch; }
 .pl-planned a { color: var(--kw-accent); }
 .pl-checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
@@ -601,3 +574,28 @@ fieldset.pl-readonly { margin: 0; padding: 0; border: 0; min-inline-size: 0; dis
 dialog.rd-share[open] { display: block; box-sizing: border-box; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; }
 dialog.rd-share::backdrop { background: transparent; }
 dialog.rd-share .kw-modal-card { box-sizing: border-box; }
+
+/* ── DATA (/pipeline/data) ── */
+.pd-page .kw-panel + .kw-panel { margin-top: 16px; }
+.pd-kpis { margin-bottom: 16px; }
+.pd-places { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pd-place { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 0.88rem; color: var(--kw-text-secondary); }
+.pd-place .kw-dot { align-self: center; }
+.pd-place b { color: var(--kw-text-white); font-weight: 600; min-width: 3.5em; }
+.pd-place code { font-family: var(--kw-font-mono); font-size: max(0.78rem, 11px); color: var(--kw-text-muted); overflow-wrap: anywhere; }
+.pd-updated { margin: 12px 0 0; font-size: max(0.8rem, 11px); color: var(--kw-text-muted); }
+.pd-wrap { margin: 0; }
+.pd-table th[scope="row"] { font-weight: 600; color: var(--kw-text-white); white-space: nowrap; }
+/* The row label stays put while a wide table scrolls sideways (phones). Solid, or the numbers show through. */
+.pd-table th:first-child { position: sticky; left: 0; z-index: 1; background: rgb(22, 22, 27); }
+.pd-table .pd-c { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pd-table td.pd-c { line-height: 1.25; }
+.pd-n { display: block; color: var(--kw-text-white); }
+.pd-h { display: block; font-size: max(0.76rem, 11px); color: var(--kw-text-muted); }
+.pd-zero { color: var(--kw-text-faint); }
+.pd-table .pd-tot { background: rgba(255, 255, 255, 0.025); }
+.pd-table tfoot th, .pd-table tfoot td { border-top: 1px solid var(--kw-border); border-bottom: 0; }
+.pd-table tfoot .pd-n { font-weight: 600; }
+@media (max-width: 640px) {
+    .pd-table th, .pd-table td { padding: 9px 10px; }
+}
