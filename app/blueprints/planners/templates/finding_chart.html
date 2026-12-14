@@ -42,7 +42,11 @@
                 </div>
                 <div class="form-group">
                     <label for="target-name">Object name</label>
-                    <input type="text" id="target-name" placeholder="e.g. TransientName(SN2025wny) or CustomTarget" />
+                    <div class="fc-name-row">
+                        <input type="text" id="target-name" placeholder="e.g. M77, NGC 2903 or SN2025wny" />
+                        <button type="button" class="kw-btn kw-btn-sm fc-simbad-btn" id="btn-simbad" title="Look the name up in SIMBAD and fill RA / Dec">SIMBAD</button>
+                    </div>
+                    <small class="fc-simbad-note" id="simbad-note" aria-live="polite"></small>
                 </div>
                 <div class="form-group">
                     <label for="target-ra">RA</label>
@@ -631,5 +635,34 @@
         const header = document.querySelector('header');
         if (header) header.classList.toggle('scrolled', window.scrollY > 20);
     });
-    </script>
+    
+    // ── SIMBAD: name -> RA / Dec ─────────────────────────────────────────────
+    (function () {
+        const btn = document.getElementById('btn-simbad');
+        const nameEl = document.getElementById('target-name');
+        const note = document.getElementById('simbad-note');
+        async function lookUp() {
+            const name = nameEl.value.trim();
+            if (!name) { note.textContent = 'Type a name first.'; note.className = 'fc-simbad-note is-error'; return; }
+            btn.disabled = true;
+            note.textContent = 'Searching SIMBAD…'; note.className = 'fc-simbad-note';
+            try {
+                const resp = await fetch('/api/simbad/resolve?name=' + encodeURIComponent(name));
+                const d = await resp.json();
+                if (!resp.ok) throw new Error(d.error || ('HTTP ' + resp.status));
+                document.getElementById('target-ra').value = d.ra.toFixed(6);
+                document.getElementById('target-dec').value = (d.dec >= 0 ? '+' : '') + d.dec.toFixed(6);
+                note.textContent = d.main_id + (d.otype ? ' · ' + d.otype : '');
+                note.className = 'fc-simbad-note is-ok';
+            } catch (e) {
+                note.textContent = 'SIMBAD: ' + e.message;
+                note.className = 'fc-simbad-note is-error';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+        btn.addEventListener('click', lookUp);
+        nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); lookUp(); } });
+    })();
+</script>
 {% endblock %}
