@@ -30,11 +30,14 @@ def _resolve_target_coord(target_name, ra_str, dec_str):
     """Resolve target coordinates from RA/Dec strings or object name."""
     def _parse_coord(ra_s, dec_s):
         """Try sensible unit combinations; return SkyCoord or raise."""
-        ra_s = str(ra_s).strip()
-        dec_s = str(dec_s).strip()
+        # A minus pasted from a document is often U+2212 (or a dash): read it as '-', else the Dec is not a
+        # number and a decimal RA was tried as hours first (39.97 -> 15:58:12).
+        dashes = str.maketrans({'\u2212': '-', '\u2013': '-', '\u2014': '-', '\u2012': '-', '\ufe63': '-',
+                                '\uff0d': '-', '\uff0b': '+'})
+        ra_s = str(ra_s).strip().translate(dashes)
+        dec_s = str(dec_s).strip().translate(dashes)
         ra_is_decimal = bool(re.match(r'^[+-]?[\d]+\.?[\d]*$', ra_s))
-        dec_is_decimal = bool(re.match(r'^[+-]?[\d]+\.?[\d]*$', dec_s))
-        if ra_is_decimal and dec_is_decimal:
+        if ra_is_decimal:                   # a bare number RA is degrees, whatever the Dec looks like
             attempts = [(u.deg, u.deg), (u.hourangle, u.deg)]
         else:
             attempts = [(u.hourangle, u.deg), (u.deg, u.deg)]
