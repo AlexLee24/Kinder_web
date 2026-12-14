@@ -344,3 +344,12 @@
 /* the chart area's own Generate: on a phone the page-bar button is a few screens up */
 .fc-generate-here { display: none; margin-top: 12px; }
 @media (max-width: 860px) { .fc-generate-here { display: inline-flex; } }
+
+/* SIMBAD lookup beside the object name; the note line keeps its height so nothing below moves */
+.fc-name-row { display: flex; gap: 8px; align-items: stretch; }
+.fc-name-row input { flex: 1 1 auto; min-width: 0; }
+.fc-simbad-btn { flex: 0 0 auto; min-width: 5.6em; }
+.fc-simbad-note { display: block; height: 1.4em; line-height: 1.4em; margin-top: 4px; color: var(--kw-text-muted); font-size: max(0.76rem, 11px);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-simbad-note.is-ok { color: var(--kw-text-secondary); }
+.fc-simbad-note.is-error { color: var(--kw-danger, #e5484d); }

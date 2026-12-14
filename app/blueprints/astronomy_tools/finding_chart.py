@@ -77,6 +77,20 @@ def _safe_chart_basename(name):
     safe = re.sub(r'[^A-Za-z0-9._-]+', '_', str(name or 'target')).strip('_')
     return safe or 'target'
 
+@astronomy_tools_bp.route('/api/simbad/resolve')
+def api_simbad_resolve():
+    """Finding chart's SIMBAD button: name -> main id, RA/Dec (deg), object type."""
+    if not _rate_ok_burst(_client_ip(), 'simbad_resolve', 10, 30.0):
+        return jsonify({'error': 'Too many requests; wait a few seconds.'}), 429
+    from app.services.astro.simbad_resolve import resolve, SimbadError
+    try:
+        return jsonify(resolve(request.args.get('name', '')))
+    except SimbadError as e:
+        return jsonify({'error': str(e)}), 404
+    except RuntimeError as e:
+        return jsonify({'error': str(e)}), 502
+
+
 @astronomy_tools_bp.route('/api/finding_chart', methods=['POST'])
 def generate_finding_chart():
     """
