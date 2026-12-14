@@ -323,13 +323,38 @@ def find_mount(ip, share):
     return None
 
 
+def disk_space(mp):
+    """(total, free) bytes of the mounted share. `df -k`, not os.statvfs: on macOS statvfs counts blocks in 32 bits,
+    and a 76 TB SMB share comes back as 25 GB with more free than total. None when neither gives a sane answer."""
+    try:
+        out = subprocess.run(['/bin/df', '-k', str(mp)], capture_output=True, text=True, timeout=30).stdout
+        cols = out.strip().splitlines()[-1].split()
+        nums = [c for c in cols if c.isdigit()]
+        total, used, free = (int(x) * 1024 for x in nums[:3])
+        if total > 0 and 0 <= free <= total:
+            return total, free
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        pass
+    try:
+        du = shutil.disk_usage(mp)
+        if du.total > 0 and 0 <= du.free <= du.total:
+            return du.total, du.free
+    except OSError:
+        pass
+    return None
+
+
 def record_space(mp):
     """Save the share's size and free space (Admin › System › Disks shows it; the NAS is not mounted otherwise)."""
     try:
-        du = shutil.disk_usage(mp)
+        sp = disk_space(mp)
+        if sp is None:
+            log.warning('NAS space: no sane size from df or statvfs at %s', mp)
+            return
+        total, free = sp
         SPACE_FILE.parent.mkdir(parents=True, exist_ok=True)
         tmp = SPACE_FILE.with_suffix('.tmp')
-        tmp.write_text(json.dumps({'total': du.total, 'free': du.free, 'used': du.total - du.free,
+        tmp.write_text(json.dumps({'total': total, 'free': free, 'used': total - free,
                                    'at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
                                    'target': target_label()}))
         tmp.replace(SPACE_FILE)

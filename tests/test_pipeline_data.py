@@ -243,3 +243,16 @@ def test_every_nas_mount_saves_its_space_for_admin_system(tmp_path, monkeypatch)
     monkeypatch.delenv('NAS_IP')
     monkeypatch.delenv('NAS_PATH')
     assert monitor.nas() is None
+
+
+def test_nas_space_comes_from_df_not_the_32_bit_statvfs(monkeypatch):
+    """macOS statvfs on the 76 TB share gave total 25 GB, free 34 GB; df -k is right."""
+    import subprocess as sp
+    from app.services.bots import nas_backup as nb
+    df = ('Filesystem 1024-blocks Used Available Capacity iused ifree %iused Mounted on\n'
+          '//u@100.77.208.119/great_data 81629411632 8581542744 73047868888 11% 8581542742 73047868888 11% /x\n')
+    monkeypatch.setattr(nb.subprocess, 'run', lambda *a, **k: sp.CompletedProcess(a, 0, stdout=df, stderr=''))
+    assert nb.disk_space('/x') == (81629411632 * 1024, 73047868888 * 1024)
+    monkeypatch.setattr(nb.subprocess, 'run', lambda *a, **k: sp.CompletedProcess(a, 1, stdout='', stderr='no'))
+    monkeypatch.setattr(nb.shutil, 'disk_usage', lambda p: type('U', (), {'total': 25633800192, 'free': 34227052544})())
+    assert nb.disk_space('/x') is None                                  # free > total: not believed
