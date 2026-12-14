@@ -81,47 +81,111 @@ def api_exposure_time_calculator():
         logger.exception('exposure time calculation failed')
         return jsonify({'error': 'Calculation failed; check the input values.'}), 400
 
+def _limit_mag(catalogue, common, exp_s, frames, snr):
+    """The magnitude at which `frames` × `exp_s` s reach `snr`, from one CASTOR run: its per-frame noise budget
+    (signal and source variance scale with the flux; sky, dark and readout do not; flatness adds per stack) solved
+    for the flux.  Checked against CASTOR at the answer to 1e-12 (SLT u, LOT r)."""
+    import math
+    from castorCLI import plan
+    mag0 = 20.0
+    _labels, _caveats, run = plan._setup(catalogue, **{**common, 'mag': mag0})
+    resp = run({'type': 'solve_snr', 'num_exposures': int(frames), 'single_exp_time': float(exp_s)})
+    if resp.ephemeris.target_elevation_deg <= 0:
+        return None, resp
+    n = resp.noise.single.model_dump()
+    s0 = n['signal']
+    if not s0 or s0 <= 0:
+        return None, resp
+    k = n['source_variance'] / s0
+    bkg = n['sky_variance'] + n['dark_variance'] + n['readout_variance']
+    c = n.get('flatness_variance') or 0.0
+    N, S = float(frames), float(snr)
+    s = (S * S * N * k + math.sqrt((S * S * N * k) ** 2 + 4 * N * N * S * S * (N * bkg + N * N * c))) / (2 * N * N)
+    return mag0 - 2.5 * math.log10(s / s0), resp
+
+
 @astronomy_tools_bp.route('/api/exposure_time_calculator/quick', methods=['POST'])
 def api_exposure_time_calculator_quick():
-    """Simple mode: hardware + target, then Advanced mode's goals. ``goal: "solve_time"`` (the default) takes
-    target_snr and answers with a frame length and count; ``"solve_snr"`` takes single_exp_time and num_exposures
-    and answers with the SNR they reach. The planner is CASTOR's (castorCLI/plan.py), as in its own server.py."""
+    """Simple mode: hardware + target, then a goal, for one filter or several (``filters``: a list).
+    ``solve_time`` (default) takes target_snr and answers with a frame length and count; ``solve_snr`` takes
+    single_exp_time and num_exposures and answers with the SNR they reach; ``solve_limit`` takes the frames and
+    limit_snr and answers with the faintest magnitude they reach.  Every answer also carries ``limit_mag``: the
+    magnitude reaching limit_snr (default 5) with the frames given or planned.  One filter (and not solve_limit)
+    answers as before plus limit_mag; several answer ``{multi: true, results: [one per filter]}``.
+    The planner is CASTOR's (castorCLI/plan.py), as in its own server.py."""
     from pydantic import ValidationError
-    from castorCLI import plan, presets
+    from castorCLI import plan
 
     data = request.get_json(silent=True)
     if not data:
         return jsonify({'error': 'No data provided'}), 400
     goal = data.get('goal') or 'solve_time'
-    if goal not in ('solve_time', 'solve_snr'):
-        return jsonify({'error': f'Unknown goal {goal!r}: use solve_time or solve_snr.'}), 400
+    if goal not in ('solve_time', 'solve_snr', 'solve_limit'):
+        return jsonify({'error': f'Unknown goal {goal!r}: use solve_time, solve_snr or solve_limit.'}), 400
+    filters = data.get('filters')
+    if not isinstance(filters, list) or not filters:
+        filters = [data.get('filter') or None]
+    filters = [str(f) for f in filters if f][:8] or [None]
     try:
+        limit_snr = float(data.get('limit_snr') or 5)
+        if limit_snr <= 0:
+            raise plan.QuickInputError('The S/N of the limiting magnitude must be positive.')
         ra, dec = plan.parse_coordinates(data.get('ra'), data.get('dec'))
         common = dict(
             site=data.get('site'),
             telescope=data.get('telescope') or None,
             camera=data.get('camera') or None,
-            optic_filter=data.get('filter') or None,
             ra=ra, dec=dec,
-            mag=float(data['mag']),
             observing_time_utc=data.get('observing_time_utc'),
             fwhm=float(data['fwhm']),
         )
+        if goal != 'solve_limit':
+            common['mag'] = float(data['mag'])
         catalogue = castor_presets()
-        if goal == 'solve_snr':
-            result = plan.compute_snr(catalogue, **common,
-                                      single_exp_time=float(data['single_exp_time']),
-                                      num_exposures=float(data.get('num_exposures', 1)))
-        else:
-            result = plan.compute_plan(catalogue, **common, target_snr=float(data['target_snr']))
-        return jsonify(result)
+        results = []
+        for f in filters:
+            one = {**common, 'optic_filter': f}
+            if goal == 'solve_limit':
+                exp_s, frames = float(data['single_exp_time']), float(data.get('num_exposures', 1))
+                if not (exp_s > 0) or not (frames >= 1 and frames.is_integer()):
+                    raise plan.QuickInputError('Give a positive exposure time and a whole number of exposures.')
+                lim, resp = _limit_mag(catalogue, one, exp_s, frames, limit_snr)
+                labels = catalogue.labels(one['site'], one['telescope'], one['camera'], f)
+                result = {'goal': 'solve_limit', 'labels': labels, 'conditions': plan._conditions(resp, common['fwhm']),
+                          'status': 'ok' if lim is not None else 'below_horizon',
+                          'chosen': {'exp_s': exp_s, 'frames': int(frames), 'total_s': exp_s * frames,
+                                     'elapsed_s': (exp_s + plan.READOUT_OVERHEAD_S) * frames,
+                                     'saturates': exp_s >= float(resp.core.saturation_time_limit)},
+                          'readout_overhead_s': plan.READOUT_OVERHEAD_S,
+                          'warnings': list(resp.flags.warnings)}
+            elif goal == 'solve_snr':
+                result = plan.compute_snr(catalogue, **one,
+                                          single_exp_time=float(data['single_exp_time']),
+                                          num_exposures=float(data.get('num_exposures', 1)))
+                lim = None
+                if result.get('status') != 'below_horizon':
+                    lim, _ = _limit_mag(catalogue, one, result['chosen']['exp_s'], result['chosen']['frames'], limit_snr)
+            else:
+                result = plan.compute_plan(catalogue, **one, target_snr=float(data['target_snr']))
+                lim = None
+                rec = result.get('recommended')
+                if rec:
+                    lim, _ = _limit_mag(catalogue, one, rec['exp_s'], rec['frames'], limit_snr)
+            result['filter'] = f
+            result['limit_mag'] = lim
+            result['limit_snr'] = limit_snr
+            results.append(result)
+        if len(results) == 1 and goal != 'solve_limit':
+            return jsonify(results[0])
+        return jsonify({'multi': True, 'goal': goal, 'limit_snr': limit_snr, 'results': results})
     except plan.QuickInputError as e:
         return jsonify({'error': str(e)}), 400
     except ValidationError as e:
         return _castor_validation_error_response(e)
     except (KeyError, TypeError, ValueError):
-        wanted = 'exposure time' if goal == 'solve_snr' else 'target SNR'
-        return jsonify({'error': f'Fill in the magnitude, {wanted} and seeing.'}), 400
+        wanted = {'solve_snr': 'magnitude, exposure time', 'solve_limit': 'exposure time, S/N',
+                  'solve_time': 'magnitude, target SNR'}[goal]
+        return jsonify({'error': f'Fill in the {wanted} and seeing.'}), 400
     except Exception:
         logger.exception('quick exposure time calculation failed')
         return jsonify({'error': 'Calculation failed; check the input values.'}), 400

@@ -39,7 +39,7 @@ def test_solve_snr_returns_the_snr_of_the_frames_given(client):
 
 def test_bad_input_is_a_400_with_a_message(client):
     assert post(client, **BASE, goal="solve_magic", target_snr=10) == (
-        400, {"error": "Unknown goal 'solve_magic': use solve_time or solve_snr."})
+        400, {"error": "Unknown goal 'solve_magic': use solve_time, solve_snr or solve_limit."})
     code, res = post(client, **BASE, goal="solve_snr", single_exp_time=120, num_exposures=0)
     assert code == 400 and "whole number" in res["error"]
     code, res = post(client, **{k: v for k, v in BASE.items() if k != "mag"}, goal="solve_snr", single_exp_time=120)
