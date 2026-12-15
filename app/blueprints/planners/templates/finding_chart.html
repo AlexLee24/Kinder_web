@@ -100,12 +100,24 @@
                 <div class="mini-tabs">
                     <button class="mini-tab active" data-tab="fov-direct">Direct FOV</button>
                     <button class="mini-tab" data-tab="fov-camera">Camera setup</button>
+                    <button class="mini-tab" data-tab="fov-lulin">Lulin</button>
                 </div>
                 <div class="tab-content active" id="fov-direct">
                     <div class="form-group">
                         <label for="fov-arcmin">FOV (arcmin)</label>
-                        <input type="number" id="fov-arcmin" value="15" min="0.5" max="60" step="0.5" />
+                        <input type="number" id="fov-arcmin" value="15" min="0.5" max="60" step="0.1" />
                     </div>
+                </div>
+                <div class="tab-content" id="fov-lulin">
+                    <div class="form-group">
+                        <label for="lulin-instrument">Instrument</label>
+                        <select id="lulin-instrument">
+                            <option value="26.9">SLT Andor936 · 26.9′ × 26.9′</option>
+                            <option value="13.0">SLT Andor934 · 13.0′ × 13.0′</option>
+                            <option value="13.1">LOT Sophia · 13.1′ × 13.1′</option>
+                        </select>
+                    </div>
+                    <div class="fov-result" id="lulin-fov-result">FOV: 26.9′</div>
                 </div>
                 <div class="tab-content" id="fov-camera">
                     <div class="form-group">
@@ -663,6 +675,17 @@
         }
         btn.addEventListener('click', lookUp);
         nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); lookUp(); } });
+    })();
+
+    // Lulin instruments: picking one (or opening the tab) sets the FOV
+    (function () {
+        const sel = document.getElementById('lulin-instrument');
+        function apply() {
+            document.getElementById('fov-arcmin').value = sel.value;
+            document.getElementById('lulin-fov-result').textContent = 'FOV: ' + sel.value + '\u2032';
+        }
+        sel.addEventListener('change', apply);
+        document.querySelector('.mini-tab[data-tab="fov-lulin"]').addEventListener('click', apply);
     })();
 </script>
 {% endblock %}
