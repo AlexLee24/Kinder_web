@@ -8,6 +8,7 @@ target; images are uploaded from the page or copied from the calibrated frames.
 import contextlib
 import functools
 import logging
+import re
 
 from flask import (
     Response,
@@ -217,6 +218,35 @@ def pipeline_data_target():
     if d is None:
         return jsonify({'success': False, 'error': 'No such target.'}), 404
     return jsonify({'success': True, 'target': d})
+
+
+@private_area_bp.route('/pipeline/data/files')
+def pipeline_data_files():
+    """One target's frames, listed live in each place (the NAS is mounted for it)."""
+    if 'user' not in session or not can_access_page(PAGE_KEY):
+        return jsonify({'success': False, 'error': 'Access denied.'}), 403
+    d = data_stats.files(request.args.get('name', ''))
+    if d is None:
+        return jsonify({'success': False, 'error': 'No such target.'}), 404
+    return jsonify({'success': True, **d})
+
+
+@private_area_bp.route('/pipeline/data/download', methods=['POST'])
+def pipeline_data_download():
+    """The ticked frames of one target as one zip (streamed; files stored, not compressed)."""
+    if 'user' not in session or not can_access_page(PAGE_KEY):
+        abort(403)
+    name = request.form.get('name', '')[:200]
+    sel = data_stats.resolve_selection(name, request.form.getlist('f')[:20000])
+    if not sel:
+        abort(400)
+    logger.info('DATA download: %s took %d frames of %s', _actor(), len(sel), name)
+    safe = re.sub(r'[^A-Za-z0-9._-]+', '_', name).strip('_') or 'frames'
+    resp = Response(data_stats.stream_zip(sel), mimetype='application/zip')
+    resp.headers['Content-Disposition'] = f'attachment; filename="{safe}_frames.zip"'
+    resp.headers['Cache-Control'] = 'private, no-store'
+    resp.headers['X-Accel-Buffering'] = 'no'
+    return resp
 
 
 @private_area_bp.route('/pipeline/data/status')
