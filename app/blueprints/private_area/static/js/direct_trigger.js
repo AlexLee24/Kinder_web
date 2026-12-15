@@ -23,7 +23,7 @@
     }
 
     const $ = id => document.getElementById(id);
-    const state = { tel: 'SLT', mode: 'auto', lists: { SLT: [], LOT: [] }, scriptFor: null, loaded: false };
+    const state = { tel: 'SLT', mode: 'auto', lists: { SLT: [], LOT: [] }, scriptFor: null, loaded: false, editing: null };
     try { if (localStorage.getItem(TEL_KEY) === 'LOT') state.tel = 'LOT'; } catch (e) { /* storage blocked */ }
 
     // ── helpers ─────────────────────────────────────────────────────────────
@@ -98,6 +98,7 @@
     }
     document.querySelectorAll('.dt-scope [data-tel]').forEach(b => b.addEventListener('click', () => {
         state.tel = b.dataset.tel;
+        if (state.editing) stopEdit();
         applyScope();
     }));
 
@@ -199,6 +200,26 @@
         }
         const submit = $('dtSubmit');
         submit.disabled = true;
+        if (state.editing) {
+            setMsg(msg, 'Saving…');
+            try {
+                const data = await api(`/api/direct_trigger/targets/${encodeURIComponent(state.editing.id)}`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+                });
+                const list = state.lists[state.editing.telescope] || [];
+                const i = list.findIndex(x => x.id === state.editing.id);
+                if (i >= 0) list[i] = data.target;
+                stopEdit();
+                setMsg(msg, `${data.target.name} saved.`, 'ok');
+                resetScript();
+                renderList();
+            } catch (err) {
+                setMsg(msg, err.message, 'error');
+            } finally {
+                submit.disabled = false;
+            }
+            return;
+        }
         setMsg(msg, 'Adding…');
         try {
             const data = await postJson('/api/direct_trigger/targets', body);
@@ -216,6 +237,67 @@
             submit.disabled = false;
         }
     });
+
+
+    // ── edit a target: load it into the form, save with PUT ─────────────────
+    function clearForm() {
+        ['dtName', 'dtMag', 'dtRa', 'dtDec', 'dtNote', 'dtNoteGl'].forEach(id => { $(id).value = ''; });
+        if ($('dtProgram')) $('dtProgram').value = '';
+        $('dtRepeat').value = '0';
+        $('dtPriority').value = 'Normal';
+        $('dtFilterRows').replaceChildren();
+        setMode('auto');
+    }
+    function setEditUi(t) {
+        const on = !!t;
+        $('dtAddLabel').hidden = on;
+        $('dtEditLabel').hidden = !on;
+        $('dtEditLabel').textContent = on ? `Edit ${t.name}` : '';
+        $('dtSubmitAdd').hidden = on;
+        $('dtSubmitSave').hidden = !on;
+        const c = $('dtCancelEdit');
+        c.classList.toggle('is-off', !on);
+        c.setAttribute('aria-hidden', on ? 'false' : 'true');
+        c.tabIndex = on ? 0 : -1;
+    }
+    function startEdit(t) {
+        state.editing = t;
+        clearForm();
+        $('dtName').value = t.name || '';
+        $('dtMag').value = t.mag || '';
+        $('dtRa').value = t.ra || '';
+        $('dtDec').value = t.dec || '';
+        $('dtPriority').value = t.priority || 'Normal';
+        $('dtRepeat').value = String(t.repeat_count || 0);
+        $('dtNote').value = t.note || '';
+        $('dtNoteGl').value = t.note_gl || '';
+        if ($('dtProgram')) $('dtProgram').value = t.program || '';
+        if (t.auto_exp) {
+            setMode('auto');
+        } else {
+            setMode('manual');
+            $('dtFilterRows').replaceChildren();
+            (t.filters || []).forEach(f => {
+                addFilterRow(f.filter);
+                const r = $('dtFilterRows').lastElementChild;
+                const [, exp, count] = r.querySelectorAll('select, input');
+                exp.value = f.exp;
+                count.value = f.count;
+            });
+        }
+        setEditUi(t);
+        setMsg($('dtFormMsg'), '');
+        renderList();
+        $('dtName').focus({ preventScroll: true });
+        $('dtAddTitle').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    function stopEdit() {
+        state.editing = null;
+        clearForm();
+        setEditUi(null);
+        renderList();
+    }
+    $('dtCancelEdit').addEventListener('click', () => { stopEdit(); setMsg($('dtFormMsg'), ''); });
 
     // ── list ────────────────────────────────────────────────────────────────
     function exposureText(t) {
@@ -244,17 +326,22 @@
                 'Add one with the form. The Daily Trigger list is not affected.'));
             return;
         }
-        const rows = list.map(t => el('tr', {},
+        const rows = list.map(t => el('tr', { class: state.editing && state.editing.id === t.id ? 'is-editing' : '' },
             el('td', {}, el('span', { class: 'dt-name', text: t.name }),
                 el('span', { class: 'dt-sub', text: [t.program, t.note ? 'Lulin: ' + t.note : ''].filter(Boolean).join(' · ') }),
                 ...(t.note_gl ? [el('span', { class: 'dt-sub dt-note-gl', text: 'Lab: ' + t.note_gl })] : [])),
             el('td', {}, el('span', { text: t.ra }), el('span', { class: 'dt-sub', text: t.dec })),
             el('td', { text: exposureText(t) + (t.repeat_count ? ` · repeat ${t.repeat_count}` : '') }),
             el('td', {}, el('span', { class: `kw-chip dt-prio-${t.priority}`, text: t.priority })),
-            el('td', {}, el('button', {
-                type: 'button', class: 'kw-icon-btn is-danger', 'aria-label': `Remove ${t.name}`, text: '×',
-                onclick: () => removeTarget(t),
-            }))));
+            el('td', {}, el('span', { class: 'dt-row-actions' },
+                el('button', {
+                    type: 'button', class: 'kw-btn kw-btn-sm kw-btn-ghost', 'aria-label': `Edit ${t.name}`, text: 'Edit',
+                    onclick: () => startEdit(t),
+                }),
+                el('button', {
+                    type: 'button', class: 'kw-icon-btn is-danger', 'aria-label': `Remove ${t.name}`, text: '×',
+                    onclick: () => removeTarget(t),
+                })))));
         body.replaceChildren(el('div', { class: 'kw-table-wrap' },
             el('table', { class: 'kw-table dt-table' },
                 el('thead', {}, el('tr', {}, ['Target', 'RA / Dec', 'Exposure', 'Priority', ''].map(h => el('th', { scope: 'col', text: h })))),
@@ -265,6 +352,7 @@
         try {
             await api(`/api/direct_trigger/targets/${encodeURIComponent(t.id)}`, { method: 'DELETE' });
             state.lists[t.telescope] = state.lists[t.telescope].filter(x => x.id !== t.id);
+            if (state.editing && state.editing.id === t.id) stopEdit();
             resetScript();
             renderList();
         } catch (err) {

@@ -95,3 +95,8 @@
     .dt-table .dt-note-gl { max-width: none; }
     .kw-table-wrap:has(> .dt-table) { overflow: visible; }
 }
+
+/* Editing a target: the cancel button keeps its place in the head (no shift), the edited row is marked */
+.dt-cancel-edit.is-off { visibility: hidden; }
+.dt-table tr.is-editing td { background: color-mix(in srgb, var(--kw-accent) 8%, transparent); }
+.dt-row-actions { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }

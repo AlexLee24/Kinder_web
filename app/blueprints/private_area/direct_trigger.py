@@ -163,6 +163,30 @@ def direct_trigger_add():
     return jsonify({'success': True, 'target': row})
 
 
+@private_area_bp.route('/api/direct_trigger/targets/<int:target_id>', methods=['PUT'])
+def direct_trigger_update(target_id):
+    """Edit a target on tonight's list (same checks as adding)."""
+    denied = _denied()
+    if denied:
+        return denied
+    from app.db.obs import update_direct_trigger_target
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'success': False, 'error': 'Invalid request.'}), 400
+    clean, error = _validate_target(data)
+    if error:
+        return jsonify({'success': False, 'error': error}), 400
+    try:
+        row = update_direct_trigger_target(target_id, clean)
+    except Exception:
+        logger.exception('direct_trigger_update failed')
+        return jsonify({'success': False, 'error': 'Could not save the target.'}), 500
+    if not row:
+        return jsonify({'success': False, 'error': 'Target not found (removed meanwhile?).'}), 404
+    logger.info('direct_trigger_update: %s edited %s (id=%s)', _actor(), clean['name'], target_id)
+    return jsonify({'success': True, 'target': row})
+
+
 @private_area_bp.route('/api/direct_trigger/targets/<int:target_id>', methods=['DELETE'])
 def direct_trigger_delete(target_id):
     denied = _denied()

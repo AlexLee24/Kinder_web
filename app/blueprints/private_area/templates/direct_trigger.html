@@ -24,7 +24,8 @@
             <aside class="kw-tool-side">
             <section class="kw-panel dt-add" aria-labelledby="dtAddTitle">
                 <div class="kw-panel-head">
-                    <h2 id="dtAddTitle"><span>Add to <span data-tel-label>SLT</span></span></h2>
+                    <h2 id="dtAddTitle"><span id="dtAddLabel">Add to <span data-tel-label>SLT</span></span><span id="dtEditLabel" hidden></span></h2>
+                    <button type="button" class="kw-btn kw-btn-sm kw-btn-ghost dt-cancel-edit is-off" id="dtCancelEdit" aria-hidden="true" tabindex="-1">Cancel edit</button>
                 </div>
                 <form id="dtForm" autocomplete="off" novalidate>
                     <div class="dt-row dt-row-name">
@@ -93,7 +94,7 @@
                     </div>
 
                     <p class="dt-msg" id="dtFormMsg" role="status" aria-live="polite"></p>
-                    <button type="submit" class="kw-btn kw-btn-primary dt-submit" id="dtSubmit"><span>Add to <span data-tel-label>SLT</span> list</span></button>
+                    <button type="submit" class="kw-btn kw-btn-primary dt-submit" id="dtSubmit"><span id="dtSubmitAdd">Add to <span data-tel-label>SLT</span> list</span><span id="dtSubmitSave" hidden>Save changes</span></button>
                 </form>
             </section>
             </aside>
