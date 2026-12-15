@@ -291,3 +291,68 @@ def test_check_now_mounts_measures_and_unmounts(tmp_path, monkeypatch):
 
 def test_check_now_is_admin_only(client_factory, no_account_rows):
     assert client_factory('member').post('/api/admin/system/nas_check').status_code == 403
+
+
+def _two_places(tmp_path, monkeypatch):
+    """SN2025wny: 2 frames in the studio folder, 1 in the NAS folder (spelled 2025wny), plus a stray non-FITS."""
+    import contextlib
+    studio, nas = tmp_path / 'studio', tmp_path / 'nas'
+    a = 'Calibrated_SN2025wny_D2025-12-01T101010_T101010_rp_Astrodon_2019_LOT_SOPHIA-2048BX-S-N-04396017_bin1_gain0_92_300sec_MJD1.fits'
+    b = a.replace('T101010_T101010_rp', 'T111111_T111111_gp')
+    c = 'Calibrated_2025wny_D2025-11-06T120000_T120000_gp_Astrodon_2019_LOT_SOPHIA-2048BX-S-N-04396017_bin1_gain0_92_300sec_MJD1.fits'
+    (studio / 'SN2025wny').mkdir(parents=True)
+    (studio / 'SN2025wny' / a).write_bytes(b'A' * 3000)
+    (studio / 'SN2025wny' / b).write_bytes(b'B' * 10)
+    (studio / 'SN2025wny' / 'notes.txt').write_text('x')
+    (nas / '2025wny' / 'sub').mkdir(parents=True)
+    (nas / '2025wny' / 'sub' / c).write_bytes(b'C' * 20)
+    (tmp_path / 'secret.fits').write_bytes(b'S')
+    f = tmp_path / 'data_targets.json'
+    f.write_text(json.dumps({'generated': 'x', 'targets': [
+        {'name': 'SN2025wny', 'where': 'studio', 'path': str(studio / 'SN2025wny'), 'items': [['LOT', 'Sophia', "r'", '2025-12-01', 2, 600.0]]},
+        {'name': '2025wny', 'where': 'nas', 'path': str(nas / '2025wny'), 'items': [['LOT', 'Sophia', "g'", '2025-11-06', 1, 300.0]]},
+    ]}))
+    monkeypatch.setattr(ds, 'TARGETS_FILE', f)
+    ds._targets_cache.clear()
+
+    @contextlib.contextmanager
+    def place(where):
+        yield studio if where == 'studio' else nas
+    monkeypatch.setattr(ds, '_place', place)
+    return a, b, c
+
+
+def test_files_lists_every_frame_in_both_places(tmp_path, monkeypatch):
+    a, b, c = _two_places(tmp_path, monkeypatch)
+    d = ds.files('2025wny')
+    assert [p['ok'] for p in d['places']] == [True, True]
+    got = {(f['where'], f['rel']) for f in d['files']}
+    assert got == {('studio', a), ('studio', b), ('nas', f'sub/{c}')}
+    first = d['files'][0]
+    assert first['night'] == '2025-12-01' and first['time'] == '11:11:11' and first['filter'] == "g'" and first['cam'] == 'Sophia'
+    assert ds.files('nope') is None
+
+
+def test_the_zip_holds_only_the_picked_frames_inside_the_folder(tmp_path, monkeypatch):
+    import io
+    import zipfile
+    a, b, c = _two_places(tmp_path, monkeypatch)
+    sel = ds.resolve_selection('SN2025wny', [f'studio:{a}', f'nas:sub/{c}', 'studio:../secret.fits', 'studio:notes.txt',
+                                             'elsewhere:x.fits', f'studio:/{a}'])
+    assert sel == [('studio', 'SN2025wny', a), ('nas', '2025wny', f'sub/{c}')]
+    z = zipfile.ZipFile(io.BytesIO(b''.join(ds.stream_zip(sel))))
+    assert sorted(z.namelist()) == sorted([f'SN2025wny/{a}', f'2025wny/sub/{c}'])
+    assert z.read(f'SN2025wny/{a}') == b'A' * 3000 and z.testzip() is None
+
+
+def test_files_and_download_api(client_factory, monkeypatch, tmp_path, no_account_rows):
+    a, b, c = _two_places(tmp_path, monkeypatch)
+    from app.blueprints.private_area import pipeline as pl
+    monkeypatch.setattr(pl, 'can_access_page', lambda key: True)
+    cl = client_factory('member')
+    r = cl.get('/pipeline/data/files?name=SN2025wny').get_json()
+    assert r['success'] and len(r['files']) == 3
+    r = cl.post('/pipeline/data/download', data={'name': 'SN2025wny', 'f': [f'studio:{b}']})
+    assert r.status_code == 200 and r.mimetype == 'application/zip'
+    assert 'SN2025wny_frames.zip' in r.headers['Content-Disposition']
+    assert cl.post('/pipeline/data/download', data={'name': 'SN2025wny', 'f': ['studio:../secret.fits']}).status_code == 400

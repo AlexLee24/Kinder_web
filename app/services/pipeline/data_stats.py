@@ -18,6 +18,7 @@ import os
 import re
 import time
 from collections import defaultdict
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -458,3 +459,140 @@ def tables(stats: dict, where: str = 'all') -> dict:
         out['per_inst'].append({'label': inst_label[p], 'tel': p[0], 'cam': p[1],
                                 'table': pivot(sub, lambda r: r['year'], lambda r: r['filter'], None, filt_order)})
     return out
+
+
+# ── one target's files: list them and stream the chosen ones ──────────────────
+
+_TIME = re.compile(r'_D\d{4}-\d\d-\d\d[T_](\d\d)(\d\d)(\d\d)')
+MAX_LIST = 20000
+
+
+@contextmanager
+def _place(where):
+    """The calibrated root of a place; the NAS is mounted for the duration (and unmounted if we mounted it)."""
+    if where == 'studio':
+        root = _studio_root()
+        if not root or not root.is_dir():
+            raise RuntimeError('The calibrated folder on this server is missing.')
+        yield root
+        return
+    root, unmount = _nas_root()
+    try:
+        yield root
+    finally:
+        unmount()
+
+
+def _target_dirs(name):
+    """[(where, folder)] of the target, from the index."""
+    return [(e['where'], e['name']) for e in _load_targets().get('targets', []) if _key(e['name']) == _key(name)]
+
+
+def files(name: str) -> dict | None:
+    """Every frame of one target in each place: {'places': [{where, label, ok, error}], 'files': [...]}"""
+    dirs = _target_dirs(name)
+    if not dirs:
+        return None
+    out, places = [], []
+    for where, folder in dirs:
+        info = {'where': where, 'label': WHERE_LABELS[where], 'ok': False, 'error': ''}
+        try:
+            with _place(where) as root:
+                tdir = root / folder
+                if not tdir.is_dir():
+                    raise RuntimeError(f'{folder} is no longer here (moved since the last count?).')
+                for dirpath, _dirs, names in os.walk(tdir):
+                    for fn in names:
+                        if not _is_fits(fn) or len(out) >= MAX_LIST:
+                            continue
+                        p = Path(dirpath) / fn
+                        meta = parse(fn) or {}
+                        t = _TIME.search(fn)
+                        try:
+                            size = p.stat().st_size
+                        except OSError:
+                            continue
+                        out.append({'where': where, 'rel': str(p.relative_to(tdir)), 'name': fn, 'size': size,
+                                    'night': meta.get('night', ''), 'time': ':'.join(t.groups()) if t else '',
+                                    'tel': meta.get('tel', ''), 'cam': meta.get('cam', ''),
+                                    'filter': meta.get('filter', ''), 'exp_s': meta.get('exp', 0.0)})
+            info['ok'] = True
+        except Exception as e:
+            logger.warning('data files: %s %s: %s', name, where, e)
+            info['error'] = str(e)[:300]
+        places.append(info)
+    out.sort(key=lambda f: (f['night'], f['time'], f['name']), reverse=True)
+    return {'name': dirs[0][1], 'places': places,
+            'files': out, 'truncated': len(out) >= MAX_LIST}
+
+
+class _Sink:
+    """A write-only file object for zipfile that hands back what was written since the last pop()."""
+    def __init__(self):
+        self.buf, self.pos = bytearray(), 0
+
+    def write(self, b):
+        self.buf += b
+        self.pos += len(b)
+        return len(b)
+
+    def tell(self):
+        return self.pos
+
+    def flush(self):
+        pass
+
+    def pop(self):
+        b = bytes(self.buf)
+        self.buf.clear()
+        return b
+
+
+def resolve_selection(name: str, picks) -> list:
+    """[(where, folder, rel)] for picks 'where:rel' that are FITS files inside the target's folder (checked again
+    when streaming). Unknown places and paths that leave the folder are dropped."""
+    dirs = dict(_target_dirs(name))
+    out = []
+    for p in picks:
+        where, _, rel = str(p).partition(':')
+        if where not in dirs or not rel or not _is_fits(rel):
+            continue
+        parts = Path(rel).parts
+        if Path(rel).is_absolute() or '..' in parts:
+            continue
+        out.append((where, dirs[where], rel))
+    return out
+
+
+def stream_zip(selection):
+    """Yield a zip (stored, zip64) of the selection, one place at a time, reading 1 MB at a time."""
+    import zipfile
+    sink = _Sink()
+    z = zipfile.ZipFile(sink, 'w', zipfile.ZIP_STORED, allowZip64=True)
+    by_where = defaultdict(list)
+    for where, folder, rel in selection:
+        by_where[where].append((folder, rel))
+    seen = set()
+    for where, items in by_where.items():
+        with _place(where) as root:
+            for folder, rel in items:
+                tdir = (root / folder).resolve()
+                p = (tdir / rel).resolve()
+                if tdir not in p.parents or not p.is_file():
+                    continue
+                arc = f'{folder}/{rel}'
+                if arc in seen:
+                    continue
+                seen.add(arc)
+                zi = zipfile.ZipInfo.from_file(p, arc)
+                zi.compress_type = zipfile.ZIP_STORED
+                with open(p, 'rb') as src, z.open(zi, 'w', force_zip64=True) as dst:
+                    while True:
+                        chunk = src.read(1 << 20)
+                        if not chunk:
+                            break
+                        dst.write(chunk)
+                        yield sink.pop()
+                yield sink.pop()
+    z.close()
+    yield sink.pop()

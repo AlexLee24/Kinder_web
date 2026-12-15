@@ -64,7 +64,9 @@
 
     <section class="kw-panel pd-find" aria-labelledby="pdFindTitle"
              data-search-url="{{ url_for('private_area.pipeline_data_targets') }}"
-             data-target-url="{{ url_for('private_area.pipeline_data_target') }}">
+             data-target-url="{{ url_for('private_area.pipeline_data_target') }}"
+             data-files-url="{{ url_for('private_area.pipeline_data_files') }}"
+             data-download-url="{{ url_for('private_area.pipeline_data_download') }}">
         <div class="kw-panel-head"><h2 id="pdFindTitle">Find a target</h2><span class="kw-panel-meta" id="pdFindCount" aria-live="polite"></span></div>
         <form class="pd-find-form" id="pdFindForm" role="search" autocomplete="off" onsubmit="return false">
             <label class="pd-f pd-f-q"><span>Target</span>
