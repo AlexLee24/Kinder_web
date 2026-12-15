@@ -870,6 +870,24 @@ def add_direct_trigger_target(t: dict) -> dict | None:
     return _direct_row(row) if row else None
 
 
+def update_direct_trigger_target(target_id: int, t: dict) -> dict | None:
+    """Change a target in place (same fields as add); keeps created_by and last_sent_at. None if it is gone."""
+    import json as _json
+    with get_db_connection() as conn:
+        cur = conn.cursor(cursor_factory=extras.RealDictCursor)
+        cur.execute(
+            "UPDATE obs.direct_trigger_targets SET telescope=%s, name=%s, ra=%s, dec=%s, mag=%s, priority=%s, note=%s, "
+            "repeat_count=%s, program=%s, auto_exp=%s, filters=%s, note_gl=%s "
+            f"WHERE id = %s RETURNING {_DIRECT_COLS}",
+            (t['telescope'], t['name'], t['ra'], t['dec'], t.get('mag') or None,
+             t.get('priority') or 'Normal', t.get('note') or None, int(t.get('repeat_count') or 0),
+             t.get('program') or None, bool(t.get('auto_exp')),
+             _json.dumps(t.get('filters') or []), t.get('note_gl') or None, target_id))
+        row = cur.fetchone()
+        conn.commit()
+    return _direct_row(row) if row else None
+
+
 def delete_direct_trigger_target(target_id: int) -> bool:
     with get_db_connection() as conn:
         cur = conn.cursor()
