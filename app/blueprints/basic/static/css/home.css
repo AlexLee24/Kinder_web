@@ -1,6 +1,6 @@
 /* ================================================================
    home.css — home page (home.html): first screen, quick access tiles, gallery (+ lightbox and the
-   admin upload / edit modals), footer. Tokens from _theme.css, frame from shell.css.
+   admin upload / edit modals), footer. Tokens from components.css, frame from shell.css.
    ================================================================ */
 body.home-page *, body.home-page *::before, body.home-page *::after { box-sizing: border-box; }
 

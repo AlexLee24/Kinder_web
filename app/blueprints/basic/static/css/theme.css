@@ -1,0 +1,130 @@
+/* ================================================================
+   theme.css — Kinder Web design tokens (colours, type, spacing, radius, layout sizes).
+   Layer 1 of 3: theme.css (tokens) → components.css (kw-* components) → shell.css → the page's own CSS.
+   Loaded first on every page by _base.html.
+   Direction: dark "observatory" surfaces, Apple HIG ergonomics
+   (system type, 4/8pt rhythm, 44pt targets, one prominent action per view,
+   visible focus, reduced-motion support). Change a token here → site-wide.
+
+   2026-10-28: one design language for the whole site, after EAU_Web
+   (docs/web_design_system.md): colourless glass over the background photo,
+   one amber accent, radius 6/10/14/18. _base.html loads this file first,
+   then shell.css, then the page's own CSS — page rules win at equal specificity.
+   ================================================================ */
+@import url('https://fonts.googleapis.com/css2?family=TASA+Explorer:wght@300;400;500;600;700&display=swap');
+
+:root {
+    color-scheme: dark;
+
+    /* ── EAU design-system names (docs/web_design_system.md §3.1); the --kw-* tokens below use the same values ── */
+    --color-bg: #07061A;
+    --color-surface: rgba(14, 14, 18, 0.70);           /* colourless glass */
+    --color-surface-elevated: rgba(22, 22, 28, 0.92);  /* menus, dropdowns */
+    --color-border: rgba(255, 255, 255, 0.14);
+    --color-border-subtle: rgba(255, 255, 255, 0.08);
+    --color-text: #F5F5F7;
+    --color-text-secondary: rgba(245, 245, 247, 0.72);
+    --color-text-muted: rgba(245, 245, 247, 0.5);
+    --color-accent: #F39F5A;                           /* the one accent (js/ui_prefs.js writes the user's choice on <html>) */
+    --color-accent-hover: #F6B57E;
+    --color-accent-soft: rgba(243, 159, 90, 0.14);
+    --color-accent-text: #0C0A1A;                      /* text on the accent */
+    --glass-blur: blur(30px) saturate(130%);
+
+    /* ── Type ────────────────────────────────────────────────── */
+    --kw-font-sans:   "TASA Explorer", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    --kw-font-system: var(--kw-font-sans);
+    --kw-font-mono:   ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --kw-text-xs:   max(0.75rem, 11px);   /* 12 (11 on phones) */
+    --kw-text-sm:   0.875rem;  /* 14 */
+    --kw-text-md:   1rem;      /* 16 */
+    --kw-text-lg:   1.125rem;  /* 18 */
+    --kw-text-xl:   1.375rem;  /* 22 */
+    --kw-text-2xl:  1.75rem;   /* 28 */
+    --kw-text-3xl:  2.5rem;    /* 40 */
+
+    /* ── Accent / brand (gold = primary action, blue = links/info) ─ */
+    /* derived from the --color-* tokens, so the Settings page (ui_prefs.js) recolours everything */
+    --kw-accent:          var(--color-accent);
+    --kw-accent-hover:    var(--color-accent-hover);
+    --kw-accent-dark:     color-mix(in srgb, var(--color-accent) 80%, #000);
+    --kw-accent-contrast: var(--color-accent-text);
+    --kw-accent-dim:      var(--color-accent-soft);
+    --kw-accent-border:   color-mix(in srgb, var(--color-accent) 35%, transparent);
+    --kw-accent-gradient:    linear-gradient(135deg, var(--color-accent-hover), var(--kw-accent-dark));
+    --kw-secondary-gradient: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));   /* one accent: secondary actions are neutral glass */
+    --kw-link:            var(--color-accent-hover);
+
+    /* ── Semantic (Apple system colors, dark variants) ───────── */
+    --kw-color-success: #30D158;
+    --kw-color-warning: #FFD60A;
+    --kw-color-info:    #64D2FF;
+    --kw-color-danger:  #FF453A;
+    --kw-color-blue:    #0A84FF;
+    --kw-color-orange:  #FF9F0A;
+    --kw-color-purple:  #BF5AF2;
+
+    /* ── Text ────────────────────────────────────────────────── */
+    --kw-text-primary:   #F5F5F7;
+    --kw-text-white:     #FFFFFF;
+    --kw-text-secondary: rgba(245, 245, 247, 0.72);
+    --kw-text-muted:     rgba(245, 245, 247, 0.5);
+    --kw-text-faint:     rgba(245, 245, 247, 0.36);
+
+    /* ── Surfaces ────────────────────────────────────────────── */
+    --kw-bg:             #07061A;
+    --kw-bg-elevated:    var(--color-surface-elevated);
+    --kw-surface:        rgba(255, 255, 255, 0.06);
+    --kw-surface-hover:  rgba(255, 255, 255, 0.10);
+    --kw-glass-bg:       var(--color-surface);
+    --kw-glass-bg-light: rgba(255, 255, 255, 0.08);
+    --kw-glass-border:   rgba(255, 255, 255, 0.14);
+    --kw-glass-shadow:   0 10px 40px rgba(0, 0, 0, 0.45);
+    --kw-bg-overlay:     rgba(255, 255, 255, 0.05);
+    --kw-scrim:          rgba(0, 0, 0, 0.6);
+
+    /* ── Borders ─────────────────────────────────────────────── */
+    --kw-border:     rgba(255, 255, 255, 0.14);
+    --kw-border-med: rgba(255, 255, 255, 0.2);
+    --kw-hairline:   rgba(255, 255, 255, 0.08);
+    --kw-focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-accent) 45%, transparent);
+
+    /* ── Spacing (4/8pt rhythm) ──────────────────────────────── */
+    --kw-space-xs:  4px;
+    --kw-space-sm:  8px;
+    --kw-space-md:  12px;
+    --kw-space-lg:  16px;
+    --kw-space-xl:  24px;
+    --kw-space-2xl: 32px;
+    --kw-space-3xl: 48px;
+
+    /* ── Radius ──────────────────────────────────────────────── */
+    --kw-radius-sm:  6px;
+    --kw-radius-md:  10px;
+    --kw-radius-lg:  14px;
+    --kw-radius-xl:  18px;
+    --kw-radius-2xl: 18px;
+    --kw-radius-pill: 999px;
+
+    /* ── Motion ──────────────────────────────────────────────── */
+    --kw-ease:            cubic-bezier(0.2, 0.8, 0.2, 1);
+    --kw-transition:      all 0.18s var(--kw-ease);
+    --kw-transition-fast: 0.15s var(--kw-ease);
+    --kw-transition-slow: 0.35s var(--kw-ease);
+
+    /* ── Elevation ───────────────────────────────────────────── */
+    --kw-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --kw-shadow:    0 4px 20px rgba(0, 0, 0, 0.35);
+    --kw-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.45);
+
+    /* ── Controls ────────────────────────────────────────────── */
+    --kw-control-h:    40px;   /* comfortable default */
+    --kw-control-h-sm: 32px;
+    --kw-target-min:   44px;   /* HIG minimum hit region */
+    --kw-nav-h:        60px;
+
+    /* ── Layout components (kw-*) ────────────────────────────── */
+    --kw-page-max:     none;
+    --kw-card-bg:      var(--color-surface);   /* Kinder panel surface (same as the original admin panels) */
+    --kw-card-bg-2:    rgba(255, 255, 255, 0.04); /* nested tiles inside a panel */
+}

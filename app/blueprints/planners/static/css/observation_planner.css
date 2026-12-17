@@ -1,5 +1,5 @@
 /* ==================== OBSERVATION PLANNER (observation_planner.html) ====================
-   Layout comes from _theme.css: .kw-page > .kw-tool (settings + actions | target table + output);
+   Layout comes from components.css: .kw-page > .kw-tool (settings + actions | target table + output);
    panels are .kw-panel, buttons .kw-btn, the table .kw-table-wrap > .kw-table. This file styles the page's widgets. */
 
 .op-page .kw-tool-side > .kw-panel + .kw-panel { margin-top: 0; }

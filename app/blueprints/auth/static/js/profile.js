@@ -351,7 +351,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// (the notificationSlideOut keyframes live in _theme.css)
+// (the notificationSlideOut keyframes live in components.css)
 
 // ===============================================================================
 // API KEY FUNCTIONALITY

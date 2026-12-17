@@ -1,4 +1,4 @@
-/* Direct Trigger — built on the kw-* components in _theme.css; layout = kw-tool (form side + list / script). */
+/* Direct Trigger — built on the kw-* components in components.css; layout = kw-tool (form side + list / script). */
 .dt-page [hidden] { display: none !important; }   /* .kw-field / .dt-filters set display, which beat the hidden attribute */
 .dt-page :is(input, select, textarea, button) { box-sizing: border-box; min-width: 0; max-width: 100%; }
 .dt-page .dt-grid > * { min-width: 0; }

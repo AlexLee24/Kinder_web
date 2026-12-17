@@ -1,5 +1,5 @@
 /* DETECT home (/detect) and Archives (/detect/archives).
-   Layout, panels, buttons and headings come from the kw-* components (_theme.css); this file keeps
+   Layout, panels, buttons and headings come from the kw-* components (components.css); this file keeps
    only DETECT's own widgets. Accent = var(--kw-accent); green / yellow / red / grey stay where they
    encode a host status, score or magnitude. */
 

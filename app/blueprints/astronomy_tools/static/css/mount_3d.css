@@ -1,4 +1,4 @@
-/* 3D mount simulator (mount_3d.html). Cards, buttons and the page head come from _theme.css (kw-panel,
+/* 3D mount simulator (mount_3d.html). Cards, buttons and the page head come from components.css (kw-panel,
    kw-btn, kw-page-head); this file only lays out the canvas + controls and styles the bespoke widgets. */
 
 /* Layout: canvas + controls. minmax(0, …) so a column never grows to its widest control (phones overflowed). */

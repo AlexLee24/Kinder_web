@@ -4,7 +4,7 @@
     Calendar), the night's Weather and Calendar open from the page bar. -#}
 {% block title %}Daily Trigger - Kinder{% endblock %}
 {% block head %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/private_area.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/triggers.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/lab_calendar.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/lc_plot.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dt_auto.css') }}">
@@ -272,7 +272,7 @@
         .pa-vis-cap b { font-weight: 500; color: #8fd0ff; font-family: var(--kw-font-mono, monospace); }
         .pa-vis-cap.is-no { color: rgba(255, 150, 140, 0.85); }
     
-        /* ── Phones (2026-10): the mobile rules in private_area.css never applied here — the
+        /* ── Phones (2026-10): the mobile rules in triggers.css never applied here — the
            action bar has an inline display:flex and the rules above reset .pa-log-controls —
            so buttons overflowed off-screen. Grid them, and tighten the target cards. ── */
         @media (max-width: 768px) {
@@ -287,7 +287,7 @@
             .pa-target-table td::before { font-size: 0.75rem; }
         }
 
-        /* ── One design (2026-10-28): the page sits in the shell as stacked kw-panels; private_area.css (shared with
+        /* ── One design (2026-10-28): the page sits in the shell as stacked kw-panels; triggers.css (shared with
            the other Lab pages) keeps the widgets, these rules bring them onto the tokens: one amber accent, radii
            6/10/14/18, kw-btn / kw-seg looks. ── */
         body[data-page="private_area.daily_trigger"] {

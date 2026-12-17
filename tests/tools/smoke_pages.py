@@ -107,7 +107,7 @@ def _samples():
 
 def build_urls(app, s):
     filename_by_rule = {
-        '/static/<path:filename>': 'css/_theme.css', '/slideshow/image/<filename>': s['slide'],
+        '/static/<path:filename>': 'css/theme.css', '/slideshow/image/<filename>': s['slide'],
         '/gallery/image/<filename>': s['gallery'], '/ov_plot/<path:filename>': s['ov'],
         '/documents/<filename>': 'Test.md', '/api/documents/<filename>/content': 'Test.md',
         '/tutorials/images/<path:filename>': 'nope.png', '/api/epessto_support/image/<path:filename>': s['ep'],

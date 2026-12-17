@@ -733,7 +733,7 @@ Blueprint 對照章節：basic/auth/api→01、admin/web_log/database_status→0
 | `/private/telescope` | 302 | 302 | 302 | 302 |
 | `/profile` | 302 | 200 | 200 | 200 |
 | `/slideshow/image/6888.jpg` | 200 | 200 | 200 | 200 |
-| `/static/css/_theme.css` | 200 | 200 | 200 | 200 |
+| `/static/css/theme.css + components.css` | 200 | 200 | 200 | 200 |
 | `/telescope_simulator` | 200 | 200 | 200 | 200 |
 | `/tutorials/images/nope.png` | 404 | 404 | 404 | 404 |
 | `/marshal?status=followup` | 200 | 200 | 200 | 200 |

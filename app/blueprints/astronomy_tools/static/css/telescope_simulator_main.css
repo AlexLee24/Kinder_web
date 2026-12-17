@@ -1,5 +1,5 @@
 /* Telescope Simulator (/telescope_simulator) — kw-tool: survey + instrument panels in the side column,
-   the Aladin Lite sky view as the work area. Panels, buttons and inputs come from _theme.css; this file
+   the Aladin Lite sky view as the work area. Panels, buttons and inputs come from components.css; this file
    keeps the bespoke widgets (collapsible panels, survey chips, instrument cards, FOV read-out, tile list,
    the Aladin box and the page's own toasts). */
 
