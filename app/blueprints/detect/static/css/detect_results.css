@@ -198,9 +198,7 @@ body[data-page="detect.detect_results"] .sh-pagebar-l { flex-wrap: wrap; }
     color: var(--am-peak);
     border: 1px solid rgba(70, 255, 175, 0.25);
 }
-.absmag-fading {
-    color: var(--am-fading);
-}
+
 .absmag-dim {
     background: rgba(255, 160, 64, 0.12);
     color: var(--am-dim);
@@ -233,15 +231,7 @@ body[data-page="detect.detect_results"] .sh-pagebar-l { flex-wrap: wrap; }
 }
 
 /* Count badge for unreviewed */
-.unreviewed-count-badge {
-    background: rgba(255, 220, 60, 0.12);
-    border: 1px solid rgba(255, 220, 60, 0.4);
-    color: #ffd93d;
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-size: max(0.82em, 11px);
-    font-weight: 600;
-}
+
 
 /* Unreviewed filter button */
 .tbl-filter-unreviewed { color: #ffd93d !important; border-color: rgba(255, 220, 60, 0.3) !important; }
@@ -395,15 +385,7 @@ body[data-page="detect.detect_results"] .sh-pagebar-l { flex-wrap: wrap; }
     gap: 12px;
     flex-wrap: wrap;
 }
-.results-count-badge {
-    background: var(--accent-dim);
-    border: 1px solid var(--border-glow);
-    color: var(--accent);
-    padding: 3px 12px;
-    border-radius: 20px;
-    font-size: max(0.82em, 11px);
-    font-weight: 600;
-}
+
 
 /* Filter bar: kw-seg / kw-seg-item (the JS toggles .active and .is-on together) */
 .tbl-filter-btn.active { background: rgba(255,255,255,0.15); color: var(--kw-text-white); font-weight: 600; }
@@ -458,12 +440,7 @@ body[data-page="detect.detect_results"] .sh-pagebar-l { flex-wrap: wrap; }
 }
 .obj-name-link:hover { color: var(--accent); }
 
-.td-coords {
-    font-variant-numeric: tabular-nums;
-    font-size: max(0.88em, 11px);
-    color: var(--text-muted);
-    white-space: nowrap;
-}
+
 
 /* Flag */
 .flag-btn {
@@ -518,8 +495,8 @@ body[data-page="detect.detect_results"] .sh-pagebar-l { flex-wrap: wrap; }
 .btn-action:disabled:hover { transform: none; }
 
 .btn-set-host { /* same as default btn-action */ }
-.btn-checked  { background: rgba(100,200,255,0.1); border-color: rgba(100,200,255,0.35); color: #64c8ff; }
-.btn-checked:hover { background: rgba(100,200,255,0.25); }
+
+
 .btn-nohost   { background: rgba(255,160,50,0.1);  border-color: rgba(255,160,50,0.35);  color: #ffa032; }
 .btn-nohost:hover  { background: rgba(255,160,50,0.25); }
 .btn-remove   { background: rgba(255,100,80,0.1);  border-color: rgba(255,100,80,0.35);  color: #ff6450; }

@@ -115,12 +115,9 @@
 .archive-btn-container { display: flex; justify-content: center; }
 
 /* Lens match (data highlight, not the UI accent) */
-.lens-badge, .lens-badge-small {
-    background: rgba(255, 0, 127, 0.18); border: 1px solid rgba(255, 0, 127, 0.7);   /* same as the Lens match badge */
-    color: #ff8cc6; font-weight: 600;
-}
-.lens-badge { padding: 4px 12px; border-radius: 999px; font-size: 0.9rem; }
-.lens-badge-small { padding: 2px 8px; border-radius: 999px; font-size: max(0.72rem, 11px); }
+
+
+
 .archive-btn.lens-match { border-color: rgba(255, 0, 127, 0.5); background: rgba(255, 0, 127, 0.05); }
 .archive-btn.lens-match:hover { border-color: #ff007f; background: rgba(255, 0, 127, 0.15); }
 
