@@ -1021,7 +1021,7 @@ MJD         magnitude  error   filter  telescope
 {% endblock %}
 
 {% block scripts %}
-    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js" integrity="sha384-Hl48Kq2HifOWdXEjMsKo6qxqvRLTYqIGbvlENBmkHAxZKIGCXv43H6W1jA671RzC" crossorigin="anonymous"></script>
+    {% set plotly_defer = false %}{% include '_plotly.html' %}
     <script type="text/javascript" src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
     {# Self-hosted pinned Aladin Lite v3. The viewers run in srcdoc iframes that load the same URL, so this warms the cache. #}
     <script type="text/javascript" src="{{ url_for('static', filename='vendor/aladin-3.8.2.global.js') }}" async></script>
@@ -1033,7 +1033,6 @@ MJD         magnitude  error   filter  telescope
         setTimeout(function () { ['surveySelect', 'nedSurveySelect'].forEach(function (id) { KinderHips.markSelect(document.getElementById(id)); }); }, 600);
     });
     </script>
-    <script type="application/json" id="filterColorsData">{{ filter_colors | default({}) | tojson }}</script>
     <script src="{{ url_for('static', filename='js/lc_plot.js') }}"></script>
     <script src="{{ url_for('static', filename='js/object_detail.js') }}"></script>
     <script>

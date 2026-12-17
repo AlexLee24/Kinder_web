@@ -5,7 +5,7 @@
 {% block head %}
     <meta name="description" content="Interactive Visibility Planner">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/interactive_planner.css') }}">
-    <script defer src="https://cdn.plot.ly/plotly-2.35.2.min.js" integrity="sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7" crossorigin="anonymous" charset="utf-8"></script>
+    {% set plotly_defer = true %}{% include '_plotly.html' %}
 {% endblock %}
 
 {% block bar_left %}<p class="kw-lead">Plan observations by date and observatory — interactive altitude vs. time plot.</p>{% endblock %}

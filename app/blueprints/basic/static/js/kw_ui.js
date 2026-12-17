@@ -14,6 +14,7 @@
    KW.armable(button, label, action, {ms})
                              two-step button: first press arms (shows label, string or function), a second press
                              within ms (5 s) runs action; the button is disabled while it runs
+   KW.filterColors()  KW.filterColor(band, fallback)   the site's one filter colour map (filter_colors.json)
    KW.copy(text)  KW.download(blobOrText, filename, type)  KW.sleep(ms)  KW.clamp(v, lo, hi)
 */
 (function () {
@@ -126,6 +127,17 @@
             button.disabled = true;
             Promise.resolve().then(action).finally(function () { button.disabled = false; });
         });
+    };
+
+    var FC = null;
+    KW.filterColors = function () {
+        if (FC) return FC;
+        try { FC = JSON.parse(document.getElementById('filterColorsData').textContent) || {}; } catch (e) { FC = {}; }
+        return FC;
+    };
+    KW.filterColor = function (band, fallback) {
+        var m = KW.filterColors(), s = String(band == null ? '' : band).trim();
+        return m[s] || m[s.toLowerCase()] || fallback || '#808080';
     };
 
     KW.copy = function (text) {

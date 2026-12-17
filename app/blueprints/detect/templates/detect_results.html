@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/marshal/marshal.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/detect_results.css') }}">
     <!-- Plotly deferred: 3.5 MB must not block first paint -->
-    <script defer src="https://cdn.plot.ly/plotly-2.35.2.min.js" integrity="sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7" crossorigin="anonymous" defer></script>
+    {% set plotly_defer = true %}{% include '_plotly.html' %}
 {% endblock %}
 {% block body_attrs %}data-can-edit="{{ 'true' if (session.user and session.user.is_admin) else 'false' }}"{% endblock %}
 

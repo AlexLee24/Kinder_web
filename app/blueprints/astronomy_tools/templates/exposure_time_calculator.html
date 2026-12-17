@@ -105,7 +105,7 @@
     <!-- Plotly for the batch "Observing Window" chart. etc.js only ever reads
          window.Plotly; here it's pinned from the same CDN + SRI the other Kinder
          plot pages already use, rather than the copy CASTOR vendors for offline use. -->
-    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" integrity="sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7" crossorigin="anonymous" charset="utf-8"></script>
+    {% set plotly_defer = false %}{% include '_plotly.html' %}
 
     <!-- Point the host-agnostic calculator at Kinder's own blueprint routes.
          Inline (not deferred) so it's in place before the deferred etc.js runs. -->
