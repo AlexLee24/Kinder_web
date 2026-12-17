@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const esc = KW.esc;
     let bots = [];
     try { bots = JSON.parse($('lbInitial').textContent) || []; } catch (e) { /* first poll fills it */ }
     let sel = null, tab = null, results = {}, loading = null;

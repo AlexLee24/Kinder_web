@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const esc = KW.esc;
     if (!$('apmPage')) return;
     let D = {};
     try { D = JSON.parse($('permData').textContent) || {}; } catch (e) { /* empty */ }
@@ -13,14 +13,7 @@
     const LEVELS = D.levels || [];
     const SHORT = { login: 'Signed in', user: 'Users', great_lab: 'GREAT Lab', admin: 'Admins' };
 
-    function toast(msg, type) {
-        document.querySelectorAll('.notification').forEach((n) => n.remove());
-        const n = document.createElement('div');
-        n.className = 'notification notification-' + (type || 'info');
-        n.textContent = msg;
-        document.body.appendChild(n);
-        setTimeout(() => n.remove(), 3200);
-    }
+    function toast(msg, type) { return KW.toast(msg, type, { replace: true, ms: 3200 }); }
     async function call(url, method, body) {
         const r = await fetch(url, { method: method || 'GET', credentials: 'same-origin',
             headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },

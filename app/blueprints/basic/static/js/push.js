@@ -8,19 +8,13 @@
     var stateEl = box.querySelector('.st-push-state'), actions = box.querySelector('.st-push-actions');
     var catsEl = box.querySelector('.st-push-cats');
     var KEY = null, CATS = {}, sub = null;
-    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var esc = KW.esc;
 
     function post(url, body) {
         return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body || {}) })
             .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d.status = r.status; return d; }); });
     }
-    function toast(msg, type) {
-        var n = document.createElement('div');
-        n.className = 'notification notification-' + (type || 'info');
-        n.textContent = msg;
-        document.body.appendChild(n);
-        setTimeout(function () { n.style.animation = 'notificationSlideOut 0.25s forwards'; setTimeout(function () { n.remove(); }, 260); }, 3200);
-    }
+    function toast(msg, type) { return KW.toast(msg, type); }
     function keyBytes(b64) {
         var pad = '='.repeat((4 - b64.length % 4) % 4);
         var raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));

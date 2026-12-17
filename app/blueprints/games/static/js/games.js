@@ -108,14 +108,7 @@ function submitScore(attempts) {
     .catch(e => console.error("Error submitting score:", e));
 }
 
-function escapeHtml(value) {
-    return String(value == null ? '' : value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+function escapeHtml(value) { return KW.esc(value); }
 
 function loadLeaderboard() {
     fetch('/api/games/leaderboard')

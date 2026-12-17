@@ -3,20 +3,14 @@
 (function () {
     'use strict';
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const esc = KW.esc;
     if (!$('stPage') || !window.KinderHips) return;
     const H = window.KinderHips;
     const form = $('stServerForm');
     const saveBtn = $('stSave');
     let saved = (form.querySelector('input[name="server"]:checked') || {}).value || 'cds';
 
-    function toast(msg, type) {
-        const n = document.createElement('div');
-        n.className = 'notification notification-' + (type || 'info');
-        n.textContent = msg;
-        document.body.appendChild(n);
-        setTimeout(() => { n.style.animation = 'notificationSlideOut 0.25s forwards'; setTimeout(() => n.remove(), 260); }, 3400);
-    }
+    function toast(msg, type) { return KW.toast(msg, type); }
     const chosen = () => (form.querySelector('input[name="server"]:checked') || {}).value || saved;
 
     // The survey rows: every id hips_fallback.js knows, in its order

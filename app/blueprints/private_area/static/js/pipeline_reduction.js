@@ -6,36 +6,9 @@
     const API = '/api/pipeline/reduction';
     const $ = id => document.getElementById(id);
 
-    function el(tag, attrs, ...kids) {
-        const n = document.createElement(tag);
-        for (const [k, v] of Object.entries(attrs || {})) {
-            if (v == null || v === false) continue;
-            if (k === 'text') n.textContent = v;
-            else if (k === 'class') n.className = v;
-            else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-            else n.setAttribute(k, v === true ? '' : v);
-        }
-        for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid);
-        return n;
-    }
+    function el(tag, attrs, ...kids) { return KW.el(tag, attrs, ...kids); }
 
-    async function api(path, body) {
-        const opts = { credentials: 'same-origin' };
-        if (body !== undefined) {
-            opts.method = 'POST';
-            opts.headers = { 'Content-Type': 'application/json' };
-            opts.body = JSON.stringify(body);
-        }
-        let res, data;
-        try {
-            res = await fetch(path, opts);
-            data = await res.json();
-        } catch (e) {
-            throw new Error(res ? 'Unexpected answer from the server (' + res.status + ').' : 'Network error.');
-        }
-        if (!res.ok || !data.success) throw new Error(data.error || 'Request failed.');
-        return data;
-    }
+    function api(path, body) { return KW.api(path, body === undefined ? { strict: true } : { method: 'POST', body: body, strict: true }); }
 
     function say(node, text, kind) {
         if (!node) return;
@@ -64,23 +37,7 @@
     stamp();
 
     // Two-step button: the first click arms it for 5 s, the second does the work.
-    function armable(btn, armedText, action) {
-        const idle = btn.textContent;
-        let timer = null;
-        btn.addEventListener('click', async () => {
-            if (!btn.classList.contains('is-armed')) {
-                btn.classList.add('is-armed');
-                btn.textContent = armedText;
-                timer = setTimeout(() => { btn.classList.remove('is-armed'); btn.textContent = idle; }, 5000);
-                return;
-            }
-            clearTimeout(timer);
-            btn.classList.remove('is-armed');
-            btn.textContent = idle;
-            btn.disabled = true;
-            try { await action(); } finally { btn.disabled = false; }
-        });
-    }
+    function armable(btn, armedText, action) { return KW.armable(btn, armedText, action); }
 
     // ── FITS header, read in the browser to show what was dropped ──
     const FITS_RE = /\.(fits|fit|fts)$/i;

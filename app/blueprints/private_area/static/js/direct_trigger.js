@@ -27,30 +27,12 @@
     try { if (localStorage.getItem(TEL_KEY) === 'LOT') state.tel = 'LOT'; } catch (e) { /* storage blocked */ }
 
     // ── helpers ─────────────────────────────────────────────────────────────
-    async function api(url, options) {
-        const resp = await fetch(url, Object.assign({ credentials: 'same-origin' }, options || {}));
-        let data = {};
-        try { data = await resp.json(); } catch (e) { /* non-JSON error page */ }
-        if (!resp.ok || data.success === false) {
-            throw new Error(data.error || `Request failed (${resp.status}).`);
-        }
-        return data;
-    }
+    function api(url, options) { const o = Object.assign({}, options || {}); return KW.api(url, o); }
     const postJson = (url, body) => api(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
 
-    function el(tag, props, ...children) {
-        const node = document.createElement(tag);
-        Object.entries(props || {}).forEach(([k, v]) => {
-            if (k === 'class') node.className = v;
-            else if (k === 'text') node.textContent = v;
-            else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-            else node.setAttribute(k, v);
-        });
-        children.flat().forEach(c => node.append(c instanceof Node ? c : document.createTextNode(String(c))));
-        return node;
-    }
+    function el(tag, props, ...children) { return KW.el(tag, props, ...children); }
 
     function setMsg(node, text, kind) {
         node.textContent = text || '';
@@ -65,23 +47,7 @@
     }
 
     // Two-step buttons: first press arms, second press within CONFIRM_MS acts.
-    function armable(button, armedLabel, action) {
-        let timer = null;
-        const original = () => button.dataset.label;
-        button.addEventListener('click', async () => {
-            if (!button.classList.contains('is-armed')) {
-                button.dataset.label = button.innerHTML;
-                button.classList.add('is-armed');
-                button.textContent = armedLabel();
-                timer = setTimeout(() => { button.classList.remove('is-armed'); button.innerHTML = original(); }, CONFIRM_MS);
-                return;
-            }
-            clearTimeout(timer);
-            button.classList.remove('is-armed');
-            button.innerHTML = original();
-            await action();
-        });
-    }
+    function armable(button, armedLabel, action) { return KW.armable(button, armedLabel, action); }
 
     // ── telescope scope ─────────────────────────────────────────────────────
     function applyScope() {

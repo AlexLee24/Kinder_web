@@ -4890,15 +4890,7 @@ document.addEventListener('keydown', function(event) {
     }
 });
 
-function escapeHtml(text) {
-    if (text === null || text === undefined) return '';
-    return String(text)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+function escapeHtml(text) { return KW.esc(text); }
 
 // A JS string literal that is safe inside an inline <script> (srcdoc iframes).
 function jsStringLiteral(value) {

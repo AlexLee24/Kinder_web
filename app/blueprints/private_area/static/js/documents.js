@@ -4,16 +4,7 @@
     const feed = document.getElementById('docFeed');
     if (!feed) return;
 
-    async function post(url, body) {
-        const resp = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body || {}),
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok || !data.success) throw new Error(data.error || `Request failed (${resp.status})`);
-        return data;
-    }
+    function post(url, body) { return KW.post(url, body, { strict: true }); }
     const say = (msg, kind) => (window.showToast ? window.showToast(msg, kind) : alert(msg));
 
     feed.addEventListener('click', async (ev) => {

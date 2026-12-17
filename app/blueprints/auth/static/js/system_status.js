@@ -5,18 +5,7 @@
     const EVERY = 10000;
     const H = {};                                   // KPI history since the page opened (max 90 points = 15 min)
 
-    function el(tag, attrs, ...kids) {
-        const n = document.createElement(tag);
-        for (const [k, v] of Object.entries(attrs || {})) {
-            if (v == null || v === false) continue;
-            if (k === 'text') n.textContent = v;
-            else if (k === 'class') n.className = v;
-            else if (k === 'style') n.setAttribute('style', v);
-            else n.setAttribute(k, v === true ? '' : v);
-        }
-        for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid);
-        return n;
-    }
+    function el(tag, attrs, ...kids) { return KW.el(tag, attrs, ...kids); }
     const put = (node, ...kids) => node.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false));
     const bytes = n => n == null ? '—' : n >= 1099511627776 ? (n / 1099511627776).toFixed(2) + ' TB' : n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' GB'
         : n >= 1048576 ? (n / 1048576).toFixed(0) + ' MB' : Math.max(0, Math.round(n / 1024)) + ' kB';
