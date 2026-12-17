@@ -113,7 +113,7 @@
 /* Trigger duty on nights LOT takes no triggers (Lulin schedule): struck through, striped */
 .lc-bar.is-struck { background: repeating-linear-gradient(135deg, rgba(242, 201, 76, 0.13) 0 6px, rgba(242, 201, 76, 0.04) 6px 12px); color: rgba(242, 201, 76, 0.75); }
 .lc-bar.is-struck > span { text-decoration: line-through; text-decoration-color: #FF8A80; text-decoration-thickness: 2px; }
-.lc-hint { margin: 10px 0 0; font-size: max(0.74rem, 11px); color: var(--kw-text-faint); }
+
 .lc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: max(0.74rem, 11px); color: var(--kw-text-muted); }
 .lc-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .lc-legend .lc-bar { display: inline-flex; height: 16px; margin: 0; padding: 0 6px; font-size: max(0.64rem, 11px); cursor: default; pointer-events: none; }

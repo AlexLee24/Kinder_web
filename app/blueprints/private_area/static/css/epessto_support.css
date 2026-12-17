@@ -172,27 +172,12 @@
 .ep-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 
 /* Primary (create) */
-.ep-btn-primary {
-    background: var(--kw-accent);
-    border-color: transparent;
-    color: var(--color-accent-text);
-    font-weight: 600;
-}
-.ep-btn-primary:hover:not(:disabled) {
-    background: var(--kw-accent-hover);
-    border-color: transparent;
-}
+
+
 
 /* Accent (join) */
-.ep-btn-accent {
-    background: rgba(126,232,154,0.1);
-    border-color: rgba(126,232,154,0.35);
-    color: var(--ep-green);
-}
-.ep-btn-accent:hover:not(:disabled) {
-    background: rgba(126,232,154,0.2);
-    border-color: rgba(126,232,154,0.6);
-}
+
+
 
 /* Danger / Clear */
 .ep-btn-clear {
@@ -601,17 +586,8 @@
    WIDGET INNER COMPONENTS (unchanged logic, polished look)
    ──────────────────────────────────────────────────────────── */
 
-.ep-widget-card {
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 10px;
-    padding: 10px;
-    margin-bottom: 8px;
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 0.82rem;
-}
-.ep-widget-card.today { border-color: rgba(126,232,154,0.55); }
+
+
 
 .ep-widget-main { display: flex; flex-direction: column; gap: 10px; }
 
@@ -659,11 +635,7 @@
     color: var(--kw-accent-hover); border-radius: 5px;
 }
 
-.ep-widget-grism-badge {
-    font-size: max(0.73rem, 11px); padding: 2px 8px; border-radius: 5px;
-    background: color-mix(in srgb, var(--kw-accent) 10%, transparent); color: var(--ep-accent);
-    border: 1px solid color-mix(in srgb, var(--kw-accent) 28%, transparent); white-space: nowrap;
-}
+
 
 .ep-widget-meta-grid {
     display: grid;
@@ -702,10 +674,7 @@
     font-size: max(0.77rem, 11px); color: rgba(255,255,255,0.7);
     display: inline-flex; align-items: center; gap: 4px;
 }
-.ep-lc-ext {
-    font-size: max(0.74rem, 11px); color: rgba(255,255,255,0.55);
-    margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+
 .ep-lc-plot { width: 100%; min-height: 300px; }
 .ep-lc-hint {
     font-size: 0.8rem; color: rgba(255,255,255,0.4);
@@ -779,8 +748,8 @@
 .ep-widget-file-date  { color: rgba(255,255,255,0.45); font-size: max(0.72rem, 11px); }
 
 /* Widget col */
-.ep-widget-col { display: flex; flex-direction: column; gap: 4px; }
-.ep-widget-image-label { font-size: max(0.78rem, 11px); color: rgba(255,255,255,0.65); }
+
+
 
 /* Member rows */
 .ep-room-member-row {

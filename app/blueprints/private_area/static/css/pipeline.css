@@ -16,7 +16,7 @@
 .pl-nocase { text-transform: none; }
 
 .pl-planned p, .pl-setup p { margin: 0 0 10px; font-size: 0.88rem; line-height: 1.65; color: var(--kw-text-secondary); max-width: 70ch; }
-.pl-planned a { color: var(--kw-accent); }
+
 .pl-checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .pl-checks li { display: grid; grid-template-columns: auto minmax(120px, 200px) minmax(0, 1fr); align-items: center; gap: 10px; font-size: 0.85rem; }
 .pl-checks li span:last-child { color: var(--kw-text-muted); overflow-wrap: anywhere; }
@@ -75,7 +75,7 @@ button.pl-tag.is-partial { opacity: 0.85; border-style: dashed; }
 .pl-clash .pl-inline { flex-wrap: wrap; }
 .pl-clash .pl-inline input { min-width: 12ch; }
 .pl-rename, .pl-share { display: grid; gap: 8px; }
-.pl-rename { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--kw-hairline); }
+
 .pl-rename .pl-msg, .pl-share .pl-msg, .pl-share .pl-hint, .pl-rename label { margin: 0; }
 .pl-share-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .pl-share .pl-inline input { font-family: var(--kw-font-mono, monospace); font-size: max(0.78rem, 11px); }
@@ -100,8 +100,8 @@ button.pl-tag.is-partial { opacity: 0.85; border-style: dashed; }
 .pl-cov td:first-child b { color: var(--kw-accent); font-weight: 600; }
 .pl-tpl-cell { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pl-cov select { max-width: 100%; }
-.pl-unknown { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
-.pl-unknown select { width: auto; min-height: 30px; }
+
+
 .pl-warn select { width: auto; min-height: 30px; margin: 0 6px; }
 .pl-more { margin: 2px 0 6px; }
 .pl-more > summary { cursor: pointer; font-size: 0.8rem; color: var(--kw-text-secondary); }
@@ -149,7 +149,7 @@ button.pl-tag.is-partial { opacity: 0.85; border-style: dashed; }
 
 /* ── Form ── */
 .pl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-.pl-row-name { grid-template-columns: 1fr; }
+
 .pl-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 560px) { .pl-row-3 { grid-template-columns: 1fr 1fr; } }
 .pl-page .kw-field :is(input, select) { font-variant-numeric: tabular-nums; }
@@ -175,8 +175,7 @@ button.pl-tag.is-partial { opacity: 0.85; border-style: dashed; }
 .pl-suggest li small { color: var(--kw-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pl-suggest li:hover { background: var(--kw-accent-dim); color: var(--kw-accent); }
 
-.pl-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 14px; }
-@media (max-width: 480px) { .pl-toggles { grid-template-columns: 1fr; } }
+
 .pl-toggle { margin-bottom: 12px; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--kw-radius-lg); border: 1px solid var(--kw-border); cursor: pointer; transition: border-color var(--kw-transition-fast); }
 .pl-toggle:has(input:checked) { border-color: var(--kw-accent); background: var(--kw-accent-dim); }
 .pl-toggle input { width: 16px; height: 16px; min-height: 0; margin-top: 2px; accent-color: var(--kw-accent); flex-shrink: 0; }
@@ -190,7 +189,7 @@ button.pl-tag.is-partial { opacity: 0.85; border-style: dashed; }
 .pl-new .pl-form-foot .kw-btn { width: 100%; min-height: 44px; }
 
 .pl-scan { margin: -4px 0 14px; }
-.pl-scan-sum { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 0.84rem; }
+
 .pl-hdr { font-size: max(0.78rem, 11px); }
 .pl-hdr td, .pl-hdr th { padding: 7px 10px; white-space: nowrap; }
 /* file names are long (Calibrated_<target>_D<date>_<filter>_<telescope>_…): they wrap, so the table fits without scrolling sideways */
@@ -360,29 +359,27 @@ button.pl-tag.is-partial { opacity: 0.85; border-style: dashed; }
 .pl-drop { min-width: 0; }
 .pl-drop-zone:hover, .pl-drop-zone.is-over { border-color: var(--kw-accent); background: var(--kw-accent-dim); }
 .pl-drop-input:focus-visible + .pl-drop-zone { box-shadow: var(--kw-focus-ring); }
-.pl-files { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 260px; overflow-y: auto; }
-.pl-files li { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px 28px; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--kw-radius-md); background: rgba(255, 255, 255, 0.03); font-size: max(0.78rem, 11px); }
-.pl-files li .pl-mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-files li small { color: var(--kw-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pl-files li.is-error small, .pl-files li.is-bad small { color: #FF8A80; white-space: normal; }
-.pl-files li.is-done small { color: #4CD964; }
+
+
+
+
+
+
 .pl-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .pl-bar > span { display: block; width: 0; height: 100%; background: var(--kw-accent); transition: width 0.2s; }
-.pl-files li.is-done .pl-bar > span { background: #4CD964; }
-.pl-files li.is-bad .pl-bar { visibility: hidden; }
-.pl-files .kw-icon-btn { font-size: 1rem; line-height: 1; }
-@media (max-width: 480px) { .pl-files li { grid-template-columns: minmax(0, 1fr) auto 28px; } .pl-files li .pl-bar { grid-column: 1 / -1; grid-row: 2; } }
 
-.pl-upload { display: grid; gap: 10px; margin-bottom: 14px; }
-.pl-tpl > summary { cursor: pointer; font-size: 0.82rem; color: var(--kw-text-secondary); }
-.pl-tpl[open] > summary { margin-bottom: 10px; }
-.pl-tpl-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 10px; align-items: end; }
-.pl-tpl-row .kw-field { margin-bottom: 0; }
-.pl-tpl-row input[type=file] { font-size: max(0.78rem, 11px); padding-top: 8px; }
-.pl-tpl-row .kw-btn { min-height: 40px; }
-@media (max-width: 560px) { .pl-tpl-row { grid-template-columns: 1fr; } }
-.pl-tpl-list { margin: 0; padding: 0; list-style: none; }
-.pl-tpl-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 0.8rem; border-top: 1px solid var(--kw-hairline); }
+
+
+
+
+
+
+
+
+
+
+
+
 .pl-form-foot { gap: 8px; flex-wrap: wrap; }
 
 /* ── Telescopes ── */

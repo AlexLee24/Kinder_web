@@ -782,11 +782,8 @@
     margin-top: var(--etc-gap-group);
 }
 .castor-etc .etc-dialog-actions .etc-action { height: 34px; font-size: 12px; }
-.castor-etc .etc-dialog-actions .etc-action-primary {
-    color: var(--etc-accent);
-    border-color: var(--etc-accent);
-}
-.castor-etc .etc-dialog-actions .etc-action-ghost { border-color: transparent; }
+
+
 
 /* ============================================================================
    Responsive — below the two-column threshold the panels stack and each grows

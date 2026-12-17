@@ -185,24 +185,17 @@ a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
 .perm-tag .kw-chip-x { color: inherit; }
 
 /* ── Operations ───────────────────────────────────────────────── */
-.ops-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; align-items: stretch; }
-.ops-grid .kw-panel + .kw-panel { margin-top: 0; }
-.op-card { display: flex; flex-direction: column; }
-.op-head { display: flex; align-items: flex-start; gap: 12px; }
-.op-head h3 { margin: 0 0 5px; font-size: 1rem; font-weight: 600; letter-spacing: 0; color: var(--kw-text-white); }
-.op-icon {
-    width: 36px; height: 36px; flex-shrink: 0;
-    display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 10px;
-    color: var(--gold);
-    background: var(--gold20);
-    border: 1px solid var(--gold40);
-}
-.op-icon svg { width: 17px; height: 17px; }
-.op-card p { flex: 1; margin: 12px 0 14px; font-size: 0.82rem; line-height: 1.55; color: var(--muted); }
-.op-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.op-inline { display: inline-flex; align-items: center; gap: 6px; }
-.op-inline input[type="date"] { min-height: 30px; padding: 0 10px; border-radius: 999px; font-size: max(0.78rem, 11px); color-scheme: dark; }
+
+
+
+
+
+
+
+
+
+
+
 
 /* Pipeline · AutoPhOT paths */
 .pipe-settings { margin-top: 14px; }
@@ -242,7 +235,7 @@ a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
 .cleanup-warning p { margin: 0; }
 .cleanup-warning svg { vertical-align: -3px; }
 
-.batch-groups-container { display: flex; flex-direction: column; gap: 6px; }
+
 .checkbox-label { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
 .checkbox-label:hover { background: rgba(255,255,255,0.05); }
 

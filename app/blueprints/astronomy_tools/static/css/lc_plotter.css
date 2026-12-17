@@ -48,46 +48,15 @@
 }
 
 /* ── Tab bar ─────────────────────────────────────────────────────── */
-.lcp-tab-bar {
-    display: flex;
-    align-items: center;
-    gap: 0;
-    background: rgba(14,14,26,0.9);
-    border-bottom: 1px solid var(--lcp-border);
-    flex-shrink: 0;
-    padding: 0 8px;
-}
 
-.lcp-tab {
-    padding: 8px 18px;
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
-    color: var(--lcp-muted);
-    font-size: 0.8rem;
-    font-weight: 500;
-    cursor: pointer;
-    font-family: inherit;
-    letter-spacing: 0.3px;
-    transition: color 0.2s, border-color 0.2s;
-    white-space: nowrap;
-    margin-bottom: -1px;   /* overlap tab-bar border */
-}
 
-.lcp-tab:hover { color: var(--lcp-text); }
 
-.lcp-tab-active {
-    color: var(--lcp-gold);
-    border-bottom-color: var(--lcp-gold);
-}
 
-.lcp-tab-hint {
-    margin-left: auto;
-    font-size: max(0.7rem, 11px);
-    color: rgba(210,215,240,0.28);
-    font-style: italic;
-    padding-right: 4px;
-}
+
+
+
+
+
 
 /* ── Plot panels ─────────────────────────────────────────────────── */
 .lcp-plot-section {
@@ -103,25 +72,9 @@
 }
 
 /* ── Plot topbar (keep for backward compat) ─────────────────────── */
-.lcp-plot-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 7px 16px;
-    border-bottom: 1px solid var(--lcp-border);
-    background: rgba(14,14,26,0.85);
-    flex-shrink: 0;
-}
-.lcp-plot-title {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--lcp-gold);
-}
-.lcp-plot-hint {
-    font-size: max(0.72rem, 11px);
-    color: var(--lcp-muted);
-    font-style: italic;
-}
+
+
+
 
 .lcp-placeholder {
     position: absolute;
@@ -710,7 +663,7 @@
     /* one column (kw-tool): settings, then the plot; one page scroll */
     .lcp-sidebar { padding-bottom: 0; }
     .lcp-plot-area { position: relative; top: auto; height: 62vh; min-height: 320px; }
-    .lcp-tab-hint { display: none; }
+    
 }
 @media (max-width: 860px) {
     .lcp-sidebar { gap: 12px; }
@@ -808,14 +761,7 @@
     min-width: 0;
 }
 .lcp-legend-swatch { flex-shrink: 0; }
-.lcp-legend-label {
-    font-size: max(0.76rem, 11px);
-    color: #ccccdd;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-}
+
 /* Editable legend label input */
 .lcp-legend-label-edit {
     flex: 1;
