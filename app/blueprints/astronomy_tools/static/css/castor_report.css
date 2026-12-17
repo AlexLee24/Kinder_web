@@ -22,7 +22,7 @@
 .cr-table a { color: var(--kw-link); }
 .cr-frame { font-family: var(--kw-font-mono); font-size: max(0.78rem, 11px); }
 .cr-table tr.is-kinder td { background: rgba(255, 255, 255, 0.035); }
-.cr-ts { display: inline-block; padding: 1px 8px; border-radius: var(--kw-radius-pill); font-size: max(0.72rem, 11px); background: rgba(255, 255, 255, 0.06); color: var(--kw-text-secondary); }
+.cr-ts { display: inline-block; padding: 1px 8px; border-radius: var(--kw-radius-pill); font-size: max(0.72rem, 11px); background: var(--kw-surface); color: var(--kw-text-secondary); }
 .cr-ts.is-ts { background: rgba(10, 132, 255, 0.15); color: #74B9FF; }
 
 .cr-ratio { font-weight: 600; }

@@ -57,7 +57,7 @@
 .kw-table.users-table td { padding-top: 10px; padding-bottom: 10px; }
 .user-cell { display: flex; align-items: center; gap: 12px; min-width: 220px; }
 .user-cell-text { min-width: 0; }
-.user-cell-name { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; font-weight: 400; color: #fff; line-height: 1.3; }
+.user-cell-name { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; font-weight: 400; color: var(--kw-text-white); line-height: 1.3; }
 .user-cell-email { font-size: max(0.75rem, 11px); color: var(--muted); }
 .role-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: max(0.72rem, 11px); font-weight: 500; text-transform: capitalize; }
 .role-admin { background: rgba(255,107,107,0.15); color: #ff6b6b; border: 1px solid rgba(255,107,107,0.3); }
@@ -100,9 +100,9 @@
     padding: 11px 4px;
 }
 a.sj-card { color: inherit; text-decoration: none; }
-a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
+a.sj-card:hover { background: var(--kw-card-bg-2); }
 .sj-card + .sj-card { border-top: 1px solid var(--kw-hairline); }
-.sj-name { grid-area: name; font-size: 0.88rem; font-weight: 400; color: #fff; }
+.sj-name { grid-area: name; font-size: 0.88rem; font-weight: 400; color: var(--kw-text-white); }
 .sj-schedule { grid-area: sched; font-size: max(0.74rem, 11px); color: var(--muted); }
 .sj-state { grid-area: state; justify-self: end; font-size: max(0.74rem, 11px); color: var(--kw-text-secondary); text-align: right; }
 .sj-state.running { display: inline-flex; align-items: center; gap: 6px; color: var(--kw-color-info); font-weight: 500; }
@@ -121,7 +121,7 @@ a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
 .dt-card.live { border-color: color-mix(in srgb, var(--kw-color-info) 45%, transparent); background: color-mix(in srgb, var(--kw-color-info) 6%, transparent); }
 .dt-card.warn { border-color: rgba(224,108,117,0.45); background: rgba(224,108,117,0.06); }
 .dt-label { font-size: max(0.68rem, 11px); color: var(--muted); }
-.dt-value { margin-top: 4px; font-size: 1rem; font-weight: 400; color: #fff; }
+.dt-value { margin-top: 4px; font-size: 1rem; font-weight: 400; color: var(--kw-text-white); }
 .dt-sub { margin-top: 3px; font-size: max(0.74rem, 11px); line-height: 1.45; color: var(--muted); }
 .dt-ok { color: #98c379; }
 .dt-bad { color: #e06c75; }
@@ -152,7 +152,7 @@ a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
     font-size: 1.1rem; font-weight: 400; color: var(--gold);
 }
 .group-title-info { min-width: 0; flex: 1; }
-.group-name-text { font-size: 0.95rem; font-weight: 400; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-name-text { font-size: 0.95rem; font-weight: 400; color: var(--kw-text-white); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group-meta { font-size: max(0.75rem, 11px); color: var(--muted); margin-top: 2px; }
 .group-desc { margin: 10px 0 12px; font-size: 0.82rem; line-height: 1.55; color: var(--muted); font-style: normal; }
 .group-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -181,7 +181,7 @@ a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
 .perm-vis-groups    { color: var(--gold); }
 .perm-vis-blocked   { color: #ff6b6b; }
 .perm-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 14px; font-size: max(0.78rem, 11px); font-weight: 500; background: var(--gold20); color: var(--gold); border: 1px solid var(--gold40); }
-.perm-tag.perm-locked { background: rgba(255,255,255,0.06); border: 1px solid var(--border2); color: var(--muted); }
+.perm-tag.perm-locked { background: var(--kw-surface); border: 1px solid var(--border2); color: var(--muted); }
 .perm-tag .kw-chip-x { color: inherit; }
 
 /* ── Operations ───────────────────────────────────────────────── */
@@ -201,7 +201,7 @@ a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
 .pipe-settings { margin-top: 14px; }
 .pipe-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
 .pipe-rows .kw-field { margin-bottom: 10px; min-width: 0; }
-.pipe-path { display: block; margin: 4px 0 2px; font-family: var(--kw-font-mono); font-size: 0.8rem; color: var(--kw-text-white, #fff); overflow-wrap: anywhere; }
+.pipe-path { display: block; margin: 4px 0 2px; font-family: var(--kw-font-mono); font-size: 0.8rem; color: var(--kw-text-white, var(--kw-text-white)); overflow-wrap: anywhere; }
 .pipe-label { display: flex; align-items: center; gap: 8px; }
 .pipe-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
 .pipe-dot.is-ok { background: #4CD964; }
@@ -221,11 +221,11 @@ a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
 .user-checkbox { flex-shrink: 0; accent-color: var(--gold); transform: scale(1.15); }
 .user-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .user-details { display: flex; flex-direction: column; min-width: 0; }
-.user-name { font-size: 0.85rem; color: #fff; font-weight: 400; }
+.user-name { font-size: 0.85rem; color: var(--kw-text-white); font-weight: 400; }
 .user-email { font-size: max(0.72rem, 11px); color: var(--muted); }
 .no-users { padding: 24px; text-align: center; font-size: 0.85rem; color: var(--muted); font-style: italic; }
 
-.consistency-summary h4 { margin: 0 0 12px; font-size: 0.9rem; font-weight: 500; color: #fff; }
+.consistency-summary h4 { margin: 0 0 12px; font-size: 0.9rem; font-weight: 500; color: var(--kw-text-white); }
 .issue-section { margin-bottom: 16px; }
 .issue-section h5 { color: var(--gold); margin: 0 0 6px; font-size: 0.85rem; }
 .issue-description { color: var(--muted); font-size: 0.8rem; margin: 0 0 6px; }
@@ -336,7 +336,7 @@ a.sj-card:hover { background: rgba(255, 255, 255, 0.04); }
 .sys-bar-sm { height: 6px; min-width: 80px; }
 .sys-bar-sm > i { background: var(--kw-accent); }
 .sys-cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(14px, 1fr)); gap: 4px; height: 44px; margin-top: 14px; }
-.sys-core { position: relative; display: flex; align-items: flex-end; border-radius: 3px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.sys-core { position: relative; display: flex; align-items: flex-end; border-radius: 3px; background: var(--kw-surface); overflow: hidden; }
 .sys-core i { display: block; width: 100%; background: var(--kw-color-success); transition: height 0.4s var(--kw-ease); }
 .sys-core.is-warn i { background: var(--kw-color-warning); }
 .sys-core.is-bad i { background: var(--kw-color-danger); }

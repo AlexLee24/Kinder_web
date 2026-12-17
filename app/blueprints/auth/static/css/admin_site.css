@@ -20,9 +20,9 @@
 .st-server input:checked + .st-server-body .st-tag-backup { display: none; }
 
 .st-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; background: rgba(245, 245, 247, 0.35); }
-.st-dot[data-state="up"] { background: #30D158; box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.15); }
-.st-dot[data-state="down"] { background: #FF453A; box-shadow: 0 0 0 3px rgba(255, 69, 58, 0.15); }
-.st-dot[data-state="sub"], .st-dot[data-state="backup"] { background: #FFD60A; }
+.st-dot[data-state="up"] { background: var(--kw-color-success); box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.15); }
+.st-dot[data-state="down"] { background: var(--kw-color-danger); box-shadow: 0 0 0 3px rgba(255, 69, 58, 0.15); }
+.st-dot[data-state="sub"], .st-dot[data-state="backup"] { background: var(--kw-color-warning); }
 .st-dot[data-state="none"] { background: transparent; border: 1px dashed rgba(245, 245, 247, 0.3); }
 .st-dot[data-state="wait"] { animation: st-pulse 1.2s ease-in-out infinite; }
 @keyframes st-pulse { 50% { opacity: 0.35; } }

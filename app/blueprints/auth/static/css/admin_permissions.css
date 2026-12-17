@@ -5,7 +5,7 @@
 .apm-page .kw-input {
     min-height: 38px; padding: 0 12px; min-width: 0;
     border-radius: var(--kw-radius-md); border: 1px solid var(--kw-border-med);
-    background: rgba(255, 255, 255, 0.06); color: var(--kw-text-primary);
+    background: var(--kw-surface); color: var(--kw-text-primary);
     font: 400 0.84rem var(--kw-font-sans);
 }
 .apm-page .kw-input.kw-input-sm { min-height: 30px; font-size: max(0.78rem, 11px); width: 170px; }
@@ -22,7 +22,7 @@
 .apm-action-head h3 { margin: 2px 0 2px; font-size: 1rem; color: var(--kw-text-white); }
 .apm-action-head p { margin: 0; font-size: 0.8rem; color: var(--kw-text-secondary); line-height: 1.5; }
 .apm-area { font-size: max(0.68rem, 11px); font-weight: 600; color: var(--kw-text-muted); }
-.apm-default { flex: none; font-size: max(0.72rem, 11px); padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: var(--kw-text-muted); }
+.apm-default { flex: none; font-size: max(0.72rem, 11px); padding: 3px 10px; border-radius: 999px; background: var(--kw-surface); color: var(--kw-text-muted); }
 .apm-level-row { display: flex; flex-direction: column; gap: 6px; }
 .apm-level-note { font-size: max(0.76rem, 11px); color: var(--kw-text-muted); }
 .apm-levels { display: flex; flex-wrap: wrap; max-width: 100%; }

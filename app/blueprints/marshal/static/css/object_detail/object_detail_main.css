@@ -103,7 +103,7 @@ body.shell .sh-pagebar .od-jump .kw-tab.is-active { color: var(--color-accent-te
     border-radius: 5px;
     font-size: max(0.72rem, 11px);
     font-weight: 600;
-    background: rgba(255,255,255,0.06);
+    background: var(--kw-surface);
     border: 1px solid rgba(255,255,255,0.12);
     color: rgba(255,255,255,0.5);
     letter-spacing: 0.3px;
@@ -134,7 +134,7 @@ body.shell .sh-pagebar .od-jump .kw-tab.is-active { color: var(--color-accent-te
     align-items: center;
     gap: 6px;
     padding: 5px 14px;
-    background: rgba(255,255,255,0.04);
+    background: var(--kw-card-bg-2);
     border: 1px solid rgba(255,255,255,0.1);
     border-radius: 7px;
     color: rgba(255,255,255,0.55);
@@ -273,7 +273,7 @@ select.btn-modern { min-height: 0; }
     cursor: pointer;
     font-size: max(0.78rem, 11px);
     color: rgba(255,255,255,0.5);
-    background: rgba(255,255,255,0.04);
+    background: var(--kw-card-bg-2);
     border: 1px solid rgba(255,255,255,0.12);
     border-radius: 6px;
     padding: 4px 10px;
@@ -288,7 +288,7 @@ select.btn-modern { min-height: 0; }
 .phot-toggle-label:hover {
     background: rgba(255,255,255,0.08);
     color: rgba(255,255,255,0.8);
-    border-color: rgba(255,255,255,0.2);
+    border-color: var(--kw-border-med);
 }
 .phot-toggle-label:has(input:checked) {
     background: color-mix(in srgb, var(--color-accent) 12%, transparent);
@@ -366,7 +366,7 @@ select.btn-modern { min-height: 0; }
 
 .detail-value {
     font-weight: 500;
-    color: #fff;
+    color: var(--kw-text-white);
 }
 
 .quick-links {
@@ -503,7 +503,7 @@ select.btn-modern { min-height: 0; }
     border-radius: 999px;
     font-size: max(0.7rem, 11px);
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--kw-surface-hover);
     color: var(--kw-text-secondary);
     line-height: 1;
 }
@@ -566,15 +566,15 @@ select.btn-modern { min-height: 0; }
     font-weight: 600;
     border-radius: 4px;
     border: 1px solid rgba(255,255,255,0.12);
-    background: rgba(255,255,255,0.04);
+    background: var(--kw-card-bg-2);
     color: rgba(255,255,255,0.35);
     cursor: pointer;
     transition: background 0.12s, color 0.12s, border-color 0.12s;
     letter-spacing: 0.3px;
 }
 .spec-line-btn.active {
-    background: rgba(255,255,255,0.1);
-    color: #fff;
+    background: var(--kw-surface-hover);
+    color: var(--kw-text-white);
     border-color: rgba(255,255,255,0.3);
 }
 .spec-line-btn:hover { opacity: 0.85; }
@@ -627,7 +627,7 @@ select.btn-modern { min-height: 0; }
     padding: 2px 6px;
     font-size: max(0.73rem, 11px);
     background: rgba(0,0,0,0.3);
-    color: #fff;
+    color: var(--kw-text-white);
     border: 1px solid rgba(255,255,255,0.15);
     border-radius: 4px;
 }
@@ -639,13 +639,13 @@ select.btn-modern { min-height: 0; }
     padding: 1px 6px;
     font-size: 0.8rem;
     line-height: 1;
-    background: rgba(255,255,255,0.04);
+    background: var(--kw-card-bg-2);
     color: rgba(255,255,255,0.5);
     border: 1px solid rgba(255,255,255,0.12);
     border-radius: 4px;
     cursor: pointer;
 }
-.spec-z-reset:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+.spec-z-reset:hover { color: var(--kw-text-white); border-color: rgba(255,255,255,0.3); }
 
 /* Spectral line chip grid — permanent, built by JS */
 .spec-chips-grid {
@@ -688,7 +688,7 @@ select.btn-modern { min-height: 0; }
 .spec-chip {
     padding: 1px 5px;
     font-size: max(0.65rem, 11px);
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid var(--kw-hairline);
     border-radius: 3px;
     background: transparent;
     color: rgba(255,255,255,0.18);
@@ -870,12 +870,9 @@ select.btn-modern { min-height: 0; }
     border: 3px solid rgba(255, 255, 255, 0.3);
     border-radius: 50%;
     border-top-color: #fff;
-    animation: spin 1s ease-in-out infinite;
+    animation: kw-spin 1s ease-in-out infinite;
 }
 
-@keyframes spin {
-    to { transform: rotate(360deg); }
-}
 
 /* Success/Error overlay styles */
 .overlay-message {
@@ -914,7 +911,7 @@ select.btn-modern { min-height: 0; }
     font-weight: 500;
     font-size: 12px;
     cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid var(--kw-border-med);
     transition: all 0.3s ease;
     display: inline-flex;
     align-items: center;
@@ -934,7 +931,7 @@ select.btn-modern { min-height: 0; }
     left: -100%;
     width: 100%;
     height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    background: linear-gradient(90deg, transparent, var(--kw-surface-hover), transparent);
     transition: left 0.5s;
 }
 
@@ -947,12 +944,12 @@ select.btn-modern { min-height: 0; }
 .edit-btn {
     background: rgba(255, 255, 255, 0.05);
     color: rgba(255, 255, 255, 0.9);
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: var(--kw-border-med);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .edit-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--kw-surface-hover);
     border-color: var(--kw-accent);
     color: var(--kw-accent);
     transform: translateY(-2px);
@@ -1029,7 +1026,7 @@ select.btn-modern { min-height: 0; }
 }
 
 .perm-tab:hover {
-    background: rgba(255,255,255,0.06);
+    background: var(--kw-surface);
     color: rgba(255,255,255,0.75);
 }
 
@@ -1279,7 +1276,7 @@ select.btn-modern { min-height: 0; }
 .perm-pill:hover {
     color: rgba(255,255,255,0.7);
     border-color: rgba(255,255,255,0.25);
-    background: rgba(255,255,255,0.06);
+    background: var(--kw-surface);
 }
 
 /* Active states per type */
@@ -1354,7 +1351,7 @@ select.btn-modern { min-height: 0; }
 .perm-add-group-select {
     background: rgba(0,0,0,0.28);
     color: rgba(255,255,255,0.5);
-    border: 1px dashed rgba(255,255,255,0.14);
+    border: 1px dashed var(--kw-border);
     border-radius: 4px;
     padding: 3px 7px;
     font-size: max(0.78rem, 11px);

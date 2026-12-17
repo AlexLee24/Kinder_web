@@ -55,14 +55,6 @@
     user-select: none;
 }
 
-.checkbox-label input[type="checkbox"] {
-    width: 15px;
-    height: 15px;
-    margin: 0;
-    accent-color: var(--kw-accent);
-    cursor: pointer;
-}
-
 /* ==================== TARGET LIST ==================== */
 #target-list-container {
     display: flex;
@@ -230,14 +222,7 @@
 
 /* ==================== STATUS BAR ==================== */
 .plot-status { font-size: 0.86rem; min-height: 20px; padding: 0 4px; }
-.status-loading { color: var(--kw-accent); }
-.status-loading::before { content: '⟳ '; display: inline-block; animation: spin 1s linear infinite; }
-.status-error { color: #ff6b6b; }
 
-@keyframes spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-}
 
 /* ==================== PLOTLY OVERRIDES ==================== */
 .plot-container .js-plotly-plot .plotly .modebar { top: 8px !important; right: 8px !important; }
@@ -256,22 +241,6 @@
 }
 
 /* ==================== DB SEARCH ==================== */
-.db-search-wrap { position: relative; margin-bottom: 12px; }
-
-.db-search-input-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: var(--kw-control-h);
-    padding: 0 12px;
-    border-radius: var(--kw-radius-md);
-    background: rgba(255,255,255,0.06);
-    border: 1px solid var(--kw-border-med);
-    transition: border-color 0.2s;
-}
-
-.db-search-input-row:focus-within { border-color: var(--kw-link); background: rgba(255,255,255,0.08); }
-.db-search-input-row svg { flex-shrink: 0; opacity: 0.45; }
 
 .ip-page .db-search-input {
     flex: 1;
@@ -287,19 +256,6 @@
     font-family: inherit;
 }
 
-.db-search-input::placeholder { color: rgba(255,255,255,0.3); }
-
-.db-search-clear {
-    display: none;
-    padding: 0;
-    border: none;
-    background: none;
-    color: rgba(255,255,255,0.35);
-    line-height: 1;
-    cursor: pointer;
-}
-.db-search-clear:hover { color: #ff6b6b; }
-
 .db-dropdown {
     position: fixed;   /* portal: sits on top of all stacking contexts */
     z-index: 9999;
@@ -314,21 +270,6 @@
 
 .db-dropdown.open { display: block; }
 
-.db-dd-item {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 8px 12px;
-    cursor: pointer;
-    border-bottom: 1px solid rgba(255,255,255,0.06);
-    transition: background 0.15s;
-}
-
-.db-dd-item:last-child { border-bottom: none; }
-.db-dd-item:hover,
-.db-dd-item.active { background: rgba(255,255,255,0.09); }
-
 .db-dd-name {
     flex: 1;
     font-size: 0.875rem;
@@ -339,21 +280,6 @@
     text-overflow: ellipsis;
 }
 
-.db-dd-meta { font-size: max(0.75rem, 11px); color: rgba(255,255,255,0.4); white-space: nowrap; }
-.db-dd-add { flex-shrink: 0; font-size: max(0.75rem, 11px); color: var(--kw-accent); opacity: 0.8; }
-
-.db-dd-internal {
-    flex-basis: 100%;
-    margin-top: -4px;
-    font-size: max(0.7rem, 11px);
-    font-style: italic;
-    color: rgba(255, 165, 77, 0.7);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.db-dropdown-msg { padding: 10px 14px; font-size: 0.82rem; color: rgba(255,255,255,0.35); text-align: center; }
 /* the "make a static plot" button sits with its message (the page-bar one is a screen away on a phone) */
 .mobile-only-warning .ip-static-here { display: flex; width: 100%; margin-top: 10px; }
 @media (pointer: coarse) { .btn-remove { min-width: 40px; min-height: 40px; } }

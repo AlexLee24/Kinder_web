@@ -37,7 +37,7 @@ html.ui-bg-solid body.shell::before { background-image: none; }   /* solid colou
    The Settings page picks photo / black / solid colour and the mask strength (js/ui_prefs.js → --ui-*) */
 body.shell::before {
     content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background-color: var(--ui-bg-color, #07061A);
+    background-color: var(--ui-bg-color, var(--kw-bg));
     background-image:
         linear-gradient(180deg, transparent 0%, transparent 50%, rgba(0, 0, 0, 0.55) 100%),
         linear-gradient(rgba(0, 0, 0, var(--ui-mask, 0.6)), rgba(0, 0, 0, var(--ui-mask, 0.6))),
@@ -81,7 +81,7 @@ body.shell :is(.sh-top, .sh-rail, .sh-fly, .sh-views, .sh-pagebar) * { box-sizin
 .sh-brand img { height: 40px; width: auto; flex: none;   /* the logo is upright (43×64): keep its proportions */
     filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5)); }
 .sh-brand-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
-.sh-brand-txt b { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; color: #fff; transition: color 0.15s; }
+.sh-brand-txt b { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; color: var(--kw-text-white); transition: color 0.15s; }
 .sh-brand-txt small { margin-top: 2px; font-size: max(0.75rem, 11px); font-weight: 500; color: var(--color-accent); white-space: nowrap; }
 
 /* ── Left rail ── */
@@ -247,7 +247,7 @@ body.shell :is(.sh-top, .sh-rail, .sh-fly, .sh-views, .sh-pagebar) * { box-sizin
 .sh-progress.is-on { opacity: 1; }
 .sh-spin { display: none; }
 
-.sh-scrim { position: fixed; inset: 0; z-index: 995; background: rgba(0, 0, 0, 0.6); opacity: 0; visibility: hidden; transition: opacity 0.18s, visibility 0s linear 0.18s; }
+.sh-scrim { position: fixed; inset: 0; z-index: 995; background: var(--kw-scrim); opacity: 0; visibility: hidden; transition: opacity 0.18s, visibility 0s linear 0.18s; }
 body.sh-sheet-open .sh-scrim { opacity: 1; visibility: visible; transition: opacity 0.18s; z-index: 1240; }
 body.sh-sheet-open .sh-rail { z-index: 1250; }   /* open sheet sits above the install banner (z 1200, PWA section below) */
 
@@ -379,11 +379,10 @@ body.shell .flash-message-container { top: calc(var(--kw-nav-h) + 8px); }
     .sh-spin i {
         width: 20px; height: 20px; border-radius: 50%; flex: none;
         border: 2.5px solid color-mix(in srgb, var(--color-accent) 25%, transparent); border-top-color: var(--color-accent);
-        animation: sh-spin 0.7s linear infinite;
+        animation: kw-spin 0.7s linear infinite;
     }
 
 }
-@keyframes sh-spin { to { transform: rotate(360deg); } }
 
 /* ── Flash messages ───────────────────────────────────────────── */
 .flash-message-container {
@@ -482,7 +481,7 @@ a, button, input, select, textarea, label, summary { touch-action: manipulation;
     font-family: var(--kw-font-sans);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
-.kw-pwa-guide::backdrop { background: rgba(0, 0, 0, 0.6); }
+.kw-pwa-guide::backdrop { background: var(--kw-scrim); }
 .kw-pwa-guide-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .kw-pwa-guide-head img { width: 44px; height: 44px; border-radius: 11px; }
 .kw-pwa-guide-head b { font-size: 1.02rem; font-weight: 600; }
@@ -509,7 +508,7 @@ a, button, input, select, textarea, label, summary { touch-action: manipulation;
     position: absolute; top: 3px; right: 1px; min-width: 17px; height: 17px; padding: 0 5px; box-sizing: border-box;
     display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
     background: var(--color-accent); color: var(--color-accent-text); font: 600 max(0.64rem, 11px)/1 var(--kw-font-sans);
-    box-shadow: 0 0 0 2px var(--color-bg, #07061a);
+    box-shadow: 0 0 0 2px var(--color-bg, var(--kw-bg));
 }
 .sh-notif-badge[hidden] { display: none; }
 .sh-notif-panel {
@@ -543,7 +542,7 @@ a, button, input, select, textarea, label, summary { touch-action: manipulation;
 .sh-notif-title { font-size: 0.84rem; line-height: 1.4; overflow-wrap: anywhere; }
 .sh-notif-item.is-unread .sh-notif-title { font-weight: 600; }
 .sh-notif-sub { font-size: max(0.76rem, 11px); line-height: 1.4; color: var(--color-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.sh-notif-time { font-size: max(0.7rem, 11px); color: var(--color-text-faint, rgba(245, 245, 247, 0.36)); }
+.sh-notif-time { font-size: max(0.7rem, 11px); color: var(--color-text-faint, var(--kw-text-faint)); }
 .sh-notif-del {
     position: absolute; top: 28px; right: 6px; width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center; background: none; color: var(--color-text-muted);

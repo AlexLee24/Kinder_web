@@ -88,7 +88,7 @@
 }
 .doc-action::after { display: none !important; }
 .doc-action svg { width: 15px; height: 15px; flex: none; }
-.doc-action:hover { color: var(--kw-text-white); background: rgba(255, 255, 255, 0.06); }
+.doc-action:hover { color: var(--kw-text-white); background: var(--kw-surface); }
 .doc-action.is-danger:hover { color: var(--kw-color-danger); }
 
 .docs-empty {
@@ -203,7 +203,7 @@
 .doc-md img { max-width: 100%; height: auto; border-radius: var(--kw-radius-md); margin: 0.6em 0; cursor: zoom-in; }
 .doc-md table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1.2em 0; font-size: 0.92rem; line-height: 1.5; }
 .doc-md :is(th, td) { border: 1px solid var(--kw-border); padding: 8px 12px; text-align: left; overflow-wrap: normal; }
-.doc-md th { background: rgba(255, 255, 255, 0.06); color: var(--kw-text-white); }
+.doc-md th { background: var(--kw-surface); color: var(--kw-text-white); }
 .doc-loading { color: var(--kw-text-muted); }
 
 .doc-lightbox { border: 0; padding: 0; max-width: 96vw; max-height: 94vh; background: transparent; }
@@ -242,7 +242,7 @@
 .doc-ed-title::placeholder, .doc-ed-dek::placeholder { color: var(--kw-text-faint); }
 .doc-ed-title:focus-visible, .doc-ed-dek:focus-visible { box-shadow: 0 2px 0 var(--kw-accent); }
 .doc-ed-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 20px 0 18px; padding: 8px;
-    border-radius: var(--kw-radius-lg); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--kw-hairline); }
+    border-radius: var(--kw-radius-lg); background: var(--kw-card-bg-2); border: 1px solid var(--kw-hairline); }
 .doc-ed-stat { font-size: 0.82rem; color: var(--kw-text-muted); font-variant-numeric: tabular-nums; }
 .doc-ed-hint { margin-left: auto; font-size: 0.82rem; color: var(--kw-text-muted); }
 .doc-ed-block { border-radius: var(--kw-radius-lg); border: 1px solid var(--kw-border-med); background: rgba(0, 0, 0, 0.18); overflow: hidden; }

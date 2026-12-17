@@ -108,7 +108,7 @@
 .lc-bar.is-timed { background: transparent; color: var(--kw-text-primary); font-weight: 500; padding-left: 6px; }
 .lc-bar.is-timed::before { content: ''; flex: none; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--lc); }
 .lc-bar.is-timed b { margin-right: 4px; color: var(--kw-text-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
-.lc-bar.is-timed:hover { background: rgba(255, 255, 255, 0.06); filter: none; }
+.lc-bar.is-timed:hover { background: var(--kw-surface); filter: none; }
 .lc-bar.is-past { opacity: 0.5; }
 /* Trigger duty on nights LOT takes no triggers (Lulin schedule): struck through, striped */
 .lc-bar.is-struck { background: repeating-linear-gradient(135deg, rgba(242, 201, 76, 0.13) 0 6px, rgba(242, 201, 76, 0.04) 6px 12px); color: rgba(242, 201, 76, 0.75); }
@@ -282,7 +282,7 @@
 .dt-duty.is-me { background: #F2C94C; color: #1a1400; }
 .dt-night { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 999px;
             background: rgba(120, 140, 255, 0.12); border: 1px solid rgba(120, 140, 255, 0.28); color: #c9d2ff; font-size: 0.8rem; white-space: nowrap; }
-.dt-night b { font-family: var(--kw-font-mono, monospace); font-weight: 600; color: #fff; font-size: 0.86rem; }
+.dt-night b { font-family: var(--kw-font-mono, monospace); font-weight: 600; color: var(--kw-text-white); font-size: 0.86rem; }
 .dt-night-sun { color: var(--kw-text-muted); font-size: max(0.74rem, 11px); }
 @media (max-width: 1100px) { .dt-night-sun { display: none; } }
 @media (max-width: 560px) { .dt-night-l { display: none; } }

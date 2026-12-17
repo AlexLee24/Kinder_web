@@ -39,7 +39,7 @@
 
 .modal-header h3 {
     margin: 0;
-    color: #ffffff;
+    color: var(--kw-text-white);
     font-weight: var(--font-weight-normal);
 }
 
@@ -59,7 +59,7 @@
 }
 
 .modal-close:hover {
-    color: #ffffff;
+    color: var(--kw-text-white);
 }
 
 .modal-body {
@@ -86,7 +86,7 @@
     border-radius: 10px;
     font-size: 1rem;
     background: var(--glass-bg);
-    color: #ffffff;
+    color: var(--kw-text-white);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     transition: var(--transition-fast);
@@ -237,7 +237,7 @@
 
 .add-object-modal .modal-header h3 {
     margin: 0;
-    color: #ffffff;
+    color: var(--kw-text-white);
     font-weight: var(--font-weight-normal);
     font-size: 1.4rem;
 }
@@ -258,7 +258,7 @@
 }
 
 .add-object-modal .close-modal:hover {
-    color: #ffffff;
+    color: var(--kw-text-white);
 }
 
 .add-object-modal .modal-content {
@@ -286,7 +286,7 @@
     border-radius: 10px;
     font-size: 1rem;
     background: var(--glass-bg);
-    color: #ffffff;
+    color: var(--kw-text-white);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     transition: var(--transition-fast);
@@ -366,14 +366,14 @@
 }
 
 .add-object-modal .cancel-btn {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--kw-surface-hover);
     color: rgba(255, 255, 255, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid var(--kw-border-med);
 }
 
 .add-object-modal .cancel-btn:hover {
     background: rgba(255, 255, 255, 0.15);
-    color: #ffffff;
+    color: var(--kw-text-white);
 }
 
 .add-object-modal .add-btn {
@@ -387,7 +387,7 @@
 }
 
 .add-object-modal .add-btn:disabled {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--kw-surface-hover);
     color: rgba(255, 255, 255, 0.5);
     border-color: rgba(255, 255, 255, 0.1);
     cursor: not-allowed;

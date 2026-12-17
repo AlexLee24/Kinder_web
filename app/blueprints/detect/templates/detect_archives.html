@@ -4,6 +4,7 @@
 {% block title %}{{ page_title|default('DETECT Archives') }} - Kinder{% endblock %}
 {% block head %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/detect_home.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/detect_shared.css') }}">
     <style>
         .archive-page-container .archive-btn {
             flex-direction: row; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 8px 12px;

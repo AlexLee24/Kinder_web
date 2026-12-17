@@ -601,7 +601,7 @@ body::before {
 .pa-send-account-name {
     font-size: 1rem;
     font-weight: 600;
-    color: #fff;
+    color: var(--kw-text-white);
 }
 
 .pa-send-account-email {
@@ -629,7 +629,7 @@ body::before {
 .pa-btn-send-trigger {
     padding: 0.5rem 1.1rem;
     background: linear-gradient(135deg, var(--pa-accent), var(--pa-accent-dark));
-    color: #fff;
+    color: var(--kw-text-white);
     font-weight: 600;
     font-size: 0.875rem;
     border: none;
@@ -891,7 +891,7 @@ body::before {
     overflow-y: auto;
     padding: 2rem;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    color: #fff;
+    color: var(--kw-text-white);
     border: 1px solid rgba(255, 255, 255, 0.05);
     font-family: var(--kw-font-sans);
 }
@@ -901,7 +901,7 @@ body::before {
     font-size: 1.4rem;
     font-weight: normal;
     margin-bottom: 1.5rem;
-    color: #fff;
+    color: var(--kw-text-white);
 }
 
 /* ----------------------------------------------------------------
@@ -1100,7 +1100,7 @@ body::before {
 
 
 
-.pa-auto-mag { width: 70px; padding: 2px 6px; font: inherit; color: #fff; background: var(--kw-card-bg-2); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; }
+.pa-auto-mag { width: 70px; padding: 2px 6px; font: inherit; color: var(--kw-text-white); background: var(--kw-card-bg-2); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; }
 .pa-auto-mag::placeholder { color: var(--kw-text-muted, #888); opacity: 1; }
 
 
@@ -1111,7 +1111,7 @@ body::before {
 .pa-auto-choose-l { flex-basis: 100%; font-size: 0.75rem; color: var(--kw-text-muted, #888); }
 .pa-auto-choose.is-needed .pa-auto-choose-l { color: #ffb74d; font-weight: 600; }
 .pa-auto-pick { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; cursor: pointer; font: inherit;
-                font-size: 0.8125rem; color: #fff; border: 1px solid var(--kw-border); background: var(--kw-card-bg-2); }
+                font-size: 0.8125rem; color: var(--kw-text-white); border: 1px solid var(--kw-border); background: var(--kw-card-bg-2); }
 .pa-auto-pick:hover { border-color: #4db8ff; }
 .pa-auto-pick.is-on { border-color: #4db8ff; background: rgba(77, 184, 255, 0.16); }
 .pa-auto-pick .pa-auto-t { font-family: var(--kw-font-mono, monospace); color: var(--kw-text-muted, #999); }
@@ -1315,7 +1315,7 @@ html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); scr
 .pa-copy-menu-item {
     padding: 6px 10px;
     font-size: 0.8125rem;
-    color: #fff;
+    color: var(--kw-text-white);
     cursor: pointer;
     border-radius: 4px;
     white-space: nowrap;
@@ -1395,7 +1395,7 @@ html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); scr
 .pa-btn-auto-exp {
     padding: 0.5rem 1.2rem;
     background: linear-gradient(135deg, var(--pa-accent), var(--pa-accent-dark));
-    color: #fff;
+    color: var(--kw-text-white);
     font-weight: 600;
     border: none;
     border-radius: 6px;
@@ -1488,7 +1488,7 @@ html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); scr
     width: max-content;
     border-collapse: separate;
     border-spacing: 0;
-    color: #fff;
+    color: var(--kw-text-white);
     font-size: 0.875rem;
     border-left: 1px solid rgba(255, 255, 255, 0.1);
     border-top: 1px solid rgba(255, 255, 255, 0.1);

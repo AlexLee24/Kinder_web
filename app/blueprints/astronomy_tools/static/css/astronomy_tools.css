@@ -75,7 +75,7 @@
     flex-wrap: wrap;
     padding: 9px 12px;
     border-radius: var(--kw-radius-md);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--kw-card-bg-2);
     font-size: 0.86rem;
 }
 .result-label-compact { color: var(--kw-text-muted); }
@@ -93,9 +93,8 @@
     border-radius: 50%;
     border: 3px solid rgba(255, 255, 255, 0.12);
     border-top-color: var(--kw-accent);
-    animation: at-spin 0.8s linear infinite;
+    animation: kw-spin 0.8s linear infinite;
 }
-@keyframes at-spin { to { transform: rotate(360deg); } }
 
 /* ── Cosmology chip + gear ── */
 .cosmo-params-chip {
@@ -107,14 +106,14 @@
     margin: 0 0 16px;
     padding: 5px 12px;
     border-radius: var(--kw-radius-pill);
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--kw-surface);
     border: 1px solid var(--kw-border);
     font-size: 0.8rem;
     color: var(--kw-text-secondary);
     cursor: pointer;
     transition: background var(--kw-transition-fast), border-color var(--kw-transition-fast);
 }
-.cosmo-params-chip:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--kw-border-med); }
+.cosmo-params-chip:hover { background: var(--kw-surface-hover); border-color: var(--kw-border-med); }
 .cosmo-chip-ref { color: var(--kw-link); text-decoration: none; white-space: nowrap; }
 .cosmo-chip-ref:hover { text-decoration: underline; }
 

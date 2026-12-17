@@ -16,7 +16,7 @@
 
 .modal-content {
     background: rgba(20, 20, 30, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid var(--kw-border-med);
     border-radius: 12px;
     max-width: 800px;
     width: 90%;
@@ -179,7 +179,7 @@
 }
 
 .remove-file:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--kw-surface-hover);
     color: white;
 }
 
@@ -197,7 +197,7 @@
 .preview-table-container {
     max-height: 300px;
     overflow-y: auto;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid var(--kw-border-med);
     border-radius: 6px;
     margin-bottom: 12px;
 }
@@ -216,7 +216,7 @@
 }
 
 .preview-table th {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--kw-surface-hover);
     color: white;
     font-weight: 600;
     position: sticky;
@@ -354,8 +354,8 @@
 
 .col-map-item select {
     background: rgba(0, 0, 0, 0.35);
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--kw-text-white);
+    border: 1px solid var(--kw-border-med);
     border-radius: 4px;
     padding: 5px 8px;
     font-size: 0.82rem;
@@ -371,7 +371,7 @@
 
 .col-map-item select option {
     background: #1a1a2e;
-    color: #fff;
+    color: var(--kw-text-white);
 }
 
 /* Form Styles */
@@ -390,7 +390,7 @@
 .form-group input[type="text"] {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid var(--kw-border-med);
     border-radius: 4px;
     font-size: 14px;
     background: rgba(0, 0, 0, 0.3);

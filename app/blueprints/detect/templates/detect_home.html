@@ -3,7 +3,7 @@
     DETECT › LSST-DETECT's overview (/detect/lsst, detect_lsst.html) is this page: day_url / archives_url,
     per-object obj_href / judge_href, and the lead / after_overview / pipeline_* blocks. -#}
 {% block title %}{{ page_title|default('DETECT') }} - Kinder{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/detect_home.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/detect_home.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/detect_shared.css') }}">{% endblock %}
 
 {% block content %}
     {% from '_detect_badges.html' import day_badges, obj_badges %}

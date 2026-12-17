@@ -46,9 +46,8 @@
     border-radius: 50%;
     border: 3px solid rgba(255, 255, 255, 0.12);
     border-top-color: var(--kw-accent);
-    animation: ts-spin 1s linear infinite;
+    animation: kw-spin 1s linear infinite;
 }
-@keyframes ts-spin { to { transform: rotate(360deg); } }
 
 /* ── Collapsible panels (js togglePanel toggles .is-collapsed) ── */
 .ts-side .panel-wrap { margin: 0; }
@@ -122,7 +121,7 @@
     padding: 0 11px;
     border-radius: var(--kw-radius-md);
     border: 1px solid var(--kw-border);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--kw-card-bg-2);
     color: var(--kw-text-secondary);
     font: 500 max(0.78rem, 11px)/1 var(--kw-font-sans);
     white-space: nowrap;
