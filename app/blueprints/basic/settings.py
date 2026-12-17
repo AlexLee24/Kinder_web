@@ -80,3 +80,10 @@ def api_settings_save():
         return jsonify(ok=False, error='db'), 503
     session['ui_prefs'] = {'_for': email, 'prefs': prefs}
     return jsonify(ok=True, prefs=prefs)
+
+
+@basic_bp.app_template_global('kw_filter_colors')
+def kw_filter_colors():
+    """Templates: the one filter → colour map (app/resources/filter_colors.json), emitted once by _base.html."""
+    from app.services.astro.filter_colors import all_colors
+    return all_colors()

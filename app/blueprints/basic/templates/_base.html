@@ -25,6 +25,7 @@
     <title>{% block title %}Kinder · Kilonova Finder{% endblock %}</title>
     {#- Personal look from the Settings page, applied before first paint (signed in: from the account; else localStorage) -#}
     {% set _ui = ui_prefs() %}{% if _ui %}<script>window.KW_UI_SERVER = {{ _ui|tojson }};</script>{% endif %}
+    <script type="application/json" id="filterColorsData">{{ kw_filter_colors() | tojson }}</script>
     <script src="{{ url_for('static', filename='js/kw_ui.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ui_prefs.js') }}"></script>
     <script src="{{ url_for('static', filename='js/plotly_zoom_history.js') }}"></script>

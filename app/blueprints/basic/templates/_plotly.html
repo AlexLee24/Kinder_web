@@ -1,0 +1,3 @@
+{# The one Plotly build every chart page loads. Include with {% set plotly_defer = true %} for deferred loading.
+   plotly_zoom_history.js (in _base.html / shared_plot.html) adds the Back / Forward zoom buttons to every chart. #}
+<script {% if plotly_defer %}defer {% endif %}src="https://cdn.plot.ly/plotly-2.35.2.min.js" integrity="sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7" crossorigin="anonymous"></script>

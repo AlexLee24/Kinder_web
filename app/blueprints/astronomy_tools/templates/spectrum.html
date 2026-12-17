@@ -3,7 +3,7 @@
     plotted by js/spectrum.js with Plotly. Smoothing, rest frame, line markers and CSV export all run in the browser. -#}
 {% block title %}Spectrum - Kinder{% endblock %}
 {% block head %}
-<script defer src="https://cdn.plot.ly/plotly-2.35.2.min.js" integrity="sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7" crossorigin="anonymous" charset="utf-8"></script>
+{% set plotly_defer = true %}{% include '_plotly.html' %}
 <script defer src="{{ url_for('astronomy_tools.static', filename='js/spectrum.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('astronomy_tools.static', filename='css/spectrum.css') }}">
 {% endblock %}
