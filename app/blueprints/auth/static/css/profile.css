@@ -2,7 +2,7 @@
    profile.css — My Profile (/profile)
    Layout (2026-10, one design): identity card = the page head (avatar · name ·
    role · quick facts) → two columns: Account + API key | Groups.
-   Generic pieces (kw-page, kw-panel, kw-btn, kw-chip, kw-modal …) are in _theme.css.
+   Generic pieces (kw-page, kw-panel, kw-btn, kw-chip, kw-modal …) are in components.css.
    ================================================================ */
 
 .profile-page *, .profile-page *::before, .profile-page *::after { box-sizing: border-box; }

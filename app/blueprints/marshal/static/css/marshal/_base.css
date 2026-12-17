@@ -1,5 +1,5 @@
 /* Shared by the Marshal and the DETECT review page (both load marshal.css). The page background,
-   font, selection colour and scrollbars come from _theme.css / shell.css. */
+   font, selection colour and scrollbars come from components.css / shell.css. */
 * {
     margin: 0;
     padding: 0;

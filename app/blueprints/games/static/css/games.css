@@ -1,4 +1,4 @@
-/* Games (games.html). Panels, buttons and tables come from _theme.css (kw-panel, kw-btn, kw-table);
+/* Games (games.html). Panels, buttons and tables come from components.css (kw-panel, kw-btn, kw-table);
    this file styles the 1A2B board and the Game Lobby link card. */
 
 .game-board, .leaderboard-section {

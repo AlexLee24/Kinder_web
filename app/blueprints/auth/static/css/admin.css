@@ -4,9 +4,9 @@
    admin_shell.css, shared with DB Status / System / Web Log) in a left column →
    per tab: page head (h1 + one line + actions, .adm-head) → KPI tiles / panels / tables.
    Generic pieces (kw-page, kw-panel, kw-kpi, kw-table, kw-btn …) come
-   from _theme.css; this file holds what is specific to the admin screens and
+   from components.css; this file holds what is specific to the admin screens and
    to the markup admin.js builds.
-   NB: _theme.css loads after this file, so overrides of kw-* rules need a
+   NB: components.css loads after this file, so overrides of kw-* rules need a
    higher specificity (e.g. .kw-panel.req-banner).
    ================================================================ */
 

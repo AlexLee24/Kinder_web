@@ -211,7 +211,7 @@ kinder_web_blueprint/
 
 | 檔案 | 內容 |
 |---|---|
-| `app/blueprints/basic/static/css/_theme.css` | design token ＋ 共用元件層：按鈕角色（`.btn-primary` / `.btn-secondary` / `.btn-danger`…）、表單控制項、focus ring、捲軸；檔尾是 2026-10 的版面元件（全部 `kw-` 前綴）：`.kw-page` / `.kw-page-head`（`.kw-eyebrow`）/ `.kw-grid-2/-3`、`.kw-subnav` + `.kw-tabbar` / `.kw-tab`、`.kw-seg`、`.kw-kpis` / `.kw-kpi`、`.kw-mini-stats`、`.kw-panel`、`.kw-row`、`.kw-table`、`.kw-btn(-primary/-tinted/-danger/-ghost/-sm)`、`.kw-icon-btn`、`.kw-search`、`.kw-select`、`.kw-switch`、`.kw-field`、`.kw-chip`、`.kw-avatar`、`.kw-modal` + `.kw-modal-card`、toast `.notification`。每個頁面都載入（透過 `_navbar.html`；首頁直接載入）。 |
+| `app/blueprints/basic/static/css/theme.css + components.css` | design token ＋ 共用元件層：按鈕角色（`.btn-primary` / `.btn-secondary` / `.btn-danger`…）、表單控制項、focus ring、捲軸；檔尾是 2026-10 的版面元件（全部 `kw-` 前綴）：`.kw-page` / `.kw-page-head`（`.kw-eyebrow`）/ `.kw-grid-2/-3`、`.kw-subnav` + `.kw-tabbar` / `.kw-tab`、`.kw-seg`、`.kw-kpis` / `.kw-kpi`、`.kw-mini-stats`、`.kw-panel`、`.kw-row`、`.kw-table`、`.kw-btn(-primary/-tinted/-danger/-ghost/-sm)`、`.kw-icon-btn`、`.kw-search`、`.kw-select`、`.kw-switch`、`.kw-field`、`.kw-chip`、`.kw-avatar`、`.kw-modal` + `.kw-modal-card`、toast `.notification`。每個頁面都載入（透過 `_navbar.html`；首頁直接載入）。 |
 | `_navbar.css` / `_navbar.html` | 原本的固定工具列；主要導覽（Marshal / Tools / Planners / About / Private）改為置中（EAU 版面），右側 Manage ▾（Admin Panel、Users & API keys、Groups、Web Log、DB Status）與使用者選單（頂端顯示姓名 / email / 角色）；≤900px 變成下拉式選單面板。 |
 | `auth/templates/_admin_nav.html` | 管理區共用分頁列（Overview / Users / Groups / Access / Operations ｜ DB Status / Web Log），`/admin`、`/admin/database`、`/admin/log` 都 include。在 `/admin` 上前五個切換頁內分頁（網址 `#users` 等，可直接連結、可按上一頁），在另兩頁是連回 `/admin#<tab>` 的連結。 |
 | `admin.html` / `admin.css` / `admin.js` | 管理後台：每個分頁 = 頁首 + 內容；Overview 先列「Needs a decision」（加入群組 / API key 申請，可直接核准），再是最近登入、DETECT、排程、System（開放註冊開關等）。Users：角色分段篩選 + 群組 + 搜尋，手機版表格變卡片。 |
@@ -222,6 +222,6 @@ kinder_web_blueprint/
 
 注意事項：
 
-- `_navbar.html` 在 `<body>` 內載入 `_theme.css`，所以它排在各頁自己的 CSS **之後**：同樣權重時 theme 會贏。頁面 CSS 要覆寫 `kw-*` 規則時需提高權重（例：`.kw-page.profile-page`、`.kw-panel.req-banner`、`body .kw-subnav`）。
+- `_navbar.html` 在 `<body>` 內載入 `theme.css + components.css`，所以它排在各頁自己的 CSS **之後**：同樣權重時 theme 會贏。頁面 CSS 要覆寫 `kw-*` 規則時需提高權重（例：`.kw-page.profile-page`、`.kw-panel.req-banner`、`body .kw-subnav`）。
 - 新增頁面：`<head>` 的 viewport meta 用 `width=device-width, initial-scale=1.0, viewport-fit=cover`，下一行 `{% include '_pwa_head.html' %}`；body 裡 include `_navbar.html`。
 - 其他頁面仍沿用各自的 CSS；要逐頁改版時，用 `kw-page-head` + `kw-panel` 等元件重排，硬編碼顏色換成 `--kw-*` token。

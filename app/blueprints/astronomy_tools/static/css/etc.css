@@ -5,7 +5,7 @@
    host page can't restyle anything outside the calculator.
 
    Tokens are declared as `var(--kw-*, <fallback>)`: mounted inside Kinder the
-   host's _theme.css already defines --kw-accent, --kw-border, --kw-space-* and
+   host's theme.css already defines --kw-accent, --kw-border, --kw-space-* and
    friends, so the calculator inherits the site's theme; standalone (or on any
    host without those variables) the fallbacks kick in and it renders
    identically on its own. The fallbacks are Kinder's own values, read off

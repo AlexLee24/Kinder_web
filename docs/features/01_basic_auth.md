@@ -146,7 +146,7 @@ app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 
 檔案：`app/blueprints/basic/templates/_navbar.html`（被 28 個模板 include，含首頁）。2026-10 起主要導覽置中（EAU_Web 的版面），外觀與結構其餘維持原樣。內容依序為：
 
-1. **樣式**：載入 `css/_theme.css`、`css/_navbar.css`，`{% include '_favicon.html' %}`。因為它在 `<body>` 內，這兩個 CSS 排在各頁自己的 CSS 之後。
+1. **樣式**：載入 `css/theme.css + components.css`、`css/_navbar.css`，`{% include '_favicon.html' %}`。因為它在 `<body>` 內，這兩個 CSS 排在各頁自己的 CSS 之後。
 2. **`<header id="kw-navbar">`**：
    - Logo `<a href="/">`（`icon/Kinder_light.png` + 文字 Kinder）、漢堡按鈕（≤900px）。
    - **`ul.nav-left`**（置中，所有人可見）：
@@ -410,7 +410,7 @@ app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 | 檔案 | 說明 |
 |---|---|
 | `app/routes/basic/templates/home.html` | 首頁；不含 navbar；載入 `css/home.css`、`js/home.js`、`js/home_gallery.js` |
-| `app/routes/basic/templates/_navbar.html` | 全站導覽列 + flash + 內嵌 script；載入 `css/_theme.css`、`css/_navbar.css` |
+| `app/routes/basic/templates/_navbar.html` | 全站導覽列 + flash + 內嵌 script；載入 `css/theme.css + components.css`、`css/_navbar.css` |
 | `app/routes/basic/templates/_favicon.html` | favicon `<link>` |
 | `app/routes/auth/templates/login.html` | 登入頁；載入 `css/login.css` |
 | `app/routes/auth/templates/profile.html` | 個人資料頁；載入 `css/profile.css`、`js/profile.js` |
@@ -419,7 +419,7 @@ app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 
 | 檔案 | 行數 | 備註 |
 |---|---|---|
-| `app/routes/basic/static/css/_theme.css` | 87 | 全站設計 token（TASA Explorer 字型 via Google Fonts、金色 accent `#C5A059`）；註解明言「除首頁外每頁載入」 |
+| `app/routes/basic/static/css/theme.css + components.css` | 87 | 全站設計 token（TASA Explorer 字型 via Google Fonts、金色 accent `#C5A059`）；註解明言「除首頁外每頁載入」 |
 | `app/routes/basic/static/css/_navbar.css` | 723 | header 固定 60px；未使用 `--navbar-bg-image` |
 | `app/routes/basic/static/css/home.css` | 1669 | 首頁；`.db-offline-banner`；背景 `../photo/background.jpg`；無 slideshow 樣式 |
 | `app/routes/auth/static/css/login.css` | 227 | 背景 `../photo/background_login.jpg`；`.admin-login-*` |

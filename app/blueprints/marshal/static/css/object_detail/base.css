@@ -1,5 +1,5 @@
 /* Base styles and CSS variables */
-/* html fluid-size is handled by _theme.css (loaded by _base.html) */
+/* html fluid-size is handled by components.css (loaded by _base.html) */
 
 :root {
     --primary-color: var(--kw-accent);
@@ -24,7 +24,7 @@
     box-sizing: border-box;
 }
 
-/* The page background, font, selection colour and scrollbars come from _theme.css / shell.css. */
+/* The page background, font, selection colour and scrollbars come from components.css / shell.css. */
 
 /* Animations */
 @keyframes fadeInUp {

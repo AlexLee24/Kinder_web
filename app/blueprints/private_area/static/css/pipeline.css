@@ -1,4 +1,4 @@
-/* Pipeline — built on the kw-* components in _theme.css. Hub = kw-dash (wizard + workspace list); the workspace's
+/* Pipeline — built on the kw-* components in components.css. Hub = kw-dash (wizard + workspace list); the workspace's
    Set up & run tab keeps its own wider side column for the run log. */
 .pl-page [hidden] { display: none !important; }
 .pl-page :is(input, select, textarea, button) { box-sizing: border-box; min-width: 0; max-width: 100%; }

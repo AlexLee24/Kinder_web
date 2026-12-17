@@ -186,14 +186,14 @@
 ## 前端檔案
 
 ### 模板
-- `app/routes/marshal/templates/marshal.html`（671 行）。`include` 了 `_navbar.html`（`app/routes/basic/templates/_navbar.html`；載入 `css/_theme.css`、`css/_navbar.css`，並顯示 flash 訊息）與 `_favicon.html`。模板內另有一段 inline `<style>`（`.loading-overlay`）。
+- `app/routes/marshal/templates/marshal.html`（671 行）。`include` 了 `_navbar.html`（`app/routes/basic/templates/_navbar.html`；載入 `css/theme.css + components.css`、`css/_navbar.css`，並顯示 flash 訊息）與 `_favicon.html`。模板內另有一段 inline `<style>`（`.loading-overlay`）。
 - 同目錄的 `object_detail.html` 屬物件詳細頁（別章）。
 
 ### CSS（`app/routes/marshal/static/css/marshal/`）
 | 檔案 | 用途 |
 |---|---|
 | `marshal.css` | 進入點，依序 `@import` 下列 12 個 partial：`_variables, _base, _components, _layout, _filters, _cards, _table, _compact, _modals, _responsive, _left_redesign, _filter_modal_redesign` |
-| `_variables.css` | `:root` 色彩／間距／圓角等 token，橋接到全站 `_theme.css` 的 `--kw-*` 變數 |
+| `_variables.css` | `:root` 色彩／間距／圓角等 token，橋接到全站 `theme.css + components.css` 的 `--kw-*` 變數 |
 | `_base.css` | reset、`body` 字型與固定背景圖 `photo/background.png`、glass 效果基底 |
 | `_components.css` | 按鈕、`.status-row`（含 `.active`）、舊版 `.small-stat-card` 系列、`.spinner`、通知等共用元件 |
 | `_layout.css` | `.marshal-container`、`.top-section-split`（左控制面板 34% + 右側 widget 面板）、`.status-row` 佈局、`.side-widget` 版面 |

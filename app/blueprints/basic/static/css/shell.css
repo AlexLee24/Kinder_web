@@ -4,7 +4,7 @@
    (hover shows the groups; a floating bottom tab bar on phones), the page bar, the <main> content column,
    page-change feedback, flash messages and the install banner.
    Background: one photo fixed to the window under a 60% black mask; colourless glass (EAU_Web
-   docs/web_design_system.md §1–§3). Colour tokens live in _theme.css; this file only uses them.
+   docs/web_design_system.md §1–§3). Colour tokens live in theme.css; this file only uses them.
    ================================================================ */
 
 body.shell {
@@ -289,7 +289,7 @@ body.shell.has-pagebar { --sh-views-h: 0px; }
 
 /* ── <main>: every page's content column. Left edge = rail + --sh-page-x, right edge = the top bar's right edge
    − --sh-page-x (phones: 16px both sides). Pages lay out inside with the kw-list / kw-dash / kw-tool / kw-read
-   layouts from _theme.css instead of their own centred max-widths. ── */
+   layouts from theme.css instead of their own centred max-widths. ── */
 body.shell { --sh-edge-r: calc(var(--sh-gap) + var(--sh-page-x)); }
 .sh-main { display: block; min-width: 0; margin: 0 var(--sh-edge-r) 48px var(--sh-page-x); }
 

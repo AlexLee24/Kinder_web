@@ -1,5 +1,5 @@
 :root {
-    /* Primary Colors — bridge to _theme.css tokens */
+    /* Primary Colors — bridge to theme.css tokens */
     --primary-green: var(--kw-accent);
     --primary-green-dark: var(--kw-accent-dark);
     --primary-green-light: var(--kw-accent-hover);

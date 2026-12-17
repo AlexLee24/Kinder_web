@@ -1,5 +1,5 @@
 /* ==================== VISIBILITY PLOT (interactive_planner.html) ====================
-   Layout comes from _theme.css: .kw-page > .kw-tool (.kw-tool-side settings + .plot-panel), panels are .kw-panel.
+   Layout comes from components.css: .kw-page > .kw-tool (.kw-tool-side settings + .plot-panel), panels are .kw-panel.
    This file only styles the page's own widgets: fields, target rows, the plot surface, DB search dropdown. */
 
 .ip-page { --text-muted: var(--kw-text-muted); }   /* used inline by the page script ("No targets added.") */
