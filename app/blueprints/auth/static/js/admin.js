@@ -5,14 +5,7 @@ let currentGroupName = '';
 let availableUsers = [];
 
 // Escape a value for use in HTML text or a quoted attribute (also escapes quotes).
-function escapeHtml(value) {
-    return String(value == null ? '' : value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+function escapeHtml(value) { return KW.esc(value); }
 
 // Populated from <script type="application/json" id="adminGroupsData"> injected by Jinja
 const ADMIN_GROUPS = (function () {

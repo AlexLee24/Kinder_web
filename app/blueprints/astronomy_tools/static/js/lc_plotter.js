@@ -1482,9 +1482,7 @@ function colorToHex(color) {
     if (m) return '#' + [m[1],m[2],m[3]].map(x => (+x).toString(16).padStart(2,'0')).join('');
     return '#888888';
 }
-function escHtml(str) {
-    return String(str == null ? '' : str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-}
+function escHtml(str) { return KW.esc(str); }
 
 function showToast(msg, type = 'ok') {
     const el = document.getElementById('lcpToast');

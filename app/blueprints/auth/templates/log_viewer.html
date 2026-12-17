@@ -536,9 +536,7 @@
             }
         });
 
-        function esc(s) {
-            return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        }
+        function esc(s) { return KW.esc(s); }
 
         // Color palette for different log sources
         const SRC_COLORS = [

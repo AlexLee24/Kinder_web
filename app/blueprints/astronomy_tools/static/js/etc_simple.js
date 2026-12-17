@@ -226,11 +226,7 @@
     }
 
     // ── Rendering ───────────────────────────────────────────────────────────
-    function esc(text) {
-        return String(text).replace(/[&<>"']/g, function (c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
-    }
+    function esc(text) { return KW.esc(text); }
     function fmtSeconds(s) {
         return (s < 10 && s % 1 ? s.toFixed(1) : Math.round(s)) + ' s';
     }

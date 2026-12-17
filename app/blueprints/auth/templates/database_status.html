@@ -309,14 +309,7 @@
         let refreshTimer = null;
         let recommendedRows = [];
 
-        function esc(text) {
-            return String(text ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
+        function esc(text) { return KW.esc(text); }
 
         function setBanner(message, kind) {
             const el = document.getElementById('statusBanner');

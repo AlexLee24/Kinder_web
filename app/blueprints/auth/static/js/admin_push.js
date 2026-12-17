@@ -3,7 +3,7 @@
 (function () {
     'use strict';
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const esc = KW.esc;
     const page = $('apPage');
     if (!page) return;
     let PEOPLE = [];
@@ -15,13 +15,7 @@
     const open = new Set();
     const form = $('apForm');
 
-    function toast(msg, type) {
-        const n = document.createElement('div');
-        n.className = 'notification notification-' + (type || 'info');
-        n.textContent = msg;
-        document.body.appendChild(n);
-        setTimeout(() => { n.style.animation = 'notificationSlideOut 0.25s forwards'; setTimeout(() => n.remove(), 260); }, 3400);
-    }
+    function toast(msg, type) { return KW.toast(msg, type); }
     function post(url, body) {
         return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify(body || {}) }).then((r) => r.json().catch(() => ({})).then((d) => { d.status = r.status; return d; }));

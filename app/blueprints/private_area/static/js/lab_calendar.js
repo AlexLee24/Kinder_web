@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const esc = KW.esc;
     const page = $('lcPage');
     if (!page) return;
     let DATA = { series: {}, occ: [] };
@@ -26,13 +26,7 @@
         set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private window */ } },
     };
 
-    function toast(msg, type) {
-        const n = document.createElement('div');
-        n.className = 'notification notification-' + (type || 'info');
-        n.textContent = msg;
-        document.body.appendChild(n);
-        setTimeout(() => { n.style.animation = 'notificationSlideOut 0.25s forwards'; setTimeout(() => n.remove(), 260); }, 2800);
-    }
+    function toast(msg, type) { return KW.toast(msg, type); }
     // After a change: show it in place at once, then load the page again under a new URL. A plain location.reload()
     // could bring the old page back (iPhone home-screen app, 2026-11-26: Volunteer looked done, the week still open
     // until a manual refresh); a URL never seen before cannot come from any cache.
@@ -62,15 +56,7 @@
         cell.prepend(tag);
     }
 
-    function api(url, method, body) {
-        return fetch(url, {
-            method: method || 'GET', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: body === undefined ? undefined : JSON.stringify(body),
-        }).then((r) => r.json().catch(() => ({})).then((d) => {
-            if (!r.ok || d.success === false) throw new Error(d.error || ('HTTP ' + r.status));
-            return d;
-        }));
-    }
+    function api(url, method, body) { return KW.api(url, { method: method || 'GET', body: body }); }
 
     // ── dates (strings are Taiwan dates, so no time-zone maths in the browser) ──
     const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

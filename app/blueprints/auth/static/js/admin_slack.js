@@ -3,7 +3,7 @@
 (function () {
     'use strict';
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const esc = KW.esc;
     if (!$('asPage')) return;
     let TEMPLATES = [], CHANNELS = [];
     try { TEMPLATES = JSON.parse($('asTemplates').textContent) || []; } catch (e) { /* none */ }
@@ -14,13 +14,7 @@
     const EMOJI = { rotating_light: '🚨', bell: '🔔', calendar: '📅', telescope: '🔭', white_check_mark: '✅', warning: '⚠️',
         wave: '👋', star: '⭐', iphone: '📱', tada: '🎉', pray: '🙏', eyes: '👀', sunrise: '🌅', crescent_moon: '🌙', satellite: '🛰️' };
 
-    function toast(msg, type) {
-        const n = document.createElement('div');
-        n.className = 'notification notification-' + (type || 'info');
-        n.textContent = msg;
-        document.body.appendChild(n);
-        setTimeout(() => { n.style.animation = 'notificationSlideOut 0.25s forwards'; setTimeout(() => n.remove(), 260); }, 3400);
-    }
+    function toast(msg, type) { return KW.toast(msg, type); }
     document.querySelectorAll('time[data-local]').forEach((t) => {
         const d = new Date(t.getAttribute('datetime'));
         if (!isNaN(d)) t.textContent = d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });

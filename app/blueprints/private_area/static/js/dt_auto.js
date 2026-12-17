@@ -21,19 +21,7 @@
     let data = null, night = null, refreshTimer = null, latest = {}, selected = null, wsTimer = null;
     const lcCache = {}, astro = {};
 
-    function el(tag, attrs, ...kids) {
-        const n = document.createElement(tag);
-        for (const [k, v] of Object.entries(attrs || {})) {
-            if (v == null || v === false) continue;
-            if (k === 'text') n.textContent = v;
-            else if (k === 'class') n.className = v;
-            else if (k === 'html') n.innerHTML = v;
-            else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-            else n.setAttribute(k, v === true ? '' : v);
-        }
-        for (const c of kids.flat(Infinity)) if (c != null && c !== false) n.append(c);
-        return n;
-    }
+    function el(tag, attrs, ...kids) { return KW.el(tag, attrs, ...kids); }
     const band = f => { const s = String(f || '').trim(); return (s.length > 1 && /p$/i.test(s) ? s.slice(0, -1) : s).toLowerCase(); };
     const col = f => FCOL[f] || FCOL[band(f)] || '#9a9aa5';
     const fchip = f => el('span', { class: 'dta-f', style: `--fc:${col(f)}`, text: f });

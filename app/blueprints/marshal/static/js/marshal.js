@@ -1,13 +1,5 @@
 // Escape server data before it goes into innerHTML / attribute values.
-function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+function escapeHtml(value) { return KW.esc(value); }
 
 // Global variables
 let currentView = 'cards';

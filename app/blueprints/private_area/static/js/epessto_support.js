@@ -365,14 +365,7 @@ async function generateReportPdf(previewMode) {
     }
 }
 
-function escapeHtml(text) {
-    return String(text == null ? '' : text)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-}
+function escapeHtml(text) { return KW.esc(text); }
 
 function buildObjectLink(targetName) {
     const normalized = String(targetName || '').trim().replace(/\s+/g, '');

@@ -14,11 +14,7 @@
     var more = document.getElementById('pdMore');
     var seq = 0, timer = null, current = '', shown = 0, total = 0;
 
-    function esc(s) {
-        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
-        });
-    }
+    function esc(s) { return KW.esc(s); }
     function fmt(n) { return Number(n).toLocaleString('en-US'); }
     function hours(h) { return h >= 10 ? Math.round(h) + ' h' : (h >= 0.05 ? h.toFixed(1) + ' h' : '< 0.1 h'); }
     function secs(s) { return s >= 3600 ? hours(s / 3600) : (s >= 60 ? Math.round(s / 60) + ' min' : Math.round(s) + ' s'); }

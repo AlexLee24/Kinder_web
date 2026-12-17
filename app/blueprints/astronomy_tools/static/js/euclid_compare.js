@@ -7,7 +7,7 @@
     if (!page || !window.FitsStretch) return;
     const FS = window.FitsStretch;
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const esc = KW.esc;
     const SOURCES = {
         vis: {label: 'Euclid VIS', bands: ['VIS']},
         nisp: {label: 'Euclid NISP H / J / Y', bands: ['NIR_H', 'NIR_J', 'NIR_Y']},

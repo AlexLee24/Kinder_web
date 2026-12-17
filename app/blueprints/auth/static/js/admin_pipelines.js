@@ -2,15 +2,7 @@
 (function () {
     'use strict';
     const $ = (id) => document.getElementById(id);
-    function el(tag, attrs, ...kids) {
-        const n = document.createElement(tag);
-        for (const [k, v] of Object.entries(attrs || {})) {
-            if (v == null) continue;
-            if (k === 'text') n.textContent = v; else if (k === 'class') n.className = v; else n.setAttribute(k, v);
-        }
-        for (const c of kids.flat()) if (c != null && c !== '') n.append(c);
-        return n;
-    }
+    function el(tag, attrs, ...kids) { return KW.el(tag, attrs, ...kids); }
     const gb = (b) => b == null ? '—' : (b / 1073741824).toFixed(b >= 10 * 1073741824 ? 0 : 1) + ' GB';
     const ago = (t) => {
         if (!t) return '—';

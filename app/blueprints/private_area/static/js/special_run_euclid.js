@@ -7,7 +7,7 @@
     const page = document.getElementById('srPage');
     if (!page) return;
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const esc = KW.esc;
     const fileUrl = (slug, f) => page.dataset.file.replace('SLUG', encodeURIComponent(slug)).replace('FNAME', f);
     const pixUrl = (slug, b) => page.dataset.pixels.replace('SLUG', encodeURIComponent(slug)).replace('BAND', b);
     const LS = 'https://www.legacysurvey.org/viewer';

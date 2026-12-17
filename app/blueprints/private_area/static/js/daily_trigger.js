@@ -13,14 +13,7 @@ let searchTimeout = null;
 let targetCoordDisplayMode = 'sexagesimal';
 
 // Escape any server/user-derived value before inserting it into HTML.
-function escapeHtml(value) {
-    return String(value == null ? '' : value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+function escapeHtml(value) { return KW.esc(value); }
 
 // Only allow http(s) and same-site relative URLs in href/src; anything else becomes '#'.
 function safeUrl(value) {
