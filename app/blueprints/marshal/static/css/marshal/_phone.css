@@ -57,7 +57,7 @@
         border-radius: var(--kw-radius-lg);
         background: var(--kw-card-bg);
         border: 1px solid var(--kw-border);
-        border-left: 3px solid rgba(255, 255, 255, 0.2);
+        border-left: 3px solid var(--kw-border-med);
     }
     .objects-table .data-table tbody tr.tag-object   { border-left-color: var(--inbox-color); }
     .objects-table .data-table tbody tr.tag-followup { border-left-color: var(--followup-color); }

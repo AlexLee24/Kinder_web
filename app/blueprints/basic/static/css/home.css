@@ -11,7 +11,7 @@ body.home-page *, body.home-page *::before, body.home-page *::after { box-sizing
     font-size: var(--kw-text-sm);
     font-weight: 600;
     background: rgba(255, 69, 58, 0.92);
-    color: #fff;
+    color: var(--kw-text-white);
 }
 
 /* ── Hero pieces (layout in the first-screen section below) ── */
@@ -30,7 +30,7 @@ body.home-page *, body.home-page *::before, body.home-page *::after { box-sizing
 }
 .home-btn-primary { background: var(--kw-accent); color: var(--kw-accent-contrast); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 16px color-mix(in srgb, var(--color-accent) 25%, transparent); }
 .home-btn-primary:hover { background: var(--kw-accent-hover); transform: translateY(-1px); }
-.home-btn-secondary { background: rgba(255, 255, 255, 0.10); color: #fff; border-color: rgba(255, 255, 255, 0.22); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.home-btn-secondary { background: var(--kw-surface-hover); color: var(--kw-text-white); border-color: rgba(255, 255, 255, 0.22); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .home-btn-secondary:hover { background: rgba(255, 255, 255, 0.16); }
 .home-btn:active { transform: scale(0.98); }
 .home-btn svg { width: 16px; height: 16px; }
@@ -52,7 +52,7 @@ body.home-page *, body.home-page *::before, body.home-page *::after { box-sizing
 .home-gallery-item .home-gallery-overlay {
     position: absolute; inset: auto 0 0 0; padding: 32px 14px 12px;
     background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
-    color: #fff; opacity: 0; transition: opacity var(--kw-transition-fast);
+    color: var(--kw-text-white); opacity: 0; transition: opacity var(--kw-transition-fast);
 }
 .home-gallery-item:hover .home-gallery-overlay { opacity: 1; }
 .home-gallery-item .home-gallery-title { margin: 0; font-size: var(--kw-text-sm); font-weight: 600; }
@@ -64,7 +64,7 @@ body.home-page *, body.home-page *::before, body.home-page *::after { box-sizing
 .home-footer { border-top: 1px solid var(--kw-border); padding: 24px clamp(16px, 3vw, 32px) 40px; color: var(--kw-text-muted); font-size: max(0.75rem, 11px); }
 .home-footer-inner { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
 .home-footer a { display: inline-flex; align-items: center; min-height: 32px; color: var(--kw-text-secondary); text-decoration: none; }   /* 32px tap height, row height unchanged */
-.home-footer a:hover { color: #fff; }
+.home-footer a:hover { color: var(--kw-text-white); }
 .bottom-bar-left, .bottom-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 /* ── Lightbox ─────────────────────────────────────────────────── */
@@ -77,7 +77,7 @@ body.home-page *, body.home-page *::before, body.home-page *::after { box-sizing
     width: 48px; height: 48px; padding: 0;
     display: flex; align-items: center; justify-content: center;
     border-radius: 50%; border: 1px solid var(--kw-border-med);
-    background: rgba(255, 255, 255, 0.10); color: #fff; cursor: pointer;
+    background: var(--kw-surface-hover); color: var(--kw-text-white); cursor: pointer;
     transition: var(--kw-transition);
 }
 .home-lightbox-close:hover, .home-lightbox-nav:hover { background: rgba(255, 255, 255, 0.2); }
@@ -133,15 +133,14 @@ body.home-page *, body.home-page *::before, body.home-page *::after { box-sizing
 .home-upload-hint { margin: 0; font-size: var(--kw-text-xs); color: var(--kw-text-muted); }
 .home-image-preview { position: relative; margin-top: 12px; border-radius: var(--kw-radius-md); overflow: hidden; }
 .home-image-preview img { display: block; width: 100%; max-height: 260px; object-fit: cover; }
-.home-remove-btn { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 18px; line-height: 1; }
+.home-remove-btn { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.65); color: var(--kw-text-white); font-size: 18px; line-height: 1; }
 .home-message { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 12px 14px; border-radius: var(--kw-radius-md); font-size: var(--kw-text-sm); }
 .home-message svg { width: 18px; height: 18px; flex: 0 0 auto; }
 .home-message p { margin: 0; }
 .home-message-success { background: rgba(48, 209, 88, 0.14); color: #4CD964; border: 1px solid rgba(48, 209, 88, 0.3); }
 .home-message-error { background: rgba(255, 69, 58, 0.14); color: #FF6B61; border: 1px solid rgba(255, 69, 58, 0.3); }
-.home-spinner { width: 16px; height: 16px; animation: kwSpin 0.9s linear infinite; }
+.home-spinner { width: 16px; height: 16px; animation: kw-spin 0.9s linear infinite; }
 .home-spinner circle { stroke-dasharray: 40 24; }
-@keyframes kwSpin { to { transform: rotate(360deg); } }
 
 /* ── Responsive ───────────────────────────────────────────────── */
 @media (max-width: 900px) {
@@ -172,7 +171,7 @@ body.shell .sh-hello.main-banner {
 .sh-hello .home-logo { width: clamp(64px, 8.5vw, 120px); height: auto; }
 .sh-hello h1 {
     margin: 0; font-size: clamp(3.5rem, 9vw, 7.5rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1;
-    color: #fff; text-shadow: 0 8px 40px rgba(0, 0, 0, 0.55);
+    color: var(--kw-text-white); text-shadow: 0 8px 40px rgba(0, 0, 0, 0.55);
 }
 .sh-hello h1 .kl { display: inline-block; }
 .sh-hello h2 { margin: 12px 0 0; font-size: clamp(1.15rem, 2.2vw, 1.6rem); font-weight: 500; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.88); }

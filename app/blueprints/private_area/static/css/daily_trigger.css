@@ -8,7 +8,7 @@
 .dt-page .pa-off-chip {
     display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px;
     font-size: 0.6875rem; font-weight: 600; letter-spacing: normal; text-transform: none;
-    color: var(--kw-text-muted); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.10);
+    color: var(--kw-text-muted); background: var(--kw-surface); border: 1px solid rgba(255, 255, 255, 0.10);
 }
 .dt-page tr.pa-row-off .pa-td-coord { font-size: 0.6875rem; line-height: 1.35; }
 .dt-page tr.pa-row-off .pa-td-priority { color: var(--kw-text-muted) !important; }
@@ -90,7 +90,7 @@
 .dt-page .pa-lo-lab { display: block; font-size: 0.6875rem; color: var(--kw-text-muted); margin-bottom: 1px; }
 .dt-page .pa-exp-rep { margin-left: 4px; font-size: 0.8125rem; color: var(--kw-text-secondary); }
 .dt-page tr.pa-row-off .pa-exp-rep { font-size: 0.6875rem; }
-.dt-page .pa-td-exp .pa-td-total-exp { font-size: 1rem; color: var(--kw-text-primary, #f5f5f7); margin-bottom: 8px; }
+.dt-page .pa-td-exp .pa-td-total-exp { font-size: 1rem; color: var(--kw-text-primary, var(--kw-text-primary)); margin-bottom: 8px; }
 .dt-page .pa-target-table th { vertical-align: bottom; white-space: normal; }
 .dt-page .pa-td-last-obs { font-size: 0.8125rem; color: var(--kw-text-secondary); line-height: 1.35; }
 .dt-page .pa-last-obs-val { display: inline-block; font-family: var(--kw-font-mono, monospace); }
@@ -160,12 +160,8 @@
     border-radius: 50%;
     border: 2px solid var(--kw-accent-dim);
     border-top-color: var(--kw-accent);
-    animation: pa-log-spin 0.85s linear infinite;
+    animation: kw-spin 0.85s linear infinite;
     flex-shrink: 0;
-}
-@keyframes pa-log-spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
 }
 
 /* Scroll-to-top button styles */
@@ -207,10 +203,10 @@
 .pa-log-controls .pa-input { height: 40px; padding: 6px 10px; box-sizing: border-box; }
 .pa-log-controls select.pa-input { display: inline-flex; align-items: center; justify-content: center; }
 /* Normalize the Show Filter label and checkbox to match button height */
-.pa-log-controls > label { height: 40px; display: inline-flex; align-items: center; gap: 8px; color: #fff; margin-left: 15px; font-size: 14px; }
+.pa-log-controls > label { height: 40px; display: inline-flex; align-items: center; gap: 8px; color: var(--kw-text-white); margin-left: 15px; font-size: 14px; }
 .pa-log-controls > label input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 /* Make the Show Filter button visually match other control buttons (rounded black background) */
-.pa-btn-filter-toggle { background: rgba(0,0,0,0.6); border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; }
+.pa-btn-filter-toggle { background: var(--kw-scrim); border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; }
 .pa-btn-filter-toggle:hover { background: rgba(0,0,0,0.7); }
 .pa-btn-filter-toggle span { color: inherit; font-size: 14px; }
 .pa-btn-filter-toggle.active { background: var(--kw-accent-dim); border: 1px solid var(--kw-accent-border); }
@@ -306,7 +302,7 @@ body[data-page="private_area.daily_trigger"] ::selection { background: var(--kw-
 /* priority levels keep their own colours (urgent red, high orange, normal blue): they encode meaning */
 .dt-page .pa-priority-tag { border-radius: var(--kw-radius-sm); }
 .dt-page .pa-priority-tag.normal { background: rgba(10, 132, 255, 0.15); color: #74B9FF; border-color: rgba(116, 185, 255, 0.3); }
-.dt-page .pa-btn-checklist-action { min-height: 30px; border-radius: var(--kw-radius-md); border-color: var(--kw-border-med); color: var(--kw-text-primary); background: var(--kw-surface, rgba(255,255,255,0.06)); }
+.dt-page .pa-btn-checklist-action { min-height: 30px; border-radius: var(--kw-radius-md); border-color: var(--kw-border-med); color: var(--kw-text-primary); background: var(--kw-surface, var(--kw-surface)); }
 .dt-page .pa-btn-checklist-action:hover { background: var(--kw-surface-hover); color: var(--kw-text-white); }
 .dt-page .pa-script-tele-tabs { gap: 2px; padding: 3px; border-radius: var(--kw-radius-md); background: var(--color-surface); border: 1px solid var(--kw-border); }
 .dt-page .pa-script-tele-tab { min-height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--kw-text-secondary); }
@@ -321,7 +317,7 @@ body[data-page="private_area.daily_trigger"] ::selection { background: var(--kw-
 /* Buttons → kw-btn looks (40px, radius 10; primary = amber with dark text) */
 body[data-page="private_area.daily_trigger"] :is(.pa-btn-log-action, .pa-log-controls .pa-btn-log-action, .pa-btn-filter-toggle) {
     min-height: 40px; height: auto; margin: 0; padding: 0 14px; border-radius: var(--kw-radius-md);
-    background: var(--kw-surface, rgba(255,255,255,0.06)); border: 1px solid var(--kw-border-med); color: var(--kw-text-primary);
+    background: var(--kw-surface, var(--kw-surface)); border: 1px solid var(--kw-border-med); color: var(--kw-text-primary);
     font-size: 0.875rem; font-weight: 600;
 }
 body[data-page="private_area.daily_trigger"] :is(.pa-btn-log-action, .pa-btn-filter-toggle):hover { background: var(--kw-surface-hover); color: var(--kw-text-white); }
@@ -335,7 +331,7 @@ body[data-page="private_area.daily_trigger"] :is(.pa-btn-send-trigger, .pa-btn-s
 body[data-page="private_area.daily_trigger"] :is(.pa-btn-send-trigger, .pa-btn-save):hover { background: var(--kw-accent-hover); }
 body[data-page="private_area.daily_trigger"] .pa-btn-cancel { min-height: 40px; border-radius: var(--kw-radius-md); }
 body[data-page="private_area.daily_trigger"] .pa-btn-cancel:hover { background: rgba(255, 255, 255, 0.07); color: var(--kw-text-white); }
-body[data-page="private_area.daily_trigger"] .pa-btn-log-action:disabled:hover { background: var(--kw-surface, rgba(255,255,255,0.06)); }
+body[data-page="private_area.daily_trigger"] .pa-btn-log-action:disabled:hover { background: var(--kw-surface, var(--kw-surface)); }
 .dt-page .pa-btn-action:hover { background: var(--kw-accent-dim); }
 .dt-page .pa-action-row-btns { border-radius: var(--kw-radius-md); }
 

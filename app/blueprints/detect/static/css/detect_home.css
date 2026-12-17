@@ -14,7 +14,7 @@
 .detect-home-container kbd {
     display: inline-block; padding: 0 6px; margin: 0 1px; border-radius: 4px;
     border: 1px solid rgba(255, 255, 255, 0.22); border-bottom-width: 2px;
-    background: rgba(255, 255, 255, 0.08); color: #fff; font-size: max(0.82em, 11px); font-weight: 600; line-height: 1.5;
+    background: rgba(255, 255, 255, 0.08); color: var(--kw-text-white); font-size: max(0.82em, 11px); font-weight: 600; line-height: 1.5;
 }
 .lead em { color: var(--kw-text-white); font-style: italic; }
 .lead strong { color: var(--kw-text-white); font-weight: 600; }
@@ -23,17 +23,13 @@
 .hs-badge { display: inline-block; padding: 2px 9px; border-radius: 6px; font-size: max(0.78em, 11px); font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
 .hs-confirmed { background: rgba(70,255,175,0.12); color: #46ffaf; border-color: rgba(70,255,175,0.4); }
 .hs-review    { background: rgba(255,217,61,0.12); color: #ffd93d; border-color: rgba(255,217,61,0.5); }
-.hs-none      { background: rgba(138,143,138,0.12); color: #b0b5b0; border-color: rgba(138,143,138,0.4); }
+
 .tag-chip { display: inline-block; padding: 1px 7px; margin: 1px 3px 1px 0; border-radius: 5px; font-size: max(0.74em, 11px); font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
-.tag-hot  { background: rgba(255,82,82,0.14);  color: #ff8080; border-color: rgba(255,82,82,0.35); }
-.tag-cool { background: rgba(150,180,255,0.1); color: #a8c0ff; border-color: rgba(150,180,255,0.32); }
+
 .tag-veto { background: rgba(120,120,120,0.1); color: #999;    border-color: rgba(120,120,120,0.3); }
-.tag-warn { background: rgba(255,217,61,0.1);  color: #ffd93d; border-color: rgba(255,217,61,0.35); }
+
 .score-chip { display: inline-block; min-width: 26px; padding: 1px 7px; border-radius: 6px; text-align: center; font-weight: 600; font-size: max(0.82em, 11px); border: 1px solid transparent; }
-.score-hi  { background: rgba(255,82,82,0.16);  color: #ff7070; border-color: rgba(255,82,82,0.4); }
-.score-mid { background: rgba(70,255,175,0.12); color: #46ffaf; border-color: rgba(70,255,175,0.3); }
-.score-lo  { background: rgba(255,255,255,0.05); color: #bbb; border-color: rgba(255,255,255,0.12); }
-.score-neg { background: rgba(120,120,120,0.08); color: #777; border-color: rgba(120,120,120,0.25); }
+
 .am-hot { color: #ff7070; font-weight: 600; }
 .am-peak { color: #46ffaf; font-weight: 600; }
 
@@ -47,8 +43,8 @@
     background: var(--kw-card-bg-2); border: 1px solid var(--kw-hairline);
     transition: border-color 0.15s, background 0.15s;
 }
-.ov-stat:hover { background: rgba(255,255,255,0.06); border-color: var(--kw-border-med); }
-.ov-n { font-size: 1.6rem; font-weight: 600; color: #fff; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ov-stat:hover { background: var(--kw-surface); border-color: var(--kw-border-med); }
+.ov-n { font-size: 1.6rem; font-weight: 600; color: var(--kw-text-white); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ov-l { font-size: max(0.68rem, 11px); color: var(--kw-text-muted); text-align: center; }
 .ov-review .ov-n { color: #ffd93d; } .ov-review { border-color: rgba(255,217,61,0.3); }
 .ov-confirmed .ov-n { color: #46ffaf; }
@@ -61,7 +57,7 @@
 .overview-top td { padding: 7px 6px; border-bottom: 1px solid var(--kw-hairline); vertical-align: middle; }
 .overview-top tbody tr:last-child td { border-bottom: 0; }
 .overview-top .num { font-variant-numeric: tabular-nums; }
-.ov-link { color: #fff; font-weight: 600; text-decoration: none; }
+.ov-link { color: var(--kw-text-white); font-weight: 600; text-decoration: none; }
 .ov-link:hover { color: var(--kw-accent); }
 .overview-empty { color: var(--kw-text-muted); font-style: italic; }
 .overview-top .ov-act { width: 1%; white-space: nowrap; text-align: right; }
@@ -74,7 +70,7 @@
     border-radius: var(--kw-radius-lg);
     background: var(--kw-accent-dim);
     border: 1px solid var(--kw-accent-border);
-    color: #fff; text-decoration: none;
+    color: var(--kw-text-white); text-decoration: none;
     transition: background 0.15s, border-color 0.15s;
 }
 .result-link.newest:hover { background: color-mix(in srgb, var(--color-accent) 24%, transparent); border-color: var(--kw-accent); }
@@ -107,7 +103,7 @@
 }
 .archive-btn .date { font-size: 1.05rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .archive-btn .count { font-size: 0.8rem; color: var(--kw-text-secondary); background: rgba(0,0,0,0.35); padding: 3px 10px; border-radius: 999px; }
-.archive-btn:hover { background: rgba(255,255,255,0.07); border-color: var(--kw-accent-border); color: #fff; }
+.archive-btn:hover { background: rgba(255,255,255,0.07); border-color: var(--kw-accent-border); color: var(--kw-text-white); }
 .archive-btn:hover .count { color: var(--kw-accent); }
 .archive-btn.no-match { cursor: default; color: var(--kw-text-muted); background: rgba(255,255,255,0.02); }
 .archive-btn.no-match:hover { background: rgba(255,255,255,0.02); border-color: var(--kw-hairline); color: var(--kw-text-muted); }
@@ -115,8 +111,6 @@
 .archive-btn-container { display: flex; justify-content: center; }
 
 /* Lens match (data highlight, not the UI accent) */
-
-
 
 .archive-btn.lens-match { border-color: rgba(255, 0, 127, 0.5); background: rgba(255, 0, 127, 0.05); }
 .archive-btn.lens-match:hover { border-color: #ff007f; background: rgba(255, 0, 127, 0.15); }
@@ -144,7 +138,7 @@
 .flow-human { border-color: rgba(255,217,61,0.45); background: rgba(255,217,61,0.05); }
 .flow-human .flow-num { background: #ffd93d; color: #000; }
 .flow-body { min-width: 0; }
-.flow-title { font-size: 1rem; color: #fff; font-weight: 600; margin-bottom: 4px; }
+.flow-title { font-size: 1rem; color: var(--kw-text-white); font-weight: 600; margin-bottom: 4px; }
 .flow-sum { font-size: 0.86rem; color: var(--kw-text-secondary); line-height: 1.5; }
 .flow-sum a { color: #ffd93d; text-decoration: none; font-weight: 600; }
 .flow-body details { margin-top: 8px; }
@@ -160,23 +154,17 @@
 .legend dt { white-space: nowrap; }
 .legend dd { margin: 0; }
 .legend-tags dt { white-space: normal; max-width: 200px; }
-.legend strong { color: #fff; }
+.legend strong { color: var(--kw-text-white); }
 @media (max-width: 1100px) { .overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ── Score rules block (partial _score_rules.html) ── */
 .score-rules { margin-top: 14px; padding: 12px 14px; border-radius: var(--kw-radius-lg); background: var(--kw-card-bg-2); border: 1px solid var(--kw-hairline); font-size: 0.82rem; line-height: 1.45; }
-.score-rules-title { font-weight: 600; color: #fff; margin-bottom: 8px; }
-.score-rules-sub { font-weight: 400; color: rgba(255,255,255,0.45); margin-left: 8px; font-size: max(0.78rem, 11px); }
-.score-rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 10px 24px; }
-.score-rules-head { font-size: max(0.72rem, 11px); font-weight: 600; margin-bottom: 4px; }
-.score-rules-head.neg { color: #ff7b72; } .score-rules-head.pos { color: #46ffaf; }
-.score-rules ul { list-style: none; margin: 0; padding: 0; }
-.score-rules li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; color: rgba(255,255,255,0.8); }
-.sr-delta { flex: 0 0 auto; min-width: 34px; text-align: center; font-weight: 600; border-radius: 6px; padding: 0 5px; font-variant-numeric: tabular-nums; }
-.sr-delta.neg { color: #ff7b72; background: rgba(255,123,114,0.12); } .sr-delta.pos { color: #46ffaf; background: rgba(70,255,175,0.12); }
-.sr-note { color: rgba(255,255,255,0.45); font-size: max(0.76rem, 11px); }
-.sr-text { flex: 1; min-width: 0; }
-.score-rules-foot { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); color: rgba(255,255,255,0.55); font-size: max(0.76rem, 11px); }
+
+ 
+
+ 
+
+.score-rules-foot { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--kw-hairline); color: rgba(255,255,255,0.55); font-size: max(0.76rem, 11px); }
 
 /* ── Phones: one column; the 7-column priority table becomes one card per object
    (name · score / host · M · z / tags · Judge) ── */
@@ -213,13 +201,8 @@
 }
 
 /* Highlight badges (_detect_badges.html): LENS MATCH = lens catalogue, Lens? = glSN?, SLSN? */
-.hl-row { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.hl-badge, .hl-badge-sm { display: inline-block; vertical-align: middle; font-weight: 600; white-space: nowrap; border-radius: 999px; }
-.hl-badge { padding: 3px 10px; font-size: max(0.75rem, 11px); }
-.hl-badge-sm { padding: 1px 7px; font-size: max(0.66rem, 11px); }
-.hl-lens { background: rgba(255, 0, 127, 0.18); color: #ff8cc6; border: 1px solid rgba(255, 0, 127, 0.7); }   /* solid tint like SLSN?, no gradient / glow */
-.hl-lens-cand { background: rgba(255, 0, 127, 0.12); color: #ff6fb4; border: 1px dashed rgba(255, 0, 127, 0.7); }
-.hl-slsn { background: rgba(255, 107, 97, 0.14); color: #ff8a80; border: 1px solid rgba(255, 107, 97, 0.65); }
+
+   /* solid tint like SLSN?, no gradient / glow */
 
 /* "Highest priority right now": To check / Checked tabs, a tick box before each name */
 .overview-top-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }

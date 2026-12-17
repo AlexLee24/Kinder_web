@@ -9,7 +9,7 @@
 .api-toc ul { list-style: none; margin: 0 0 12px; padding: 0; }
 .api-toc ul:last-child { margin-bottom: 0; }
 .api-toc a { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border-radius: var(--kw-radius-md); font-size: 0.8rem; color: var(--kw-text-secondary); text-decoration: none; }
-.api-toc a:hover { background: rgba(255, 255, 255, 0.06); color: var(--kw-text-white); }
+.api-toc a:hover { background: var(--kw-surface); color: var(--kw-text-white); }
 .api-toc a:not(.api-toc-top) > span:last-child { overflow-wrap: anywhere; font-family: var(--api-mono); font-size: max(0.76rem, 11px); }
 .api-toc h2 a.api-toc-sec { display: inline; padding: 0; font-size: inherit; color: inherit; }
 .api-toc h2 a.api-toc-sec:hover { background: none; color: var(--kw-text-white); }
@@ -51,7 +51,7 @@
 /* Params table */
 .api-table-wrap { margin: 14px 0; overflow-x: auto; border-radius: var(--kw-radius-md); border: 1px solid var(--kw-hairline); }
 .params-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-.params-table th { padding: 8px 12px; text-align: left; font-size: max(0.72rem, 11px); font-weight: 600; color: var(--kw-text-muted); background: rgba(255, 255, 255, 0.04); border-bottom: 1px solid var(--kw-hairline); }
+.params-table th { padding: 8px 12px; text-align: left; font-size: max(0.72rem, 11px); font-weight: 600; color: var(--kw-text-muted); background: var(--kw-card-bg-2); border-bottom: 1px solid var(--kw-hairline); }
 .params-table td { padding: 9px 12px; vertical-align: top; border-bottom: 1px solid var(--kw-hairline); }
 .params-table tr:last-child td { border-bottom: none; }
 .param-name { font-family: var(--api-mono); font-size: 0.82rem; color: var(--kw-text-white); white-space: nowrap; }
@@ -69,7 +69,7 @@ p.param-desc { margin: 0; }
 .copy-btn:hover { background: rgba(255, 255, 255, 0.14); color: var(--kw-text-white); }
 
 /* Notes */
-.api-note { margin: 14px 0; padding: 10px 14px; border-radius: var(--kw-radius-md); background: rgba(255, 255, 255, 0.04); border-left: 3px solid var(--kw-accent); font-size: 0.84rem; line-height: 1.6; color: var(--kw-text-secondary); }
+.api-note { margin: 14px 0; padding: 10px 14px; border-radius: var(--kw-radius-md); background: var(--kw-card-bg-2); border-left: 3px solid var(--kw-accent); font-size: 0.84rem; line-height: 1.6; color: var(--kw-text-secondary); }
 .api-note strong { color: var(--kw-text-white); }
 .api-note a { color: var(--kw-link); }
 

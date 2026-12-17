@@ -381,7 +381,7 @@
         transition: background 0.2s;
     }
     .mobile-toggle-label:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--kw-surface-hover);
     }
     
     /* Hide the huge block by default on mobile so LC is at the top */

@@ -36,7 +36,7 @@
     padding-right: 28px;
 }
 
-.op-page select.form-control option { background: #1a1a2e; color: #ffffff; }
+.op-page select.form-control option { background: #1a1a2e; color: var(--kw-text-white); }
 
 .checkbox-group {
     display: flex;
@@ -93,7 +93,7 @@
     cursor: pointer;
     transition: background var(--kw-transition-fast), color var(--kw-transition-fast);
 }
-.btn-icon:hover { background-color: rgba(255, 255, 255, 0.1); color: var(--kw-text-white); }
+.btn-icon:hover { background-color: var(--kw-surface-hover); color: var(--kw-text-white); }
 .btn-icon.delete-row:hover { background: rgba(255, 69, 58, 0.15); color: #FF6B61; }
 
 /* ==================== TARGET TABLE ==================== */

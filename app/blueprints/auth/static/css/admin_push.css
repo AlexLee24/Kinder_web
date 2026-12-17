@@ -22,7 +22,7 @@
 .ap-picked { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .ap-picked[hidden], .ap-page .kw-field[hidden] { display: none; }
 .ap-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ap-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-size: 0.8rem; color: var(--kw-text-primary); }
+.ap-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--kw-surface-hover); font-size: 0.8rem; color: var(--kw-text-primary); }
 .ap-chip button { width: 20px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--kw-text-muted); cursor: pointer; font-size: 0.95rem; line-height: 1; }
 .ap-chip button:hover { background: rgba(255, 255, 255, 0.15); color: var(--kw-text-white); }
 .ap-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--kw-hairline); }
@@ -30,9 +30,9 @@
 
 .ap-phone { position: sticky; top: 16px; }
 .ap-phone-label { margin-bottom: 8px; font-size: max(0.72rem, 11px); color: var(--kw-text-muted); text-align: center; }
-.ap-phone-screen { min-height: 300px; padding: 18px 12px; border-radius: 34px; border: 6px solid #1c1c22; background: radial-gradient(120% 80% at 50% 0%, #2a2140, #07061a 70%); box-shadow: var(--kw-shadow-lg); }
-.ap-phone-time { margin: 6px 0 22px; text-align: center; font-size: 2.6rem; font-weight: 300; color: #fff; letter-spacing: -0.02em; }
-.ap-noti { display: flex; gap: 10px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(14px); color: #fff; }
+.ap-phone-screen { min-height: 300px; padding: 18px 12px; border-radius: 34px; border: 6px solid #1c1c22; background: radial-gradient(120% 80% at 50% 0%, #2a2140, var(--kw-bg) 70%); box-shadow: var(--kw-shadow-lg); }
+.ap-phone-time { margin: 6px 0 22px; text-align: center; font-size: 2.6rem; font-weight: 300; color: var(--kw-text-white); letter-spacing: -0.02em; }
+.ap-noti { display: flex; gap: 10px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(14px); color: var(--kw-text-white); }
 .ap-noti img { width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; }
 .ap-noti > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
 .ap-noti-top { display: flex; justify-content: space-between; font-size: max(0.68rem, 11px); opacity: 0.75; }

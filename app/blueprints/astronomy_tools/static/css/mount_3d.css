@@ -30,7 +30,7 @@
     bottom: 12px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(0, 0, 0, 0.6);
+    background: var(--kw-scrim);
     padding: 6px 18px;
     border-radius: var(--kw-radius-pill);
     font-size: 0.85rem;

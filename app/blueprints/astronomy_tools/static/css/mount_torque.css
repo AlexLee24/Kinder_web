@@ -44,7 +44,7 @@
 .mt-page .val-disp { float: right; color: var(--text-main); font-family: var(--kw-font-mono); font-size: 0.9rem; }
 .mt-page .unit { color: var(--kw-text-muted); font-size: max(0.75rem, 11px); margin-left: 2px; }
 
-.mt-page button.add-btn { width: 100%; min-height: 34px; padding: 8px; background: rgba(255, 255, 255, 0.04); color: var(--text-main); border: 1px dashed var(--kw-border-med); border-radius: var(--kw-radius-md); font-size: 0.85rem; font-weight: 500; margin-top: 5px; cursor: pointer; transition: 0.2s; }
+.mt-page button.add-btn { width: 100%; min-height: 34px; padding: 8px; background: var(--kw-card-bg-2); color: var(--text-main); border: 1px dashed var(--kw-border-med); border-radius: var(--kw-radius-md); font-size: 0.85rem; font-weight: 500; margin-top: 5px; cursor: pointer; transition: 0.2s; }
 .mt-page button.add-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--accent); color: var(--accent); }
 
 .mt-page .list-container { margin-bottom: 10px; border: 1px solid var(--kw-hairline); border-radius: var(--kw-radius-md); padding: 5px; background: rgba(0, 0, 0, 0.2); min-height: 60px; max-height: 250px; overflow-y: auto; }
@@ -70,7 +70,7 @@
 /* value, limit and unit sit together at the right end of the row */
 .mt-page .stat-row:has(.stat-val) { justify-content: flex-start; gap: 4px; }
 .mt-page .stat-row .stat-val { margin-left: auto; }
-.mt-page .stat-val { font-family: var(--kw-font-mono); font-weight: 600; color: #fff; }
+.mt-page .stat-val { font-family: var(--kw-font-mono); font-weight: 600; color: var(--kw-text-white); }
 .mt-page .stat-sub { font-size: max(0.75rem, 11px); color: var(--kw-text-muted); }
 .mt-page .stat-div { height: 1px; background: var(--kw-hairline); margin: 10px 0; }
 

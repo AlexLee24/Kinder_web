@@ -32,7 +32,7 @@ body.is-editing .edit-btn.cancel-btn { display: inline-flex; }
     border-color: rgba(255, 255, 255, 0.3);
     color: var(--kw-text-secondary);
 }
-.add-section-btn:hover { background: rgba(255, 255, 255, 0.05); border-color: #fff; color: #fff; }
+.add-section-btn:hover { background: rgba(255, 255, 255, 0.05); border-color: #fff; color: var(--kw-text-white); }
 
 .delete-btn {
     display: none;
@@ -63,7 +63,7 @@ body.is-editing .edit-btn.cancel-btn { display: inline-flex; }
 body.is-editing .add-action-btn,
 body.is-editing .delete-btn { display: flex; }
 body.is-editing .info-card,
-body.is-editing .info-section { border: 1px dashed rgba(255, 255, 255, 0.2); position: relative; }
+body.is-editing .info-section { border: 1px dashed var(--kw-border-med); position: relative; }
 body.is-editing .info-section { padding: 10px; border-radius: var(--kw-radius-xl); }
 body.is-editing .info-link-list a { pointer-events: none; }
 

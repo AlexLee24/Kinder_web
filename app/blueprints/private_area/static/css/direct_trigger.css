@@ -56,7 +56,7 @@
 .dt-empty b { display: block; margin-bottom: 4px; font-weight: 500; color: var(--kw-text-secondary); font-size: 0.95rem; }
 
 .dt-skeleton { display: grid; gap: 10px; padding: 6px 0; }
-.dt-skeleton span { height: 18px; border-radius: var(--kw-radius-sm); background: rgba(255, 255, 255, 0.06); animation: dt-pulse 1.4s ease-in-out infinite; }
+.dt-skeleton span { height: 18px; border-radius: var(--kw-radius-sm); background: var(--kw-surface); animation: dt-pulse 1.4s ease-in-out infinite; }
 .dt-skeleton span:nth-child(2) { width: 86%; }
 .dt-skeleton span:nth-child(3) { width: 64%; }
 @keyframes dt-pulse { 50% { opacity: 0.45; } }
@@ -74,7 +74,7 @@
 }
 .dt-send-row { align-items: center; }
 .dt-send-row .dt-msg { flex: 1 1 220px; margin: 0; }
-#dtSend.is-armed { background: #FF9F0A; color: #1A1408; }
+#dtSend.is-armed { background: var(--kw-color-orange); color: #1A1408; }
 @media (max-width: 860px) {
     /* Phone: Target gets the whole row so its placeholder is not cut; Mag drops below. */
     .dt-row-name > .dt-name-field { grid-column: 1 / -1; }

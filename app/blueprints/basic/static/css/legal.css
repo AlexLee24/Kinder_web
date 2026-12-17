@@ -18,7 +18,7 @@
 .legal-body li + li { margin-top: 0.35em; }
 .legal-body strong { color: var(--kw-text-white); }
 .legal-body a { color: var(--kw-accent, #F39F5A); }
-.legal-body blockquote { margin: 0 0 1em; padding: 10px 16px; border-left: 3px solid var(--kw-accent, #F39F5A); background: rgba(255, 255, 255, 0.04); border-radius: 0 8px 8px 0; }
+.legal-body blockquote { margin: 0 0 1em; padding: 10px 16px; border-left: 3px solid var(--kw-accent, #F39F5A); background: var(--kw-card-bg-2); border-radius: 0 8px 8px 0; }
 .legal-tbd { padding: 1px 6px; border-radius: 5px; background: rgba(243, 159, 90, 0.18); color: #F6B57F; font-size: 0.85em; white-space: nowrap; }
 .legal-note { margin-top: 2.4em; font-size: 0.86rem; color: var(--kw-text-muted); }
 

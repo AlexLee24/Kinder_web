@@ -39,7 +39,7 @@
 .sr-panels { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; background: #000; }
 .sr-panel { position: relative; margin: 0; background: #000; aspect-ratio: 1; overflow: hidden; }
 .sr-panel canvas, .sr-panel img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.sr-panel figcaption { position: absolute; left: 8px; top: 6px; font-size: max(0.75rem, 11px); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.sr-panel figcaption { position: absolute; left: 8px; top: 6px; font-size: max(0.75rem, 11px); color: var(--kw-text-white); text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .sr-panel.is-err::after { content: 'not available'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--kw-text-muted); font-size: .8rem; }
 .sr-ls.has-mark::before, .sr-ls.has-mark::after { content: ''; position: absolute; background: var(--color-accent); pointer-events: none; }
 .sr-ls.has-mark::before { left: calc(53.5%); top: calc(50% - 0.5px); width: 7%; height: 2px; }
@@ -48,7 +48,7 @@
 
 .sr-miss { columns: 4 160px; font-size: 0.8rem; color: var(--kw-text-secondary); margin: 10px 0 0; padding: 0; list-style: none; }
 .sr-box { width: min(96vw, 1500px); max-height: 94vh; padding: 0; border: 1px solid var(--kw-border-med); border-radius: var(--kw-radius-xl);
-          background: #0b0b0b; color: #fff; }
+          background: #0b0b0b; color: var(--kw-text-white); }
 .sr-box::backdrop { background: rgba(0, 0, 0, .8); }
 .sr-box-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
 .sr-box .sr-panels.is-big { grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr)); }

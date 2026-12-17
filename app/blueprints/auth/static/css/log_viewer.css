@@ -87,7 +87,7 @@
     align-items: center;
     gap: 8px;
     padding: 8px 14px;
-    background: rgba(255,255,255,0.04);
+    background: var(--kw-card-bg-2);
     border-bottom: 1px solid var(--glass-border);
     font-size: max(0.78rem, 11px);
     color: var(--text-muted);
@@ -126,9 +126,8 @@
     border: 4px solid rgba(255,255,255,0.1);
     border-left-color: var(--kw-accent);
     border-radius: 50%;
-    animation: spin 1s linear infinite;
+    animation: kw-spin 1s linear infinite;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 #logPre {
     margin: 0;

@@ -722,7 +722,7 @@
 .ep-image-modal-close {
     position: absolute; top: 16px; right: 18px;
     border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.65);
-    color: #fff; border-radius: 6px; padding: 6px 10px; font-size: 0.82rem; cursor: pointer;
+    color: var(--kw-text-white); border-radius: 6px; padding: 6px 10px; font-size: 0.82rem; cursor: pointer;
 }
 
 /* File list */
@@ -788,14 +788,14 @@
     display: flex; justify-content: space-between; align-items: center;
     padding: 16px 20px; border-bottom: 1px solid var(--kw-hairline);
 }
-.modal-header h3 { margin: 0; color: #fff; font-size: 1rem; font-weight: 600; }
+.modal-header h3 { margin: 0; color: var(--kw-text-white); font-size: 1rem; font-weight: 600; }
 .modal-body { padding: 16px; }
 .close { font-size: 22px; color: rgba(255,255,255,0.45); cursor: pointer; transition: color 0.2s; flex-shrink: 0; }
-.close:hover { color: #fff; }
+.close:hover { color: var(--kw-text-white); }
 
 .btn-modern {
     background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.18);
-    color: #fff; padding: 6px 14px; border-radius: var(--kw-radius-md); cursor: pointer;
+    color: var(--kw-text-white); padding: 6px 14px; border-radius: var(--kw-radius-md); cursor: pointer;
     transition: background 0.18s, border-color 0.18s;
     font-weight: 500; font-size: 0.8rem;
 }
@@ -809,9 +809,8 @@
     width: 20px; height: 20px;
     border: 2.5px solid var(--kw-border-med);
     border-radius: 50%; border-top-color: var(--kw-accent);
-    animation: ep-spin 0.9s linear infinite; flex-shrink: 0;
+    animation: kw-spin 0.9s linear infinite; flex-shrink: 0;
 }
-@keyframes ep-spin { to { transform: rotate(360deg); } }
 
 /* ────────────────────────────────────────────────────────────
    RESPONSIVE

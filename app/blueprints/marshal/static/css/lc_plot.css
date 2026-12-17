@@ -9,7 +9,7 @@
     cursor: pointer;
     border-radius: 5px;
     border: 1px solid rgba(255,255,255,0.18);
-    background: rgba(255,255,255,0.04);
+    background: var(--kw-card-bg-2);
     color: rgba(255,255,255,0.35);
     transition: background 0.12s, color 0.12s, border-color 0.12s;
     user-select: none;
@@ -36,7 +36,7 @@
 .phot-tel-btn:hover {
     border-color: rgba(255,255,255,0.4);
     background: rgba(255,255,255,0.12);
-    color: #fff;
+    color: var(--kw-text-white);
 }
 
 /* ── Photometry filter-legend toggle buttons (below chart) ──────────────── */
@@ -58,7 +58,7 @@
 }
 .phot-filter-btn.active {
     color: rgba(255,255,255,0.7);
-    border-color: rgba(255,255,255,0.2);
+    border-color: var(--kw-border-med);
     background: rgba(255,255,255,0.05);
 }
 .phot-filter-btn.tel-off {
@@ -112,7 +112,7 @@
     display: inline-block;
     width: 1px;
     height: 14px;
-    background: rgba(255,255,255,0.1);
+    background: var(--kw-surface-hover);
     margin: 0 4px;
     align-self: center;
     flex-shrink: 0;

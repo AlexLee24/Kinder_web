@@ -654,9 +654,9 @@
 }
 
 .lcp-toast-show  { opacity: 1; transform: translateY(0); }
-.lcp-toast-ok    { background: rgba(76,175,128,0.92);  color: #fff; }
+.lcp-toast-ok    { background: rgba(76,175,128,0.92);  color: var(--kw-text-white); }
 .lcp-toast-warn  { background: var(--kw-accent);  color: var(--color-accent-text); }
-.lcp-toast-error { background: rgba(220,80,80,0.92);   color: #fff; }
+.lcp-toast-error { background: rgba(220,80,80,0.92);   color: var(--kw-text-white); }
 
 /* ── Responsive ─────────────────────────────────────────────────── */
 @media (max-width: 960px) {

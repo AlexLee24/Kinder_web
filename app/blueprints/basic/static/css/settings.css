@@ -15,7 +15,7 @@
 .st-bg {
     position: relative; aspect-ratio: 16 / 10; border-radius: var(--kw-radius-md); overflow: hidden; cursor: pointer;
     background: #050508 center 30% / cover no-repeat; border: 1px solid var(--color-border);
-    display: flex; align-items: flex-end; padding: 0; color: #fff; font: inherit;
+    display: flex; align-items: flex-end; padding: 0; color: var(--kw-text-white); font: inherit;
     transition: transform 0.15s, box-shadow 0.15s;
 }
 .st-bg > span { width: 100%; padding: 6px 10px; font-size: 0.8rem; text-align: left; background: linear-gradient(0deg, rgba(0, 0, 0, 0.65), transparent); }
@@ -48,14 +48,14 @@
 .st-page input.st-hex {
     width: 104px; height: 32px; padding: 0 10px; border-radius: var(--kw-radius-md); font: inherit; font-size: 0.86rem;
     font-variant-numeric: tabular-nums; text-transform: uppercase; color: var(--color-text);
-    background: rgba(255, 255, 255, 0.06); border: 1px solid var(--color-border);
+    background: var(--kw-surface); border: 1px solid var(--color-border);
 }
 .st-page input.st-hex:focus { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 .st-page input.st-hex.is-bad { border-color: var(--kw-color-danger); }
 
 .st-preview {
     margin-top: 18px; padding: 18px; border-radius: var(--kw-radius-lg); position: relative; overflow: hidden;
-    background: var(--ui-bg-color, #07061A) var(--ui-bg, url('../photo/background.jpg')) center 30% / cover;
+    background: var(--ui-bg-color, var(--kw-bg)) var(--ui-bg, url('../photo/background.jpg')) center 30% / cover;
 }
 .st-preview::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, var(--ui-mask, 0.6)); }
 html.ui-bg-solid .st-preview::before { display: none; }

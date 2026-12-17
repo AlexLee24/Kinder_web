@@ -5,6 +5,7 @@
 {% block head %}
     <meta name="description" content="Interactive Visibility Planner">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/interactive_planner.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/planners_shared.css') }}">
     {% set plotly_defer = true %}{% include '_plotly.html' %}
 {% endblock %}
 

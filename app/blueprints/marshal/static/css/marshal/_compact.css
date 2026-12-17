@@ -54,7 +54,7 @@
 
 .compact-name {
     font-weight: var(--font-weight-medium);
-    color: #ffffff;
+    color: var(--kw-text-white);
     text-decoration: none;
     min-width: 120px;
     letter-spacing: 0.3px;

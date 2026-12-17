@@ -19,14 +19,14 @@
 .dta-night { min-width: 96px; text-align: center; font-size: 0.875rem; color: var(--kw-text-secondary); }
 .dta-iconbtn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid transparent;
                background: none; color: var(--kw-text-secondary); cursor: pointer; transition: background-color .15s var(--kw-ease), color .15s var(--kw-ease); }
-.dta-iconbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.dta-iconbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); color: var(--kw-text-white); }
 .dta-iconbtn:disabled { opacity: .35; cursor: default; }
 .dta-iconbtn:focus-visible, .dta-name:focus-visible { outline: 2px solid var(--kw-accent); outline-offset: 2px; }
 .dta-meta { margin: 0; font-size: 0.75rem; color: var(--kw-text-muted); }
 .dta-sum { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 12px 0; margin-bottom: 12px; border-bottom: 1px solid var(--dta-line); }
 .dta-sum:empty { display: none; }
 .dta-sum div { display: flex; flex-direction: column; gap: 2px; }
-.dta-sum b { font-size: 1.35rem; font-weight: 500; color: #fff; }
+.dta-sum b { font-size: 1.35rem; font-weight: 500; color: var(--kw-text-white); }
 .dta-sum span { font-size: 0.75rem; color: var(--kw-text-muted); }
 
 .dta-tw { overflow: auto; max-inline-size: 100%; border: 1px solid var(--dta-line); border-radius: 12px; container-type: inline-size; }
@@ -38,7 +38,7 @@
 .dta-table td, .dta-table tbody th { padding: 10px 12px; border-bottom: 1px solid var(--dta-line); vertical-align: middle; text-align: left; font-weight: 400; }
 .dta-table tbody tr:last-child > * { border-bottom: 0; }
 .dta-table tbody tr:hover > * { background: rgba(255, 255, 255, 0.025); }
-.dta-name { all: unset; cursor: pointer; font-weight: 600; color: #fff; border-radius: 4px; }
+.dta-name { all: unset; cursor: pointer; font-weight: 600; color: var(--kw-text-white); border-radius: 4px; }
 .dta-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dta-sub { margin-top: 2px; font-size: 0.75rem; color: var(--kw-text-muted); }
 .dta-pri.is-urgent { color: #ff6b6b; } .dta-pri.is-high { color: #ffb340; } .dta-pri.is-normal { color: var(--kw-text-secondary); }
@@ -57,9 +57,9 @@
 .dta-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 .dta-dot.is-ring { background: none; box-shadow: inset 0 0 0 1.5px #fff; }
 
-.dta-mag { font-size: 0.875rem; color: #fff; white-space: nowrap; }
+.dta-mag { font-size: 0.875rem; color: var(--kw-text-white); white-space: nowrap; }
 .dta-err, .dta-lim { color: var(--kw-text-muted); font-size: 0.8125rem; }
-.dta-ts { padding: 0 6px; border-radius: 999px; font-size: 0.6875rem; line-height: 1.5; white-space: nowrap; color: var(--kw-text-muted); background: rgba(255, 255, 255, 0.06); }
+.dta-ts { padding: 0 6px; border-radius: 999px; font-size: 0.6875rem; line-height: 1.5; white-space: nowrap; color: var(--kw-text-muted); background: var(--kw-surface); }
 .dta-ts.is-ts { color: #74B9FF; background: rgba(10, 132, 255, 0.15); }
 .dta-delta.is-fade { color: #ff9b8f; } .dta-delta.is-rise { color: #7fe0a0; }
 .dta-state { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--kw-text-secondary); white-space: nowrap; }
@@ -92,10 +92,10 @@
 /* Observation Targets rows: the whole row opens the target (the popout button is the keyboard way in) */
 .pa-target-table tbody tr.dtp-row { cursor: pointer; }
 .pa-target-table tbody tr.dtp-row:hover > td { background: rgba(255, 255, 255, 0.025); }
-.pa-target-table tbody tr.dtp-row.is-open > td { background: rgba(255, 255, 255, 0.06); }
+.pa-target-table tbody tr.dtp-row.is-open > td { background: var(--kw-surface); }
 .dtp-open { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 7px; border: 1px solid transparent;
             background: none; color: var(--kw-text-muted); cursor: pointer; transition: color .15s, background-color .15s, border-color .15s; }
-.dtp-open:hover { color: #fff; background: rgba(255, 255, 255, 0.08); border-color: var(--dta-line); }
+.dtp-open:hover { color: var(--kw-text-white); background: rgba(255, 255, 255, 0.08); border-color: var(--dta-line); }
 .dtp-open:focus-visible { outline: 2px solid var(--kw-accent); outline-offset: 1px; }
 /* the sky at the target: a survey cutout above the coordinates, ringed at the centre */
 .dtp-sky { display: block; position: relative; width: 88px; height: 88px; margin: 0 0 8px; padding: 0; border: 1px solid var(--dta-line);
@@ -118,13 +118,13 @@ tr.pa-row-off .dtp-sky { display: none; }
 .dtw-head { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 28px; row-gap: 16px; align-items: start; }
 .dtw-notes { margin: 0; padding: 2px 0 2px 20px; border-left: 1px solid var(--dta-line); display: flex; flex-direction: column; gap: 12px; }
 .dtw-notes dt { font-size: 0.75rem; color: var(--kw-text-muted); margin-bottom: 4px; }
-.dtw-notes dd { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--kw-text-primary, #f5f5f7); overflow-wrap: anywhere; white-space: pre-line; }
+.dtw-notes dd { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--kw-text-primary, var(--kw-text-primary)); overflow-wrap: anywhere; white-space: pre-line; }
 @container (max-width: 560px) {
     .dtw-head { grid-template-columns: minmax(0, 1fr); }
     .dtw-notes { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--dta-line); }
 }
 .dtw-title { margin: 0; font-size: 1.4rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-.dtw-title a { color: #fff !important; }
+.dtw-title a { color: var(--kw-text-white) !important; }
 .dtw-coords { margin-top: 4px; font-size: 0.8125rem; color: var(--kw-text-secondary); user-select: text; }
 .dtw-astro { display: flex; gap: 14px; margin-top: 4px; font-size: 0.75rem; color: var(--kw-text-muted); }
 
@@ -166,9 +166,9 @@ tr.pa-row-off .dtp-sky { display: none; }
 .dtw-vis svg { width: 100%; max-width: 300px; height: auto; }
 
 dialog.dtp-dlg { width: min(1080px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0;
-                 color: var(--kw-text-primary, #f5f5f7); background: #100f1a; border: 1px solid var(--dta-line-2);
+                 color: var(--kw-text-primary, var(--kw-text-primary)); background: #100f1a; border: 1px solid var(--dta-line-2);
                  border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); overscroll-behavior: contain; }
-dialog.dtp-dlg::backdrop { background: rgba(0, 0, 0, 0.6); }
+dialog.dtp-dlg::backdrop { background: var(--kw-scrim); }
 .dtp-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px;
            padding: 12px 16px; background: #100f1a; border-bottom: 1px solid var(--dta-line); }
 .dtp-nav { display: flex; align-items: center; gap: 4px; }
@@ -188,21 +188,20 @@ dialog.dtp-dlg::backdrop { background: rgba(0, 0, 0, 0.6); }
 .dta-state.is-waiting::before { background: none; box-shadow: inset 0 0 0 1px var(--kw-text-muted); }
 .dta-state.is-running::before { display: none; }
 .dta-spin { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid rgba(100, 210, 255, 0.25);
-            border-top-color: var(--dta-info); animation: dta-spin 0.8s linear infinite; }
-@keyframes dta-spin { to { transform: rotate(360deg); } }
+            border-top-color: var(--dta-info); animation: kw-spin 0.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .dta-spin { animation-duration: 2.4s; } }
 .dta-table tr.is-running > * { background: rgba(100, 210, 255, 0.03); }
 
 /* Failed / running: the state opens the details dialog */
 .dta-why { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; margin: -4px -8px;
            border-radius: 8px; cursor: pointer; transition: background-color .15s var(--kw-ease); }
-.dta-why:hover { background: rgba(255, 255, 255, 0.06); }
+.dta-why:hover { background: var(--kw-surface); }
 .dta-why:focus-visible { outline: 2px solid var(--kw-accent); outline-offset: 2px; }
 .dta-why-more { font-size: 0.75rem; color: var(--kw-link); text-decoration: underline; text-underline-offset: 2px; }
 dialog.dta-dlg { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; padding: 20px;
                  border: 1px solid var(--dta-line-2); border-radius: 16px; background: #100f1a; color: var(--kw-text-primary); }
 dialog.dta-dlg:modal { overscroll-behavior: contain; }
-dialog.dta-dlg::backdrop { background: rgba(0, 0, 0, 0.6); overflow: hidden; overscroll-behavior: contain; }
+dialog.dta-dlg::backdrop { background: var(--kw-scrim); overflow: hidden; overscroll-behavior: contain; }
 dialog.dta-dlg[open] { display: flex; flex-direction: column; gap: 14px; }
 .dta-dlg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .dta-dlg h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
@@ -253,5 +252,5 @@ dialog.dta-dlg[open] { display: flex; flex-direction: column; gap: 14px; }
 .dta-nighttable .dta-visits thead th { position: sticky; top: 0; background: #100f1a; z-index: 1; }
 .dta-seg { display: inline-flex; gap: 2px; padding: 2px; margin-bottom: 4px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
 .dta-seg button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--kw-text-secondary); font: inherit; font-size: 0.75rem; cursor: pointer; }
-.dta-seg button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.dta-seg button[aria-pressed="true"] { background: var(--kw-surface-hover); color: var(--kw-text-white); }
 .dta-seg button:focus-visible { outline: 2px solid var(--kw-accent); outline-offset: 1px; }
