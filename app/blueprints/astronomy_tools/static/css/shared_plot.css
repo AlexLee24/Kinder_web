@@ -1,0 +1,55 @@
+/* Moved out of templates/shared_plot.html (was inline). */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: var(--kw-font-sans);
+    background: #0d0d1a;
+    color: #dde0ee;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.sp-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    height: 44px;
+    flex-shrink: 0;
+    background: rgba(14,14,26,0.97);
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.sp-back {
+    font-size: 0.8rem;
+    color: rgba(197,160,89,0.85);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.sp-back:hover { color: #F39F5A; }
+.sp-badge {
+    font-size: max(0.7rem, 11px);
+    color: rgba(210,215,240,0.35);
+}
+.sp-actions {
+    display: flex;
+    gap: 6px;
+}
+.sp-btn {
+    padding: 4px 11px;
+    font-size: max(0.74rem, 11px);
+    font-family: inherit;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 5px;
+    color: #ccccdd;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.sp-btn:hover { background: rgba(255,255,255,0.12); }
+#plot {
+    flex: 1;
+    min-height: 0;
+}
+

@@ -1,0 +1,139 @@
+/* Moved out of templates/greatlab_info.html (was inline). */
+/* ── Edit controls (page bar) ── */
+.edit-btn.save-btn,
+.edit-btn.cancel-btn { display: none; }
+body.is-editing .edit-btn.edit-mode-btn { display: none; }
+body.is-editing .edit-btn.save-btn,
+body.is-editing .edit-btn.cancel-btn { display: inline-flex; }
+
+.add-action-btn {
+    display: none;
+    width: 100%;
+    min-height: 36px;
+    margin-top: 10px;
+    padding: 8px;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    color: var(--kw-accent);
+    border: 1px dashed var(--kw-accent-border);
+    border-radius: var(--kw-radius-md);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background var(--kw-transition-fast), border-color var(--kw-transition-fast);
+}
+.add-action-btn:hover { background: var(--kw-accent-dim); border-color: var(--kw-accent); }
+.add-card-btn { margin-top: 20px; }
+.add-section-btn {
+    font-size: 0.95rem;
+    padding: 14px;
+    margin-top: 0;
+    border-color: rgba(255, 255, 255, 0.3);
+    color: var(--kw-text-secondary);
+}
+.add-section-btn:hover { background: rgba(255, 255, 255, 0.05); border-color: #fff; color: #fff; }
+
+.delete-btn {
+    display: none;
+    background: none;
+    border: none;
+    min-height: 0;
+    color: rgba(255, 85, 85, 0.7);
+    cursor: pointer;
+    padding: 4px;
+    margin-left: auto;
+    border-radius: var(--kw-radius-sm);
+}
+.delete-btn:hover { background: rgba(255, 85, 85, 0.2); color: #ff5555; }
+.delete-section-btn { margin-left: 15px; padding: 4px 8px; }
+
+/* Input fields during edit mode */
+.edit-input {
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+    font-size: inherit;
+    font-family: inherit;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+body.is-editing .add-action-btn,
+body.is-editing .delete-btn { display: flex; }
+body.is-editing .info-card,
+body.is-editing .info-section { border: 1px dashed rgba(255, 255, 255, 0.2); position: relative; }
+body.is-editing .info-section { padding: 10px; border-radius: var(--kw-radius-xl); }
+body.is-editing .info-link-list a { pointer-events: none; }
+
+/* ── Sections ── */
+#links-container { display: flex; flex-direction: column; gap: 28px; }
+#links-container:empty { display: none; }
+.info-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;   /* = .kw-panel-head h2 */
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--kw-text-white);
+    margin-bottom: 12px;
+}
+.info-section-title svg { flex-shrink: 0; color: var(--kw-accent); }
+
+/* ── Cards (kw-list grid; cards look like .kw-panel) ── */
+.info-card {
+    min-width: 0;
+    padding: 18px 20px;
+    border-radius: var(--kw-radius-xl);
+    background: var(--kw-card-bg);
+    border: 1px solid var(--kw-border);
+    transition: border-color var(--kw-transition-fast);
+}
+.info-card:hover { border-color: rgba(255, 255, 255, 0.28); }
+.info-card-header {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--kw-text-white);
+    margin-bottom: 8px;
+}
+
+/* ── Link list ── */
+.info-link-list { list-style: none; padding: 0; margin: 0; }
+.info-link-list li { padding: 8px 0; border-bottom: 1px solid var(--kw-hairline); }
+.info-link-list li:last-child { border-bottom: none; padding-bottom: 0; }
+.info-link-list a {
+    color: var(--kw-text-primary);
+    text-decoration: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    transition: color 0.15s;
+}
+.info-link-list a:hover { color: var(--kw-accent); }
+.info-link-list a .link-arrow { flex-shrink: 0; opacity: 0.4; margin-top: 2px; transition: opacity 0.15s, transform 0.15s; }
+.info-link-list a:hover .link-arrow { opacity: 1; transform: translateX(3px); }
+.info-link-desc { font-size: max(0.75rem, 11px); color: var(--kw-text-muted); margin-top: 2px; }
+
+/* ── Scroll to top ── */
+.scroll-to-top {
+    position: fixed; bottom: 30px; right: 30px;
+    opacity: 0; pointer-events: none;
+    width: 44px; height: 44px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: none; border-radius: 50%;
+    background: var(--kw-accent); color: var(--color-accent-text);
+    box-shadow: var(--kw-shadow);
+    cursor: pointer; z-index: 1000;
+    transition: opacity 0.3s, transform 0.2s, background-color 0.3s;
+}
+.scroll-to-top:hover { background: var(--kw-accent-hover); transform: translateY(-3px); }
+
+@media (max-width: 860px) {
+    #links-container { gap: 20px; }
+}
+
