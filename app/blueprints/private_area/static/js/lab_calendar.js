@@ -305,10 +305,11 @@
         if (from === sg.a && sg.contL) cls.push('is-cont-l');
         if (to === sg.b && sg.contR) cls.push('is-cont-r');
         let tip = e.title + (e.time_label ? ' · ' + e.time_label : '') + (e.location ? ' · ' + e.location : '');
-        if ((extra || '').includes('is-struck')) tip += ' · No LOT trigger these nights (SLT only)';
+        if ((extra || '').includes('is-nolot')) tip += ' · No LOT trigger these nights (SLT only)';
         const label = timed ? '<b>' + esc((e.time_label || '').split('–')[0].trim()) + '</b> ' + esc(e.title) : esc(e.title);
         return '<button type="button" class="' + cls.filter(Boolean).join(' ') + '" data-ev="' + esc(e.id) + '" title="' + esc(tip) + '"' +
-            ' style="grid-column:' + (from + 1) + ' / ' + (to + 2) + ';grid-row:' + (sg.lane + 2) + '">' + '<span>' + label + '</span></button>';
+            ' style="grid-column:' + (from + 1) + ' / ' + (to + 2) + ';grid-row:' + (sg.lane + 2) + '">' + '<span>' + label + '</span>' +
+            ((extra || '').includes('is-nolot') ? '<em class="lc-bar-nolot">No LOT</em>' : '') + '</button>';
     }
     let shown = DATA.this_month;
     function showMonth(key) {
@@ -332,12 +333,12 @@
             }
             segs.forEach((sg) => {
                 if (sg.e.category !== 'trigger') { fg += bar(sg, mon, sg.a, sg.b); return; }
-                // Trigger duty: struck through on the nights LOT is closed, in runs of the same state
+                // Trigger duty: hatched + tagged on the nights LOT is closed, in runs of the same state
                 let from = sg.a;
                 for (let c = sg.a; c <= sg.b; c++) {
                     const closed = LOT_CLOSED.has(addDays(mon, c));
                     if (c === sg.b || LOT_CLOSED.has(addDays(mon, c + 1)) !== closed) {
-                        fg += bar(sg, mon, from, c, (closed ? 'is-struck' : '') + (from > sg.a ? ' is-join-l' : '') + (c < sg.b ? ' is-join-r' : ''));
+                        fg += bar(sg, mon, from, c, (closed ? 'is-nolot' : '') + (from > sg.a ? ' is-join-l' : '') + (c < sg.b ? ' is-join-r' : ''));
                         from = c + 1;
                     }
                 }

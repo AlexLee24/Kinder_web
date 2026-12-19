@@ -110,9 +110,9 @@
 .lc-bar.is-timed b { margin-right: 4px; color: var(--kw-text-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .lc-bar.is-timed:hover { background: var(--kw-surface); filter: none; }
 .lc-bar.is-past { opacity: 0.5; }
-/* Trigger duty on nights LOT takes no triggers (Lulin schedule): struck through, striped */
-.lc-bar.is-struck { background: repeating-linear-gradient(135deg, rgba(242, 201, 76, 0.13) 0 6px, rgba(242, 201, 76, 0.04) 6px 12px); color: rgba(242, 201, 76, 0.75); }
-.lc-bar.is-struck > span { text-decoration: line-through; text-decoration-color: #FF8A80; text-decoration-thickness: 2px; }
+/* Trigger duty on nights LOT takes no triggers (Lulin schedule): SLT still runs, so keep the name, hatch + "No LOT" tag */
+.lc-bar.is-nolot { background: repeating-linear-gradient(135deg, rgba(242, 201, 76, 0.2) 0 6px, rgba(242, 201, 76, 0.06) 6px 12px); }
+.lc-bar-nolot { flex: none; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: rgba(255, 69, 58, 0.16); color: #FF8A80; font-size: max(0.62rem, 11px); font-style: normal; font-weight: 600; line-height: 1.5; }
 
 .lc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: max(0.74rem, 11px); color: var(--kw-text-muted); }
 .lc-legend li { display: inline-flex; align-items: center; gap: 6px; }
@@ -126,10 +126,10 @@
     .lc-cal-num { min-width: 22px; height: 22px; line-height: 22px; font-size: max(0.76rem, 11px); }
     .lc-cal-nolot { display: none; }
     .lc-cal-grid .lc-wk .lc-bar { min-height: 0; height: 6px; margin: 0 2px; padding: 0; border-radius: 3px; background: var(--lc); box-shadow: none; }
-    .lc-wk .lc-bar > span, .lc-wk .lc-bar::before { display: none; }
+    .lc-wk .lc-bar > span, .lc-wk .lc-bar::before, .lc-wk .lc-bar .lc-bar-nolot { display: none; }
     .lc-wk .lc-bar.is-lulin { opacity: 0.5; }
     .lc-wk .lc-bar.is-timed { margin: 0 8px; }
-    .lc-wk .lc-bar.is-struck { background: repeating-linear-gradient(135deg, #F2C94C 0 3px, transparent 3px 6px); }
+    .lc-wk .lc-bar.is-nolot { background: repeating-linear-gradient(135deg, #F2C94C 0 3px, transparent 3px 6px); }
     .lc-wk .lc-bar.is-cont-l, .lc-wk .lc-bar.is-join-l { margin-left: 0; }
     .lc-wk .lc-bar.is-cont-r, .lc-wk .lc-bar.is-join-r { margin-right: 0; }
 }
